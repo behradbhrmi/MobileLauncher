@@ -1,23 +1,35 @@
 # Metro Fluent Home Prototype
 
-Open `metro-fluent-home.html` directly in a modern browser.
+Open `metro-fluent-home.html` directly in a modern browser. The prototype is framework-neutral and does not require a build step.
 
 ## Included
 
-- Responsive mobile-first Metro Fluent Canvas.
-- Dark and light theme toggle.
-- Mixed compact, standard, and wide tile examples.
-- Favorites and Daily groups.
-- Floating Home / Search / Apps / Customize dock.
-- Search overlay and keyboard shortcut (Ctrl/Cmd + K).
-- Long-press entry into edit mode; release, then press and drag a tile to rearrange it within its current group.
-- Visible drop-target preview while dragging.
-- Add tile, resize selected tile, undo the last resize/reorder, and finish editing.
+- Responsive mobile-first Metro Fluent Canvas with dark / light theme selection.
+- Mixed compact, standard, wide, and large tile treatments across Favorites and Daily groups.
+- Floating Home / Search / Apps / Customize dock and Search overlay (Ctrl/Cmd + K).
+- Long-press entry into edit mode.
+- Pointer/touch drag-and-drop between tiles and across the Favorites / Daily groups, with a visible drop target.
+- Keyboard tile reordering while editing: Left / Up and Right / Down move among neighboring tiles; Alt + Up / Down can move a tile between groups when there is no adjacent tile in that direction.
+- Add and resize tiles.
+- Undo / redo history for layout changes (up to 30 in-session operations).
+- Layout persistence in browser local storage, including added tiles and their positions / sizes.
+- Reduced-motion preference support.
+
+## Try it
+
+1. Open the HTML file in a modern browser.
+2. Long-press a tile, then release.
+3. Press and drag a tile to another tile or into the other group.
+4. Use Undo / Redo to move through recent layout changes.
+5. Refresh the page; the last saved tile layout should be restored.
+6. While editing, focus a tile with the keyboard and use the arrow keys to reorder it. Use Alt + Up / Down at a group boundary to move it to the other group.
 
 ## Current limitations
 
-This is a framework-neutral visual and interaction scaffold, not an Android launcher. Search is illustrative and does not enumerate installed apps. Apps and Customize dock destinations are placeholders. Cross-group drag-and-drop, robust multi-step undo/redo history, and persisted layout storage are not implemented yet. The current drag interaction is limited to reordering within a single tile group. Tile actions are demonstrations.
+This is an interaction prototype, not an Android launcher. Search does not enumerate installed apps; Apps and Customize dock destinations remain placeholders; tile actions are demonstrations. Layout persistence uses browser local storage and is not synchronized across devices or experience packs. History is session-only and limited to 30 operations. The keyboard interaction is a prototype-level baseline and still needs screen-reader and assistive-technology testing.
+
+No physical Android device validation or full browser automation suite has been completed yet. Do not treat this prototype as production-ready.
 
 ## Next steps
 
-Harden touch and pointer interactions, implement placement previews and persistent layout state, then validate compact / standard / tall viewports and accessibility before choosing the Android implementation architecture.
+Validate behavior at compact / standard / tall phone sizes, improve accessible reorder announcements and controls, then implement the App Library and real local search model before selecting the Android implementation architecture.
