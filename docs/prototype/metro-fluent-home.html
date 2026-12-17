@@ -22,11 +22,37 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
 .overlay{display:none;position:fixed;z-index:10;inset:0;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(18px);padding:calc(50px + env(safe-area-inset-top)) 18px 30px}.overlay.show{display:block}.searchbox{max-width:580px;margin:auto}.searchbox input{width:100%;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);outline:none}.results{margin-top:18px;color:var(--muted);font-size:13px}.close{float:right;border:0;background:var(--surface);border-radius:50%;width:40px;height:40px}
 @media(min-width:520px){.app{padding-left:22px;padding-right:22px}.tiles{gap:12px}.tile{min-height:132px}.tile.wide{min-height:140px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* App Library and local demo search */
+.view-hidden{display:none!important}
+.library-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:26px 2px 14px}
+.library-head h2{font-size:25px;letter-spacing:-.7px;margin:0}
+.library-head p{font-size:12px;color:var(--muted);margin:4px 0 0}
+.library-tools{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.library-filter{display:flex;gap:7px;overflow:auto;padding:2px 0 8px;scrollbar-width:none;flex:1}
+.filter-chip{border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:8px 12px;font-size:12px;white-space:nowrap;color:var(--muted)}
+.filter-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,var(--surface));border-color:var(--accent);color:var(--accent)}
+.library-count{font-size:11px;color:var(--muted);white-space:nowrap}
+.app-list{display:grid;gap:7px}
+.app-entry{width:100%;display:flex;align-items:center;gap:13px;text-align:left;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:11px 13px;min-height:68px}
+.app-entry:focus-visible,.filter-chip:focus-visible,.nav:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.app-icon{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--app-accent,var(--accent)) 17%,var(--surface2));color:var(--app-accent,var(--accent));font-size:21px}
+.app-copy{min-width:0;flex:1}.app-name{font-weight:650}.app-description{font-size:12px;color:var(--muted);margin-top:2px}
+.app-category{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:4px 7px;border-radius:999px}
+.library-empty,.search-empty{padding:24px 16px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted);font-size:13px}
+.library-note{font-size:11px;color:var(--muted);margin:16px 3px}
+.results{margin-top:18px;color:var(--muted);font-size:13px}
+.result-heading{font-size:11px;letter-spacing:1.2px;font-weight:700;color:var(--muted);margin:16px 2px 8px}
+.search-results-list{display:grid;gap:7px}
+.search-results-list .app-entry{background:var(--surface2)}
+@media(prefers-reduced-motion:reduce){.app-entry{transition:none}}
+
 </style>
 </head>
 <body>
 <main class="app">
   <div class="status"><span>9:41</span><span class="right">● ◔ ▰</span></div>
+  <div id="homeView">
   <header class="top">
     <div><div class="date" id="date">TUESDAY, DECEMBER 18</div><h1>Good morning</h1></div>
     <div class="top-actions"><button class="round" id="theme" aria-label="Toggle light and dark theme" title="Toggle theme">☼</button><button class="round" id="edit" aria-label="Edit Home" title="Edit Home">✎</button></div>
@@ -48,6 +74,13 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
       <button class="tile compact wide" data-size="wide"><span class="glyph">◷</span><div class="name">Screen time</div><div class="detail">A little more room for what matters.</div></button>
     </div>
   </section>
+  </div>
+  <section id="appLibrary" class="view-hidden" aria-labelledby="libraryTitle">
+    <div class="library-head"><div><div class="date">APPLICATIONS</div><h2 id="libraryTitle">App Library</h2><p>Your apps, in one place.</p></div></div>
+    <div class="library-tools"><div class="library-filter" id="categoryFilters" aria-label="Filter applications"></div><span class="library-count" id="appCount"></span></div>
+    <div class="app-list" id="appList" aria-live="polite"></div>
+    <p class="library-note">Sample catalog for this prototype. These entries are demonstrations, not apps installed on your device.</p>
+  </section>
 </main>
 <div class="editbar" id="editbar"><button id="add">＋ Add tile</button><button id="resize">↔ Resize</button><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button class="done" id="done">Done</button></div>
 <div class="dock-wrap"><nav class="dock" aria-label="Main navigation">
@@ -60,6 +93,75 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
 <div class="toast" id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+
+/* A deliberately separate demo catalog: never serialized into Home layout snapshots. */
+const APP_CATALOG = Object.freeze([
+  {id:"calendar",name:"Calendar",category:"Productivity",description:"Events, schedules and reminders",glyph:"▦",accent:"#e79b9b"},
+  {id:"camera",name:"Camera",category:"Media",description:"Capture photos and videos",glyph:"◉",accent:"#9eb8ff"},
+  {id:"clock",name:"Clock",category:"Utilities",description:"Alarms, timers and world time",glyph:"◷",accent:"#e5bd75"},
+  {id:"files",name:"Files",category:"Productivity",description:"Browse documents and downloads",glyph:"▤",accent:"#e4c078"},
+  {id:"maps",name:"Maps",category:"Travel",description:"Places, routes and navigation",glyph:"⌖",accent:"#83c7a1"},
+  {id:"music",name:"Music",category:"Media",description:"Your library and now playing",glyph:"♫",accent:"#c2a3ff"},
+  {id:"notes",name:"Notes",category:"Productivity",description:"Capture thoughts and quick lists",glyph:"✎",accent:"#8dc9a1"},
+  {id:"photos",name:"Photos",category:"Media",description:"Memories, albums and moments",glyph:"▧",accent:"#e6bc74"},
+  {id:"settings",name:"Settings",category:"Utilities",description:"Personalize your experience",glyph:"⚙",accent:"#9ba9bd"},
+  {id:"weather",name:"Weather",category:"Utilities",description:"Forecasts and current conditions",glyph:"☀",accent:"#80c8ff"}
+]);
+let activeCategory = "All";
+const appList = $("#appList"), categoryFilters = $("#categoryFilters");
+const categories = ["All", ...new Set(APP_CATALOG.map(app=>app.category))];
+function createAppEntry(app, compact=false){
+  const button=document.createElement("button");
+  button.type="button";button.className="app-entry";button.dataset.appId=app.id;
+  const icon=document.createElement("span");icon.className="app-icon";icon.textContent=app.glyph;icon.style.setProperty("--app-accent",app.accent);icon.setAttribute("aria-hidden","true");
+  const copy=document.createElement("span");copy.className="app-copy";
+  const name=document.createElement("span");name.className="app-name";name.textContent=app.name;
+  const description=document.createElement("span");description.className="app-description";description.textContent=app.description;
+  copy.append(name,description);button.append(icon,copy);
+  if(!compact){const category=document.createElement("span");category.className="app-category";category.textContent=app.category;button.append(category);}
+  button.addEventListener("click",()=>toast(app.name+" · sample catalog entry"));
+  return button;
+}
+function renderCategoryFilters(){
+  categoryFilters.replaceChildren();
+  categories.forEach(category=>{
+    const button=document.createElement("button");button.type="button";button.className="filter-chip";button.textContent=category;
+    button.setAttribute("aria-pressed",String(activeCategory===category));
+    button.addEventListener("click",()=>{activeCategory=category;renderAppLibrary()});
+    categoryFilters.append(button);
+  });
+}
+function renderAppLibrary(){
+  renderCategoryFilters();
+  const apps=APP_CATALOG.filter(app=>activeCategory==="All"||app.category===activeCategory).sort((a,b)=>a.name.localeCompare(b.name));
+  appList.replaceChildren();$("#appCount").textContent=apps.length+" apps";
+  if(!apps.length){const empty=document.createElement("div");empty.className="library-empty";empty.textContent="No apps in this category.";appList.append(empty);return;}
+  let letter="";
+  apps.forEach(app=>{
+    const initial=app.name[0].toUpperCase();
+    if(initial!==letter){letter=initial;const heading=document.createElement("div");heading.className="result-heading";heading.textContent=letter;appList.append(heading);}
+    appList.append(createAppEntry(app));
+  });
+}
+function renderSearchResults(rawQuery){
+  const query=rawQuery.trim().toLocaleLowerCase();
+  const host=$("#results");host.replaceChildren();
+  if(!query){const hint=document.createElement("div");hint.className="search-empty";hint.textContent="Search the sample app catalog by name, category or description.";host.append(hint);return;}
+  const matches=APP_CATALOG.filter(app=>(app.name+" "+app.category+" "+app.description).toLocaleLowerCase().includes(query)).sort((a,b)=>a.name.localeCompare(b.name));
+  const heading=document.createElement("div");heading.className="result-heading";heading.textContent="APPS · "+matches.length;host.append(heading);
+  if(!matches.length){const empty=document.createElement("div");empty.className="search-empty";empty.textContent="No matching sample apps. Try another word.";host.append(empty);return;}
+  const list=document.createElement("div");list.className="search-results-list";
+  matches.forEach(app=>list.append(createAppEntry(app,true)));host.append(list);
+}
+function showPage(page){
+  const home=page==="Home";
+  $("#homeView").classList.toggle("view-hidden",!home);
+  $("#appLibrary").classList.toggle("view-hidden",page!=="Apps");
+  $(".nav").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
+  if(page==="Apps"){setEditing(false);renderAppLibrary();}
+  if(page==="Home")setEditing(false);
+}
+
 const STORAGE_KEY="metro-fluent-home-layout-v2";
 const HISTORY_LIMIT=30;
 const groups=["#favorites","#daily"];
@@ -79,7 +181,7 @@ function recordChange(){undoStack.push(snapshot());if(undoStack.length>HISTORY_L
 function updateHistoryButtons(){$("#undo").disabled=!undoStack.length;$("#redo").disabled=!redoStack.length;$("#undo").title=undoStack.length?"Undo last layout change":"Nothing to undo";$("#redo").title=redoStack.length?"Redo layout change":"Nothing to redo"}
 function undo(){if(!undoStack.length){toast("Nothing to undo");return}redoStack.push(snapshot());applySnapshot(undoStack.pop());updateHistoryButtons();toast("Layout change undone")}
 function redo(){if(!redoStack.length){toast("Nothing to redo");return}undoStack.push(snapshot());applySnapshot(redoStack.pop());updateHistoryButtons();toast("Layout change restored")}
-loadLayout();normalizeTiles();updateHistoryButtons();
+loadLayout();normalizeTiles();updateHistoryButtons();renderAppLibrary();
 function setEditing(value){editing=value;$("#editbar").classList.toggle("show",value);$$(".tile").forEach(t=>{t.classList.toggle("editing",value);t.setAttribute("aria-label",(t.querySelector(".name")?.textContent||"Tile")+(value?", edit mode. Use arrow keys to reorder.":""))});$("#edit").textContent=value?"×":"✎";$("#edit").setAttribute("aria-label",value?"Exit edit mode":"Edit Home");if(!value){selected=null;$(".tile").forEach(t=>t.style.borderColor="");clearTimeout(longPressTimer);persistLayout()} }
 $("#edit").addEventListener("click",()=>setEditing(!editing));
 $("#done").addEventListener("click",()=>{setEditing(false);toast("Home layout saved")});
@@ -95,10 +197,10 @@ document.addEventListener("keydown",e=>{const tile=e.target.closest(".tile");if(
 $("#resize").addEventListener("click",()=>{if(!selected){toast("Select a tile first");return}recordChange();const sizes=["compact","standard","wide","large"];const current=sizes.find(s=>selected.classList.contains(s))||"standard";const next=sizes[(sizes.indexOf(current)+1)%sizes.length];selected.classList.remove(...sizes);selected.classList.add(next);selected.dataset.size=next;persistLayout();toast("Tile size: "+next)});
 $("#undo").addEventListener("click",undo);$("#redo").addEventListener("click",redo);
 $("#add").addEventListener("click",()=>{recordChange();const host=$("#daily"),b=document.createElement("button");b.className="tile compact editing";b.dataset.size="compact";b.dataset.tileId="tile-"+Date.now();b.innerHTML='<span class="glyph">＋</span><div class="name">New shortcut</div><div class="detail">Added to your Home</div>';host.append(b);normalizeTiles();choose(b);persistLayout();toast("Tile added · choose Resize to change size")});
-function openSearch(){$("#searchOverlay").classList.add("show");$("#query").focus()}
+function openSearch(){$("#searchOverlay").classList.add("show");renderSearchResults($("#query").value);$("#query").focus()}
 $("#openSearch").addEventListener("click",openSearch);$("#closeSearch").addEventListener("click",()=>$("#searchOverlay").classList.remove("show"));
-$("#query").addEventListener("input",e=>{$("#results").textContent=e.target.value?"Demo search · no installed apps are connected to this prototype.":"Start typing to search this prototype."});
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openSearch()}if(e.key==="Escape")$("#searchOverlay").classList.remove("show")});
-$$(".nav").forEach(n=>n.addEventListener("click",()=>{const page=n.dataset.page;$$(".nav").forEach(x=>x.classList.toggle("active",x===n));if(page==="Search")openSearch();else if(page==="Home")toast("Home");else toast(page+" screen · next prototype milestone")}));
+$("#query").addEventListener("input",e=>renderSearchResults(e.target.value));
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openSearch()}if(e.key==="Escape"){$("#searchOverlay").classList.remove("show");$("#query").blur();}});
+$(".nav").forEach(n=>n.addEventListener("click",()=>{const page=n.dataset.page;if(page==="Search"){showPage("Home");openSearch();}else showPage(page);}));
 </script>
 </body></html>
