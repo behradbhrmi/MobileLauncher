@@ -26,6 +26,12 @@ This is a manual validation plan for the framework-neutral prototype. Record bro
 - [ ] Exit edit mode and verify selection styling is cleared.
 - [ ] With a keyboard, focus a tile, enter edit mode, reorder using arrow keys, and move between groups with Alt + Up / Down at a group boundary.
 - [ ] Verify Search opens with Ctrl/Cmd + K, accepts input, and closes with Escape.
+- [ ] Open Apps from the dock and verify the App Library replaces Home without layout loss.
+- [ ] Verify the App Library is alphabetical and category filters show the correct entries.
+- [ ] Search by app name, category, and description; verify matching entries and result counts.
+- [ ] Search for an unknown term and verify the no-results state.
+- [ ] Open Search from the dock while on the App Library and verify results are based on the shared demo catalog.
+- [ ] Verify app catalog entries remain independent of Home tile additions, ordering, resizing, undo, and redo.
 - [ ] Verify the reduced-motion preference suppresses nonessential transitions.
 
 ## Accessibility checks
