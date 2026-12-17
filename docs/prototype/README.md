@@ -15,7 +15,7 @@ Open `metro-fluent-home.html` directly in a modern browser.
 
 ## Current limitations
 
-This is a framework-neutral visual and interaction scaffold, not an Android launcher. Search is illustrative and does not enumerate installed apps. Apps and Customize dock destinations are placeholders. Drag-and-drop placement, robust undo/redo, and persisted layout storage are not implemented yet. Tile actions are demonstrations.
+This is a framework-neutral visual and interaction scaffold, not an Android launcher. Search is illustrative and does not enumerate installed apps. Apps and Customize dock destinations are placeholders. Cross-group drag-and-drop, robust undo/redo history, and persisted layout storage are not implemented yet. The current drag interaction is limited to reordering within a single tile group. Tile actions are demonstrations.
 
 ## Next steps
 
