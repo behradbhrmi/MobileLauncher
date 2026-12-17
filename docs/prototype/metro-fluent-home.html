@@ -68,7 +68,7 @@ function setEditing(v){editing=v;$("#editbar").classList.toggle("show",v);$$(".t
 $("#edit").addEventListener("click",()=>setEditing(!editing));
 $("#done").addEventListener("click",()=>{setEditing(false);toast("Home layout saved")});
 let pointerStart=null,dragActive=false,dropTarget=null,longPressTimer=null;
-$(".tile").forEach(t=>{
+function bindTiles(root=document){root.querySelectorAll(".tile").forEach(t=>{
   t.addEventListener("pointerdown",e=>{
     pointerStart={tile:t,x:e.clientX,y:e.clientY,id:e.pointerId,wasEditing:editing};
     dragActive=false;dropTarget=null;
