@@ -1,5 +1,11 @@
 # Windows Mobile Launcher Roadmap
 
+## Current status
+
+The design foundation is committed to `main`. A first framework-neutral Home interaction prototype is also committed at [docs/prototype/metro-fluent-home.html](prototype/metro-fluent-home.html).
+
+The prototype is an early visual/interaction scaffold. It demonstrates responsive tile composition, theme switching, a search overlay, dock navigation states, and basic edit/resize/add/undo interactions. It is not yet a complete launcher or a validated drag-and-drop implementation.
+
 ## Phase 0 — Design foundation
 
 - [x] Select Metro Fluent Mobile.
@@ -37,11 +43,13 @@
 
 ## Phase 3 — Interaction prototype
 
-- [ ] Build interactive Home canvas and responsive tile layout.
-- [ ] Implement tile tap, long press, drag, and resize.
-- [ ] Implement App Library and search flows.
-- [ ] Implement navigation and gesture arbitration.
-- [ ] Implement layout persistence and undo.
+- [x] Create first framework-neutral Home prototype scaffold.
+- [x] Demonstrate dark/light theme switching.
+- [x] Demonstrate tile sizes and basic edit-mode interactions.
+- [x] Demonstrate Search overlay and four-destination dock states.
+- [ ] Implement reliable pointer/touch drag-and-drop with placement preview.
+- [ ] Implement robust layout persistence and undo/redo.
+- [ ] Implement App Library and functional local search flows.
 - [ ] Implement experience-pack switching without losing content.
 - [ ] Validate touch reach, accessibility, and performance on Android hardware.
 
@@ -55,13 +63,11 @@
 
 ## Immediate next milestone
 
-Create an interactive, responsive Home prototype with:
-- Metro Fluent Canvas layout.
-- Mixed compact, standard, wide, and large tile examples.
-- Group headers and vertical scrolling.
-- Floating four-destination dock.
-- Long-press/edit-mode affordance, placement preview, resize chooser, and undo.
-- Dark/light theme preview.
-- Compact, standard, and tall viewport validation.
+Harden the Home prototype before selecting a platform implementation stack:
+1. Implement true pointer/touch drag-and-drop and clear placement previews.
+2. Add deterministic undo/redo and persistent layout state.
+3. Add sparse, dense, compact, standard, and tall viewport test cases.
+4. Refine the tile content hierarchy and spacing against the approved tokens.
+5. Add keyboard and screen-reader semantics to edit interactions.
 
 Keep it framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
