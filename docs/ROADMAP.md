@@ -53,7 +53,9 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 - [x] Add bounded in-session undo/redo history for layout changes.
 - [ ] Validate drag, keyboard, persistence, and history behavior in real browsers and on physical Android hardware.
 - [ ] Add sparse, dense, compact, standard, and tall viewport test cases.
-- [ ] Implement App Library and functional local search flows.
+- [x] Implement alphabetical App Library over a separate ten-entry demo catalog, with category filters.
+- [x] Implement local search across demo app names, categories, and descriptions, including empty / no-results states.
+- [ ] Connect App Library and Search to real installed-app discovery through a native Android adapter.
 - [ ] Implement experience-pack switching without losing content.
 - [ ] Validate touch reach, accessibility, and performance on Android hardware.
 
@@ -70,8 +72,8 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 1. Validate the new Home interactions in browser and touch environments.
 2. Add a compact / standard / tall viewport test matrix and refine responsive layout behavior.
 3. Improve keyboard and screen-reader feedback, including clear selection and movement announcements.
-4. Implement a functional App Library with an explicit demo data model.
-5. Implement local search against that app catalog.
+4. Validate App Library category filtering, alphabetical ordering, and Search results in real browsers.
+5. Improve keyboard focus management and screen-reader announcements for app results and navigation.
 6. Design experience-pack switching around a stable content/layout model.
 
 Keep the prototype framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
