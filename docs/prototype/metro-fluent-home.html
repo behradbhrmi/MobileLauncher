@@ -85,7 +85,7 @@ function bindTiles(root=document){root.querySelectorAll(".tile").forEach(t=>{
   const finish=e=>{
     clearTimeout(longPressTimer);
     if(pointerStart&&pointerStart.tile===t&&pointerStart.id===e.pointerId&&dragActive&&dropTarget){
-      const parent=t.parentElement;undoSnapshot={html:parent.innerHTML,parent};
+      const parent=t.parentElement;t.classList.remove("dragging");t.style.transform="";dropTarget.classList.remove("drop-target");undoSnapshot={html:parent.innerHTML,parent};
       const r=dropTarget.getBoundingClientRect();const before=(e.clientY<r.top+r.height/2)||(Math.abs(e.clientY-(r.top+r.height/2))<r.height*.22&&e.clientX<r.left+r.width/2);
       parent.insertBefore(t,before?dropTarget:dropTarget.nextSibling);
       toast("Tile position updated · Undo is available");
@@ -99,7 +99,7 @@ function bindTiles(root=document){root.querySelectorAll(".tile").forEach(t=>{
 });}
 bindTiles();
 $("#resize").addEventListener("click",()=>{if(!selected){toast("Select a tile first");return}undoSnapshot={html:selected.parentElement.innerHTML,parent:selected.parentElement};const sizes=["compact","standard","wide","large"];const current=sizes.find(s=>selected.classList.contains(s))||"standard";const next=sizes[(sizes.indexOf(current)+1)%sizes.length];selected.classList.remove(...sizes);selected.classList.add(next);selected.dataset.size=next;toast("Tile size: "+next)});
-$("#undo").addEventListener("click",()=>{if(!undoSnapshot){toast("Nothing to undo yet");return}const parent=undoSnapshot.parent;parent.innerHTML=undoSnapshot.html;bindTiles(parent);undoSnapshot=null;setEditing(true);toast("Last layout change undone")});
+$("#undo").addEventListener("click",()=>{if(!undoSnapshot){toast("Nothing to undo yet");return}const parent=undoSnapshot.parent;parent.innerHTML=undoSnapshot.html;bindTiles(parent);undoSnapshot=null;selected=null;setEditing(true);toast("Last layout change undone")});
 $("#add").addEventListener("click",()=>{const host=$("#daily");const b=document.createElement("button");b.className="tile compact";b.dataset.size="compact";b.innerHTML='<span class="glyph">＋</span><div class="name">New shortcut</div><div class="detail">Added to your Home</div>';host.append(b);b.addEventListener("click",()=>{selected=b;toast("New shortcut selected")});b.classList.add("editing");toast("Tile added · choose Resize to change size")});
 function openSearch(){$("#searchOverlay").classList.add("show");$("#query").focus()}
 $("#openSearch").addEventListener("click",openSearch);$("#closeSearch").addEventListener("click",()=>$("#searchOverlay").classList.remove("show"));
