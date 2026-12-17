@@ -4,7 +4,7 @@
 
 The design foundation is committed to `main`. A first framework-neutral Home interaction prototype is also committed at [docs/prototype/metro-fluent-home.html](prototype/metro-fluent-home.html).
 
-The prototype is an early visual/interaction scaffold. It demonstrates responsive tile composition, theme switching, a search overlay, dock navigation states, and basic edit/resize/add/undo interactions. It is not yet a complete launcher or a validated drag-and-drop implementation.
+The prototype is an early visual/interaction scaffold. It demonstrates responsive tile composition, theme switching, a search overlay, dock navigation states, and basic edit/resize/add/undo interactions. It is not yet a complete launcher; drag-and-drop currently supports basic reordering within one tile group and still needs broader device validation.
 
 ## Phase 0 — Design foundation
 
@@ -65,10 +65,10 @@ The prototype is an early visual/interaction scaffold. It demonstrates responsiv
 ## Immediate next milestone
 
 Harden the Home prototype before selecting a platform implementation stack:
-1. Implement true pointer/touch drag-and-drop and clear placement previews.
-2. Add deterministic undo/redo and persistent layout state.
+1. Extend drag-and-drop across groups and improve keyboard-accessible reordering.
+2. Add deterministic undo/redo history and persistent layout state.
 3. Add sparse, dense, compact, standard, and tall viewport test cases.
-4. Refine the tile content hierarchy and spacing against the approved tokens.
-5. Add keyboard and screen-reader semantics to edit interactions.
+4. Refine tile content hierarchy and spacing against the approved tokens.
+5. Validate touch behavior, keyboard access, and screen-reader announcements.
 
 Keep it framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
