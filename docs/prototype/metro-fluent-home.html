@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>Metro Fluent Mobile — Home Prototype</title>
+<style>
+:root{color-scheme:dark;--bg:#111318;--surface:#1b1e25;--surface2:#242832;--surface3:#303641;--text:#f4f5f7;--muted:#a9afbb;--line:#ffffff16;--accent:#65b8f5;--accent2:#8b9cff;--shadow:0 12px 32px #0005;--dock:#242832d9}
+html[data-theme="light"]{color-scheme:light;--bg:#edf0f5;--surface:#fff;--surface2:#f7f8fb;--surface3:#e7ebf2;--text:#171a21;--muted:#626b79;--line:#18243a18;--accent:#0067c0;--accent2:#5267d8;--shadow:0 12px 32px #26364a18;--dock:#ffffffd9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 42%),var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh}
+button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620px;min-height:100vh;margin:auto;padding:env(safe-area-inset-top) 16px calc(112px + env(safe-area-inset-bottom));position:relative}
+.status{height:28px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 4px}.status .right{letter-spacing:2px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 14px}.date{font-size:13px;color:var(--muted)}h1{font-size:30px;letter-spacing:-1.1px;line-height:1.15;margin:3px 0 0;font-weight:650}.top-actions{display:flex;gap:8px}.round{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:var(--surface);display:grid;place-items:center}
+.search{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:17px;padding:14px 16px;display:flex;align-items:center;gap:12px;color:var(--muted);text-align:left;box-shadow:var(--shadow)}
+.search .key{margin-left:auto;border:1px solid var(--line);border-radius:7px;padding:2px 7px;font-size:11px}
+.group{margin-top:27px}.group-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}.group-head h2{font-size:12px;letter-spacing:1.6px;color:var(--muted);font-weight:700;margin:0}.group-head button{border:0;background:none;color:var(--accent);font-size:13px;padding:5px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:116px;border:1px solid var(--line);border-radius:20px;padding:15px;background:var(--surface);position:relative;overflow:hidden;text-align:left;box-shadow:var(--shadow);transition:transform .18s,border-color .18s,background .18s;user-select:none}.tile:active{transform:scale(.985)}.tile.wide{grid-column:span 2;min-height:126px}.tile.large{grid-column:span 2;min-height:190px}.tile.compact{min-height:88px;padding:12px}.tile .glyph{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--tile-accent,var(--accent)) 18%,transparent);color:var(--tile-accent,var(--accent));font-size:19px;margin-bottom:12px}.tile .name{font-weight:650;font-size:15px}.tile .detail{font-size:12px;color:var(--muted);margin-top:3px}.tile .metric{font-size:30px;font-weight:650;letter-spacing:-1.2px;margin-top:3px}.tile .tile-foot{position:absolute;right:14px;bottom:13px;font-size:11px;color:var(--muted)}.tile.weather{--tile-accent:#80c8ff;background:linear-gradient(135deg,color-mix(in srgb,#287fbd 28%,var(--surface)),var(--surface))}.tile.calendar{--tile-accent:#e79b9b}.tile.music{--tile-accent:#c2a3ff}.tile.photos{--tile-accent:#e6bc74}.tile.notes{--tile-accent:#8dc9a1}.tile.editing{outline:2px dashed var(--accent);outline-offset:2px;cursor:grab}.tile.editing:after{content:"⋮⋮";position:absolute;right:12px;top:10px;color:var(--muted);font-size:18px}
+.dock-wrap{position:fixed;z-index:5;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;pointer-events:none}.dock{pointer-events:auto;display:flex;gap:4px;padding:7px;background:var(--dock);border:1px solid var(--line);border-radius:23px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:var(--shadow);max-width:calc(100vw - 28px)}.nav{width:65px;height:54px;border:0;border-radius:17px;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px}.nav .ico{font-size:19px;line-height:1}.nav.active{background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--accent)}
+.editbar{display:none;position:fixed;z-index:6;bottom:calc(91px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(580px,calc(100vw - 32px));padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--surface2);box-shadow:var(--shadow);gap:8px;align-items:center;justify-content:space-between}.editbar.show{display:flex}.editbar button,.primary{border:0;border-radius:12px;background:var(--surface3);padding:10px 13px;font-size:13px}.editbar .done,.primary{background:var(--accent);color:white;font-weight:650}
+.toast{position:fixed;z-index:9;left:50%;bottom:calc(166px + env(safe-area-inset-bottom));transform:translate(-50%,10px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:13px;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
+.overlay{display:none;position:fixed;z-index:10;inset:0;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(18px);padding:calc(50px + env(safe-area-inset-top)) 18px 30px}.overlay.show{display:block}.searchbox{max-width:580px;margin:auto}.searchbox input{width:100%;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);outline:none}.results{margin-top:18px;color:var(--muted);font-size:13px}.close{float:right;border:0;background:var(--surface);border-radius:50%;width:40px;height:40px}
+@media(min-width:520px){.app{padding-left:22px;padding-right:22px}.tiles{gap:12px}.tile{min-height:132px}.tile.wide{min-height:140px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="status"><span>9:41</span><span class="right">● ◔ ▰</span></div>
+  <header class="top">
+    <div><div class="date" id="date">TUESDAY, DECEMBER 18</div><h1>Good morning</h1></div>
+    <div class="top-actions"><button class="round" id="theme" aria-label="Toggle light and dark theme" title="Toggle theme">☼</button><button class="round" id="edit" aria-label="Edit Home" title="Edit Home">✎</button></div>
+  </header>
+  <button class="search" id="openSearch"><span>⌕</span><span>Search apps and content</span><span class="key">⌘ K</span></button>
+  <section class="group">
+    <div class="group-head"><h2>FAVORITES</h2><button class="group-toggle">Edit group</button></div>
+    <div class="tiles" id="favorites">
+      <button class="tile weather wide" data-size="wide"><span class="glyph">☀</span><div class="name">Yazd</div><div class="metric">24°</div><div class="detail">Sunny · Feels like 25°</div><span class="tile-foot">Weather</span></button>
+      <button class="tile calendar" data-size="standard"><span class="glyph">▦</span><div class="name">Calendar</div><div class="metric">18</div><div class="detail">December · No events today</div></button>
+      <button class="tile music" data-size="standard"><span class="glyph">♫</span><div class="name">Now playing</div><div class="detail">Your music, one tap away</div><span class="tile-foot">Music</span></button>
+    </div>
+  </section>
+  <section class="group">
+    <div class="group-head"><h2>DAILY</h2><button class="group-toggle">Edit group</button></div>
+    <div class="tiles" id="daily">
+      <button class="tile photos" data-size="standard"><span class="glyph">▧</span><div class="name">Photos</div><div class="detail">Memories and moments</div></button>
+      <button class="tile notes" data-size="standard"><span class="glyph">✎</span><div class="name">Notes</div><div class="detail">Capture an idea</div></button>
+      <button class="tile compact wide" data-size="wide"><span class="glyph">◷</span><div class="name">Screen time</div><div class="detail">A little more room for what matters.</div></button>
+    </div>
+  </section>
+</main>
+<div class="editbar" id="editbar"><button id="add">＋ Add tile</button><button id="resize">↔ Resize</button><button id="undo">↶ Undo</button><button class="done" id="done">Done</button></div>
+<div class="dock-wrap"><nav class="dock" aria-label="Main navigation">
+  <button class="nav active" data-page="Home"><span class="ico">⌂</span>Home</button>
+  <button class="nav" data-page="Search"><span class="ico">⌕</span>Search</button>
+  <button class="nav" data-page="Apps"><span class="ico">▦</span>Apps</button>
+  <button class="nav" data-page="Customize"><span class="ico">⚙</span>Customize</button>
+</nav></div>
+<div class="overlay" id="searchOverlay"><button class="close" id="closeSearch" aria-label="Close search">×</button><div class="searchbox"><input id="query" placeholder="Search apps and content…" autocomplete="off"><div class="results" id="results">Start typing to search this prototype.</div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const toast=t=>{const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove("show"),1800)};
+$("#date").textContent=new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(new Date()).toUpperCase();
+$("#theme").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";toast(root.dataset.theme==="dark"?"Dark theme":"Light theme")});
+let editing=false,selected=null,undoSnapshot=null;
+function setEditing(v){editing=v;$("#editbar").classList.toggle("show",v);$$(".tile").forEach(t=>t.classList.toggle("editing",v));$("#edit").textContent=v?"×":"✎";if(!v)selected=null}
+$("#edit").addEventListener("click",()=>setEditing(!editing));
+$("#done").addEventListener("click",()=>{setEditing(false);toast("Home layout saved")});
+$$(".tile").forEach(t=>{let timer; t.addEventListener("pointerdown",()=>{timer=setTimeout(()=>{if(!editing)setEditing(true);selected=t;toast("Edit mode · choose Resize or drag a tile")},550)});["pointerup","pointerleave","pointercancel"].forEach(e=>t.addEventListener(e,()=>clearTimeout(timer)));t.addEventListener("click",()=>{if(editing){selected=t;toast("Tile selected");}else toast(t.querySelector(".name")?.textContent+" · demo tile")});});
+$("#resize").addEventListener("click",()=>{if(!selected){toast("Select a tile first");return}undoSnapshot={html:selected.parentElement.innerHTML,parent:selected.parentElement};const sizes=["compact","standard","wide","large"];const current=sizes.find(s=>selected.classList.contains(s))||"standard";const next=sizes[(sizes.indexOf(current)+1)%sizes.length];selected.classList.remove(...sizes);selected.classList.add(next);selected.dataset.size=next;toast("Tile size: "+next)});
+$("#undo").addEventListener("click",()=>{if(!undoSnapshot){toast("Nothing to undo yet");return}undoSnapshot.parent.innerHTML=undoSnapshot.html;undoSnapshot=null;setEditing(true);toast("Last layout change undone")});
+$("#add").addEventListener("click",()=>{const host=$("#daily");const b=document.createElement("button");b.className="tile compact";b.dataset.size="compact";b.innerHTML='<span class="glyph">＋</span><div class="name">New shortcut</div><div class="detail">Added to your Home</div>';host.append(b);b.addEventListener("click",()=>{selected=b;toast("New shortcut selected")});b.classList.add("editing");toast("Tile added · choose Resize to change size")});
+function openSearch(){$("#searchOverlay").classList.add("show");$("#query").focus()}
+$("#openSearch").addEventListener("click",openSearch);$("#closeSearch").addEventListener("click",()=>$("#searchOverlay").classList.remove("show"));
+$("#query").addEventListener("input",e=>{$("#results").textContent=e.target.value?"Demo search · no installed apps are connected to this prototype.":"Start typing to search this prototype."});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openSearch()}if(e.key==="Escape")$("#searchOverlay").classList.remove("show")});
+$$(".nav").forEach(n=>n.addEventListener("click",()=>{const page=n.dataset.page;$$(".nav").forEach(x=>x.classList.toggle("active",x===n));if(page==="Search")openSearch();else if(page==="Home")toast("Home");else toast(page+" screen · next prototype milestone")}));
+</script>
+</body></html>
