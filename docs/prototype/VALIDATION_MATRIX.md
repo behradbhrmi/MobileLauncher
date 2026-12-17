@@ -1,0 +1,41 @@
+# Home Prototype Validation Matrix
+
+This is a manual validation plan for the framework-neutral prototype. Record browser / OS, viewport, input method, result, and any defect before marking a case complete. The current source has passed a JavaScript syntax compilation check, but these interaction cases have not yet been executed in a real browser or on a device.
+
+## Viewport coverage
+
+| Profile | Reference viewport | Primary checks |
+|---|---:|---|
+| Compact phone | 360 × 720 CSS px | No horizontal overflow; dock and edit bar do not obscure important content; tile labels remain readable. |
+| Standard phone | 393 × 852 CSS px | Default composition, group spacing, search overlay, and dock clearance. |
+| Tall phone | 432 × 960 CSS px | Comfortable vertical rhythm; no excessive empty gaps; lower group remains reachable. |
+| Narrow browser | 320 × 640 CSS px | Graceful wrapping and usable controls at a constrained width. |
+| Wide browser | 620 × 900 CSS px | Content remains centered and does not expand beyond the intended canvas width. |
+
+## Interaction cases
+
+- [ ] Enter edit mode using a long press, release, then drag a tile.
+- [ ] Reorder two tiles within Favorites.
+- [ ] Move a tile from Favorites to Daily and back.
+- [ ] Drop into unused space in a destination group.
+- [ ] Confirm the drop target is visible and the source tile returns to normal after release or cancellation.
+- [ ] Add a tile, resize it, then undo and redo each operation.
+- [ ] Perform more than one layout change and verify undo / redo order.
+- [ ] Refresh the page and verify the last layout, added tile, group, and size persist.
+- [ ] Verify theme preference survives refresh.
+- [ ] Exit edit mode and verify selection styling is cleared.
+- [ ] With a keyboard, focus a tile, enter edit mode, reorder using arrow keys, and move between groups with Alt + Up / Down at a group boundary.
+- [ ] Verify Search opens with Ctrl/Cmd + K, accepts input, and closes with Escape.
+- [ ] Verify the reduced-motion preference suppresses nonessential transitions.
+
+## Accessibility checks
+
+- [ ] Inspect accessible names and focus order for the dock, search, edit controls, and tiles.
+- [ ] Confirm edit-mode and tile-movement feedback is announced by a screen reader.
+- [ ] Verify text scaling / browser zoom does not clip tile content or controls.
+- [ ] Check contrast in both themes.
+- [ ] Confirm touch targets remain comfortably usable and no action depends on hover.
+
+## Exit criteria
+
+A viewport / input combination is considered validated only after the relevant checks are executed in a real browser. Physical Android validation must be recorded separately from desktop browser testing. Fixes should be linked to the exact case and browser/device where the issue occurred.
