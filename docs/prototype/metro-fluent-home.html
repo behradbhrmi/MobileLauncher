@@ -225,6 +225,6 @@ if(e.key==="Tab"&&$("#searchOverlay").classList.contains("show")){
   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
 }});
-$(".nav").forEach(n=>n.addEventListener("click",()=>{const page=n.dataset.page;if(page==="Search"){showPage("Home");openSearch();}else showPage(page);}));
+$$(".nav").forEach(n=>n.addEventListener("click",()=>{const page=n.dataset.page;if(page==="Search"){showPage("Home");openSearch();}else showPage(page);}));
 </script>
 </body></html>
