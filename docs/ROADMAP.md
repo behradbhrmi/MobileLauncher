@@ -52,7 +52,8 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 - [x] Add browser-local layout persistence for group order, added tiles, and sizes.
 - [x] Add bounded in-session undo/redo history for layout changes.
 - [ ] Validate drag, keyboard, persistence, and history behavior in real browsers and on physical Android hardware.
-- [ ] Add sparse, dense, compact, standard, and tall viewport test cases.
+- [x] Document compact, standard, tall, narrow, and wide viewport test cases in the validation matrix.
+- [ ] Design sparse, dense, and scrolling Home composition variants.
 - [x] Implement alphabetical App Library over a separate ten-entry demo catalog, with category filters.
 - [x] Implement local search across demo app names, categories, and descriptions, including empty / no-results states.
 - [ ] Connect App Library and Search to real installed-app discovery through a native Android adapter.
@@ -70,11 +71,11 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 
 ## Immediate next milestone
 
-1. Validate the new Home interactions in browser and touch environments.
-2. Add a compact / standard / tall viewport test matrix and refine responsive layout behavior.
-3. Improve keyboard and screen-reader feedback, including clear selection and movement announcements.
-4. Validate App Library category filtering, alphabetical ordering, and Search results in real browsers.
-5. Improve keyboard focus management and screen-reader announcements for app results and navigation.
-6. Validate experience-pack switching and stable content preservation, then formalize the shared content/layout contract.
+1. Run the documented viewport and interaction matrix in real desktop browsers.
+2. Refine responsive behavior and sparse / dense Home compositions from observed results.
+3. Verify keyboard-only operation, focus order, Search dialog behavior, and screen-reader feedback.
+4. Validate App Library filtering, alphabetical order, Search matching, and no-results behavior.
+5. Verify all five experience packs preserve Home content and persist independently from theme and layout.
+6. Record physical Android touch, reachability, performance, and accessibility results before selecting the native architecture.
 
 Keep the prototype framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
