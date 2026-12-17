@@ -6,7 +6,9 @@ Open `metro-fluent-home.html` directly in a modern browser. The prototype is fra
 
 - Responsive mobile-first Metro Fluent Canvas with dark / light theme selection.
 - Mixed compact, standard, wide, and large tile treatments across Favorites and Daily groups.
-- Floating Home / Search / Apps / Customize dock and Search overlay (Ctrl/Cmd + K).
+- Floating Home / Search / Apps / Customize dock, with a working Home / App Library navigation flow and Search overlay (Ctrl/Cmd + K).
+- A separate, explicit ten-entry demo app catalog with alphabetical App Library listing and category filters.
+- Local Search against app names, categories, and descriptions, including match counts and no-results feedback.
 - Long-press entry into edit mode.
 - Pointer/touch drag-and-drop between tiles and across the Favorites / Daily groups, with a visible drop target.
 - Keyboard tile reordering while editing: Left / Up and Right / Down move among neighboring tiles; Alt + Up / Down can move a tile between groups when there is no adjacent tile in that direction.
@@ -26,7 +28,7 @@ Open `metro-fluent-home.html` directly in a modern browser. The prototype is fra
 
 ## Current limitations
 
-This is an interaction prototype, not an Android launcher. Search does not enumerate installed apps; Apps and Customize dock destinations remain placeholders; tile actions are demonstrations. Layout persistence uses browser local storage and is not synchronized across devices or experience packs. History is session-only and limited to 30 operations. The keyboard interaction is a prototype-level baseline and still needs screen-reader and assistive-technology testing.
+This is an interaction prototype, not an Android launcher. Search and App Library operate on the included sample catalog only; they do not enumerate or launch installed apps. Customize remains a placeholder; tile and app-entry actions are demonstrations. Layout persistence uses browser local storage and is not synchronized across devices or experience packs. History is session-only and limited to 30 operations. The keyboard interaction is a prototype-level baseline and still needs screen-reader and assistive-technology testing.
 
 No physical Android device validation or full browser automation suite has been completed yet. Do not treat this prototype as production-ready.
 
@@ -36,4 +38,4 @@ Use the [Home Prototype Validation Matrix](VALIDATION_MATRIX.md) to record viewp
 
 ## Next steps
 
-Validate behavior at compact / standard / tall phone sizes, improve accessible reorder announcements and controls, then implement the App Library and real local search model before selecting the Android implementation architecture.
+Validate behavior at compact / standard / tall phone sizes, improve accessible reorder announcements and controls, then validate the App Library and local demo search model before selecting the Android implementation architecture.
