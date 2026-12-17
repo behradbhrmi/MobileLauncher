@@ -47,7 +47,8 @@ The prototype is an early visual/interaction scaffold. It demonstrates responsiv
 - [x] Demonstrate dark/light theme switching.
 - [x] Demonstrate tile sizes and basic edit-mode interactions.
 - [x] Demonstrate Search overlay and four-destination dock states.
-- [ ] Implement reliable pointer/touch drag-and-drop with placement preview.
+- [x] Implement basic same-group pointer/touch tile reordering with a visible drop target.
+- [ ] Extend drag-and-drop across groups and validate touch behavior on physical devices.
 - [ ] Implement robust layout persistence and undo/redo.
 - [ ] Implement App Library and functional local search flows.
 - [ ] Implement experience-pack switching without losing content.
