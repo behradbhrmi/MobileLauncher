@@ -32,6 +32,10 @@ This is a manual validation plan for the framework-neutral prototype. Record bro
 - [ ] Search for an unknown term and verify the no-results state.
 - [ ] Open Search from the dock while on the App Library and verify results are based on the shared demo catalog.
 - [ ] Verify app catalog entries remain independent of Home tile additions, ordering, resizing, undo, and redo.
+- [ ] Open Customize and switch through all five experience packs; verify the selected state is clear.
+- [ ] Refresh after selecting a pack and verify the selection persists.
+- [ ] Switch packs repeatedly and verify Home groups, tile order, sizes, and added tiles remain unchanged.
+- [ ] Verify theme selection and experience-pack selection persist independently.
 - [ ] Verify the reduced-motion preference suppresses nonessential transitions.
 
 ## Accessibility checks
