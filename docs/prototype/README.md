@@ -30,6 +30,10 @@ This is an interaction prototype, not an Android launcher. Search does not enume
 
 No physical Android device validation or full browser automation suite has been completed yet. Do not treat this prototype as production-ready.
 
+## Validation
+
+Use the [Home Prototype Validation Matrix](VALIDATION_MATRIX.md) to record viewport, interaction, keyboard, and accessibility checks. The matrix is a test plan; its cases are not yet marked as executed.
+
 ## Next steps
 
 Validate behavior at compact / standard / tall phone sizes, improve accessible reorder announcements and controls, then implement the App Library and real local search model before selecting the Android implementation architecture.
