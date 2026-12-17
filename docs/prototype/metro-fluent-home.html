@@ -68,7 +68,7 @@ function setEditing(v){editing=v;$("#editbar").classList.toggle("show",v);$$(".t
 $("#edit").addEventListener("click",()=>setEditing(!editing));
 $("#done").addEventListener("click",()=>{setEditing(false);toast("Home layout saved")});
 let pointerStart=null,dragActive=false,dropTarget=null,longPressTimer=null;
-function bindTiles(root=document){root.querySelectorAll(".tile").forEach(t=>{
+function bindTiles(root=document){const tiles=root.matches?.(".tile")?[root]:root.querySelectorAll(".tile");tiles.forEach(t=>{
   t.addEventListener("pointerdown",e=>{
     pointerStart={tile:t,x:e.clientX,y:e.clientY,id:e.pointerId,wasEditing:editing};
     dragActive=false;dropTarget=null;
@@ -100,7 +100,7 @@ function bindTiles(root=document){root.querySelectorAll(".tile").forEach(t=>{
 bindTiles();
 $("#resize").addEventListener("click",()=>{if(!selected){toast("Select a tile first");return}undoSnapshot={html:selected.parentElement.innerHTML,parent:selected.parentElement};const sizes=["compact","standard","wide","large"];const current=sizes.find(s=>selected.classList.contains(s))||"standard";const next=sizes[(sizes.indexOf(current)+1)%sizes.length];selected.classList.remove(...sizes);selected.classList.add(next);selected.dataset.size=next;toast("Tile size: "+next)});
 $("#undo").addEventListener("click",()=>{if(!undoSnapshot){toast("Nothing to undo yet");return}const parent=undoSnapshot.parent;parent.innerHTML=undoSnapshot.html;bindTiles(parent);undoSnapshot=null;selected=null;setEditing(true);toast("Last layout change undone")});
-$("#add").addEventListener("click",()=>{const host=$("#daily");const b=document.createElement("button");b.className="tile compact";b.dataset.size="compact";b.innerHTML='<span class="glyph">＋</span><div class="name">New shortcut</div><div class="detail">Added to your Home</div>';host.append(b);b.addEventListener("click",()=>{selected=b;toast("New shortcut selected")});b.classList.add("editing");toast("Tile added · choose Resize to change size")});
+$("#add").addEventListener("click",()=>{const host=$("#daily");const b=document.createElement("button");b.className="tile compact";b.dataset.size="compact";b.innerHTML='<span class="glyph">＋</span><div class="name">New shortcut</div><div class="detail">Added to your Home</div>';host.append(b);bindTiles(b);b.addEventListener("click",()=>{selected=b;toast("New shortcut selected")});b.classList.add("editing");toast("Tile added · choose Resize to change size")});
 function openSearch(){$("#searchOverlay").classList.add("show");$("#query").focus()}
 $("#openSearch").addEventListener("click",openSearch);$("#closeSearch").addEventListener("click",()=>$("#searchOverlay").classList.remove("show"));
 $("#query").addEventListener("input",e=>{$("#results").textContent=e.target.value?"Demo search · no installed apps are connected to this prototype.":"Start typing to search this prototype."});
