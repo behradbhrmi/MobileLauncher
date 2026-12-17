@@ -76,7 +76,7 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
   </section>
   </div>
   <section id="appLibrary" class="view-hidden" aria-labelledby="libraryTitle">
-    <div class="library-head"><div><div class="date">APPLICATIONS</div><h2 id="libraryTitle">App Library</h2><p>Your apps, in one place.</p></div></div>
+    <div class="library-head"><div><div class="date">APPLICATIONS</div><h2 id="libraryTitle" tabindex="-1">App Library</h2><p>Your apps, in one place.</p></div></div>
     <div class="library-tools"><div class="library-filter" id="categoryFilters" aria-label="Filter applications"></div><span class="library-count" id="appCount"></span></div>
     <div class="app-list" id="appList" aria-live="polite"></div>
     <p class="library-note">Sample catalog for this prototype. These entries are demonstrations, not apps installed on your device.</p>
@@ -89,7 +89,7 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
   <button class="nav" data-page="Apps"><span class="ico">▦</span>Apps</button>
   <button class="nav" data-page="Customize"><span class="ico">⚙</span>Customize</button>
 </nav></div>
-<div class="overlay" id="searchOverlay"><button class="close" id="closeSearch" aria-label="Close search">×</button><div class="searchbox"><input id="query" placeholder="Search apps and content…" autocomplete="off"><div class="results" id="results">Start typing to search this prototype.</div></div></div>
+<div class="overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search apps" aria-hidden="true"><button class="close" id="closeSearch" aria-label="Close search">×</button><div class="searchbox"><input id="query" placeholder="Search apps and content…" autocomplete="off"><div class="results" id="results" role="status" aria-live="polite" aria-atomic="true">Start typing to search this prototype.</div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -157,8 +157,12 @@ function showPage(page){
   const home=page==="Home";
   $("#homeView").classList.toggle("view-hidden",!home);
   $("#appLibrary").classList.toggle("view-hidden",page!=="Apps");
-  $(".nav").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
-  if(page==="Apps"){setEditing(false);renderAppLibrary();}
+  $$(".nav").forEach(button=>{
+    const active=button.dataset.page===page;
+    button.classList.toggle("active",active);
+    if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+  });
+  if(page==="Apps"){setEditing(false);renderAppLibrary();$("#libraryTitle").focus();}
   if(page==="Home")setEditing(false);
 }
 
@@ -197,10 +201,30 @@ document.addEventListener("keydown",e=>{const tile=e.target.closest(".tile");if(
 $("#resize").addEventListener("click",()=>{if(!selected){toast("Select a tile first");return}recordChange();const sizes=["compact","standard","wide","large"];const current=sizes.find(s=>selected.classList.contains(s))||"standard";const next=sizes[(sizes.indexOf(current)+1)%sizes.length];selected.classList.remove(...sizes);selected.classList.add(next);selected.dataset.size=next;persistLayout();toast("Tile size: "+next)});
 $("#undo").addEventListener("click",undo);$("#redo").addEventListener("click",redo);
 $("#add").addEventListener("click",()=>{recordChange();const host=$("#daily"),b=document.createElement("button");b.className="tile compact editing";b.dataset.size="compact";b.dataset.tileId="tile-"+Date.now();b.innerHTML='<span class="glyph">＋</span><div class="name">New shortcut</div><div class="detail">Added to your Home</div>';host.append(b);normalizeTiles();choose(b);persistLayout();toast("Tile added · choose Resize to change size")});
-function openSearch(){$("#searchOverlay").classList.add("show");renderSearchResults($("#query").value);$("#query").focus()}
-$("#openSearch").addEventListener("click",openSearch);$("#closeSearch").addEventListener("click",()=>$("#searchOverlay").classList.remove("show"));
+let searchReturnFocus=null;
+function openSearch(){
+  searchReturnFocus=document.activeElement;
+  $("#searchOverlay").classList.add("show");
+  $("#searchOverlay").setAttribute("aria-hidden","false");
+  renderSearchResults($("#query").value);
+  $("#query").focus();
+}
+function closeSearch(){
+  const overlay=$("#searchOverlay");
+  if(!overlay.classList.contains("show"))return;
+  overlay.classList.remove("show");
+  overlay.setAttribute("aria-hidden","true");
+  if(searchReturnFocus&&typeof searchReturnFocus.focus==="function")searchReturnFocus.focus();
+}
+$("#openSearch").addEventListener("click",openSearch);$("#closeSearch").addEventListener("click",closeSearch);
 $("#query").addEventListener("input",e=>renderSearchResults(e.target.value));
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openSearch()}if(e.key==="Escape"){$("#searchOverlay").classList.remove("show");$("#query").blur();}});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openSearch()}if(e.key==="Escape")closeSearch();
+if(e.key==="Tab"&&$("#searchOverlay").classList.contains("show")){
+  const focusable=[...$("#searchOverlay").querySelectorAll("button,input,[tabindex]:not([tabindex='-1'])")].filter(el=>!el.disabled);
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+}});
 $(".nav").forEach(n=>n.addEventListener("click",()=>{const page=n.dataset.page;if(page==="Search"){showPage("Home");openSearch();}else showPage(page);}));
 </script>
 </body></html>
