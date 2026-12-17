@@ -17,7 +17,7 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
 .group{margin-top:27px}.group-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}.group-head h2{font-size:12px;letter-spacing:1.6px;color:var(--muted);font-weight:700;margin:0}.group-head button{border:0;background:none;color:var(--accent);font-size:13px;padding:5px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:116px;border:1px solid var(--line);border-radius:20px;padding:15px;background:var(--surface);position:relative;overflow:hidden;text-align:left;box-shadow:var(--shadow);transition:transform .18s,border-color .18s,background .18s;user-select:none}.tile:active{transform:scale(.985)}.tile.wide{grid-column:span 2;min-height:126px}.tile.large{grid-column:span 2;min-height:190px}.tile.compact{min-height:88px;padding:12px}.tile .glyph{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--tile-accent,var(--accent)) 18%,transparent);color:var(--tile-accent,var(--accent));font-size:19px;margin-bottom:12px}.tile .name{font-weight:650;font-size:15px}.tile .detail{font-size:12px;color:var(--muted);margin-top:3px}.tile .metric{font-size:30px;font-weight:650;letter-spacing:-1.2px;margin-top:3px}.tile .tile-foot{position:absolute;right:14px;bottom:13px;font-size:11px;color:var(--muted)}.tile.weather{--tile-accent:#80c8ff;background:linear-gradient(135deg,color-mix(in srgb,#287fbd 28%,var(--surface)),var(--surface))}.tile.calendar{--tile-accent:#e79b9b}.tile.music{--tile-accent:#c2a3ff}.tile.photos{--tile-accent:#e6bc74}.tile.notes{--tile-accent:#8dc9a1}.tile.editing{outline:2px dashed var(--accent);outline-offset:2px;cursor:grab;touch-action:none}.tile.editing:after{content:"⋮⋮";position:absolute;right:12px;top:10px;color:var(--muted);font-size:18px}.tile.dragging{opacity:.62;transform:scale(.97);z-index:3;box-shadow:0 18px 38px #0007}.tile.drop-target{outline:3px solid var(--accent);outline-offset:3px}
 .dock-wrap{position:fixed;z-index:5;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;pointer-events:none}.dock{pointer-events:auto;display:flex;gap:4px;padding:7px;background:var(--dock);border:1px solid var(--line);border-radius:23px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:var(--shadow);max-width:calc(100vw - 28px)}.nav{width:65px;height:54px;border:0;border-radius:17px;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px}.nav .ico{font-size:19px;line-height:1}.nav.active{background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--accent)}
-.editbar{display:none;position:fixed;z-index:6;bottom:calc(91px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(580px,calc(100vw - 32px));padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--surface2);box-shadow:var(--shadow);gap:8px;align-items:center;justify-content:space-between}.editbar.show{display:flex}.editbar button,.primary{border:0;border-radius:12px;background:var(--surface3);padding:10px 13px;font-size:13px}.editbar .done,.primary{background:var(--accent);color:white;font-weight:650}
+.editbar{display:none;flex-wrap:wrap;position:fixed;z-index:6;bottom:calc(91px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(580px,calc(100vw - 32px));padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--surface2);box-shadow:var(--shadow);gap:8px;align-items:center;justify-content:space-between}.editbar.show{display:flex}.editbar button,.primary{border:0;border-radius:12px;background:var(--surface3);padding:10px 13px;font-size:13px}.editbar .done,.primary{background:var(--accent);color:white;font-weight:650}
 .toast{position:fixed;z-index:9;left:50%;bottom:calc(166px + env(safe-area-inset-bottom));transform:translate(-50%,10px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:13px;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
 .overlay{display:none;position:fixed;z-index:10;inset:0;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(18px);padding:calc(50px + env(safe-area-inset-top)) 18px 30px}.overlay.show{display:block}.searchbox{max-width:580px;margin:auto}.searchbox input{width:100%;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);outline:none}.results{margin-top:18px;color:var(--muted);font-size:13px}.close{float:right;border:0;background:var(--surface);border-radius:50%;width:40px;height:40px}
 @media(min-width:520px){.app{padding-left:22px;padding-right:22px}.tiles{gap:12px}.tile{min-height:132px}.tile.wide{min-height:140px}}
@@ -49,7 +49,7 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
     </div>
   </section>
 </main>
-<div class="editbar" id="editbar"><button id="add">＋ Add tile</button><button id="resize">↔ Resize</button><button id="undo">↶ Undo</button><button class="done" id="done">Done</button></div>
+<div class="editbar" id="editbar"><button id="add">＋ Add tile</button><button id="resize">↔ Resize</button><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button class="done" id="done">Done</button></div>
 <div class="dock-wrap"><nav class="dock" aria-label="Main navigation">
   <button class="nav active" data-page="Home"><span class="ico">⌂</span>Home</button>
   <button class="nav" data-page="Search"><span class="ico">⌕</span>Search</button>
@@ -60,47 +60,41 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
 <div class="toast" id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const STORAGE_KEY="metro-fluent-home-layout-v2";
+const HISTORY_LIMIT=30;
+const groups=["#favorites","#daily"];
+let editing=false,selected=null,undoStack=[],redoStack=[];
+let press=null,longPressTimer=null,drag=null;
 const toast=t=>{const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove("show"),1800)};
+const announce=t=>{toast(t)};
 $("#date").textContent=new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(new Date()).toUpperCase();
-$("#theme").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";toast(root.dataset.theme==="dark"?"Dark theme":"Light theme")});
-let editing=false,selected=null,undoSnapshot=null;
-function setEditing(v){editing=v;$("#editbar").classList.toggle("show",v);$$(".tile").forEach(t=>t.classList.toggle("editing",v));$("#edit").textContent=v?"×":"✎";if(!v)selected=null}
+try{const theme=localStorage.getItem("metro-fluent-theme");if(theme==="light"||theme==="dark")document.documentElement.dataset.theme=theme}catch{}
+$("#theme").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem("metro-fluent-theme",root.dataset.theme)}catch{}toast(root.dataset.theme==="dark"?"Dark theme":"Light theme")});
+function normalizeTiles(){ $$(".tile").forEach((tile,i)=>{if(!tile.dataset.tileId)tile.dataset.tileId="tile-"+(i+1)+"-"+Math.random().toString(36).slice(2,7);tile.setAttribute("aria-label",(tile.querySelector(".name")?.textContent||"Tile")+(editing?", edit mode":", open demo tile"));tile.setAttribute("aria-roledescription","Home tile");tile.tabIndex=0;}); }
+function snapshot(){return groups.map(s=>$(s).innerHTML)}
+function applySnapshot(state){groups.forEach((s,i)=>$(s).innerHTML=state[i]);selected=null;normalizeTiles();persistLayout()}
+function persistLayout(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot()))}catch{toast("Layout could not be saved in this browser")}}
+function loadLayout(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return;const state=JSON.parse(raw);if(Array.isArray(state)&&state.length===groups.length&&state.every(x=>typeof x==="string"))applySnapshot(state)}catch{try{localStorage.removeItem(STORAGE_KEY)}catch{}}}
+function recordChange(){undoStack.push(snapshot());if(undoStack.length>HISTORY_LIMIT)undoStack.shift();redoStack=[];updateHistoryButtons()}
+function updateHistoryButtons(){$("#undo").disabled=!undoStack.length;$("#redo").disabled=!redoStack.length;$("#undo").title=undoStack.length?"Undo last layout change":"Nothing to undo";$("#redo").title=redoStack.length?"Redo layout change":"Nothing to redo"}
+function undo(){if(!undoStack.length){toast("Nothing to undo");return}redoStack.push(snapshot());applySnapshot(undoStack.pop());updateHistoryButtons();toast("Layout change undone")}
+function redo(){if(!redoStack.length){toast("Nothing to redo");return}undoStack.push(snapshot());applySnapshot(redoStack.pop());updateHistoryButtons();toast("Layout change restored")}
+loadLayout();normalizeTiles();updateHistoryButtons();
+function setEditing(value){editing=value;$("#editbar").classList.toggle("show",value);$$(".tile").forEach(t=>{t.classList.toggle("editing",value);t.setAttribute("aria-label",(t.querySelector(".name")?.textContent||"Tile")+(value?", edit mode. Use arrow keys to reorder.":""))});$("#edit").textContent=value?"×":"✎";$("#edit").setAttribute("aria-label",value?"Exit edit mode":"Edit Home");if(!value){selected=null;clearTimeout(longPressTimer);persistLayout()} }
 $("#edit").addEventListener("click",()=>setEditing(!editing));
 $("#done").addEventListener("click",()=>{setEditing(false);toast("Home layout saved")});
-let pointerStart=null,dragActive=false,dropTarget=null,longPressTimer=null;
-function bindTiles(root=document){const tiles=root.matches?.(".tile")?[root]:root.querySelectorAll(".tile");tiles.forEach(t=>{
-  t.addEventListener("pointerdown",e=>{
-    pointerStart={tile:t,x:e.clientX,y:e.clientY,id:e.pointerId,wasEditing:editing};
-    dragActive=false;dropTarget=null;
-    try{t.setPointerCapture(e.pointerId)}catch{}
-    if(editing){selected=t;return}
-    longPressTimer=setTimeout(()=>{setEditing(true);selected=t;toast("Edit mode · drag to rearrange tiles");},520);
-  });
-  t.addEventListener("pointermove",e=>{
-    if(!pointerStart||pointerStart.tile!==t||pointerStart.id!==e.pointerId||!pointerStart.wasEditing)return;
-    const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;
-    if(!editing){if(Math.hypot(dx,dy)>12)clearTimeout(longPressTimer);return}
-    if(Math.hypot(dx,dy)>8){dragActive=true;t.classList.add("dragging");t.style.transform="translate("+dx+"px,"+dy+"px) scale(.97)";const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest(".tile");if(dropTarget&&dropTarget!==hit)dropTarget.classList.remove("drop-target");dropTarget=hit&&hit!==t&&hit.parentElement===t.parentElement?hit:null;if(dropTarget)dropTarget.classList.add("drop-target");}
-  });
-  const finish=e=>{
-    clearTimeout(longPressTimer);
-    if(pointerStart&&pointerStart.tile===t&&pointerStart.id===e.pointerId&&dragActive&&dropTarget){
-      const parent=t.parentElement;t.classList.remove("dragging");t.style.transform="";dropTarget.classList.remove("drop-target");undoSnapshot={html:parent.innerHTML,parent};
-      const r=dropTarget.getBoundingClientRect();const before=(e.clientY<r.top+r.height/2)||(Math.abs(e.clientY-(r.top+r.height/2))<r.height*.22&&e.clientX<r.left+r.width/2);
-      parent.insertBefore(t,before?dropTarget:dropTarget.nextSibling);
-      toast("Tile position updated · Undo is available");
-    }else if(pointerStart&&pointerStart.tile===t&&pointerStart.id===e.pointerId&&!dragActive&&editing){selected=t;toast("Tile selected");}
-    if(dropTarget)dropTarget.classList.remove("drop-target");
-    t.classList.remove("dragging");t.style.transform="";
-    pointerStart=null;dragActive=false;dropTarget=null;
-  };
-  t.addEventListener("pointerup",finish);t.addEventListener("pointercancel",finish);
-  t.addEventListener("click",()=>{if(!editing)toast(t.querySelector(".name")?.textContent+" · demo tile")});
-});}
-bindTiles();
-$("#resize").addEventListener("click",()=>{if(!selected){toast("Select a tile first");return}undoSnapshot={html:selected.parentElement.innerHTML,parent:selected.parentElement};const sizes=["compact","standard","wide","large"];const current=sizes.find(s=>selected.classList.contains(s))||"standard";const next=sizes[(sizes.indexOf(current)+1)%sizes.length];selected.classList.remove(...sizes);selected.classList.add(next);selected.dataset.size=next;toast("Tile size: "+next)});
-$("#undo").addEventListener("click",()=>{if(!undoSnapshot){toast("Nothing to undo yet");return}const parent=undoSnapshot.parent;parent.innerHTML=undoSnapshot.html;bindTiles(parent);undoSnapshot=null;selected=null;setEditing(true);toast("Last layout change undone")});
-$("#add").addEventListener("click",()=>{const host=$("#daily");const b=document.createElement("button");b.className="tile compact";b.dataset.size="compact";b.innerHTML='<span class="glyph">＋</span><div class="name">New shortcut</div><div class="detail">Added to your Home</div>';host.append(b);bindTiles(b);b.addEventListener("click",()=>{selected=b;toast("New shortcut selected")});b.classList.add("editing");toast("Tile added · choose Resize to change size")});
+function choose(tile){selected=tile;$$(".tile").forEach(t=>t.style.borderColor=t===tile?"var(--accent)":"");}
+function moveTile(tile,targetGroup,targetTile,before){if(!tile||!targetGroup)return;recordChange();if(targetTile&&targetTile!==tile)targetGroup.insertBefore(tile,before?targetTile:targetTile.nextSibling);else targetGroup.append(tile);choose(tile);persistLayout();toast("Tile moved · Undo is available")}
+function startLongPress(tile){clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{if(press&&!press.moved){setEditing(true);choose(tile);announce("Edit mode enabled. Release, then drag a tile to move it.")}},520)}
+document.addEventListener("pointerdown",e=>{const tile=e.target.closest(".tile");if(!tile)return;press={tile,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false,wasEditing:editing};if(editing){choose(tile);drag={tile,x:e.clientX,y:e.clientY,active:false,target:null,group:null};}else startLongPress(tile)});
+document.addEventListener("pointermove",e=>{if(!press||press.id!==e.pointerId)return;if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){press.moved=true;clearTimeout(longPressTimer)}if(!drag||drag.tile!==press.tile||!editing)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>8){drag.active=true;drag.tile.classList.add("dragging");drag.tile.style.transform="translate("+dx+"px,"+dy+"px) scale(.97)";const hit=document.elementFromPoint(e.clientX,e.clientY);const targetTile=hit?.closest(".tile");const targetGroup=hit?.closest(".tiles")||(targetTile?.parentElement);if(drag.target&&drag.target!==targetTile)drag.target.classList.remove("drop-target");drag.target=targetTile&&targetTile!==drag.tile?targetTile:null;drag.group=targetGroup&&groups.some(s=>$(s)===targetGroup)?targetGroup:null;if(drag.target)drag.target.classList.add("drop-target");else if(drag.group)drag.group.style.outline="2px dashed var(--accent)"}});
+function finishPointer(e){clearTimeout(longPressTimer);if(!press||press.id!==e.pointerId)return;const tile=press.tile;if(drag?.tile===tile){tile.classList.remove("dragging");tile.style.transform="";if(drag.target)drag.target.classList.remove("drop-target");groups.forEach(s=>$(s).style.outline="");if(drag.active&&drag.group){let before=true;if(drag.target){const r=drag.target.getBoundingClientRect();before=e.clientY<r.top+r.height/2}moveTile(tile,drag.group,drag.target,before)}else if(editing&&!press.moved)choose(tile)}press=null;drag=null}
+document.addEventListener("pointerup",finishPointer);document.addEventListener("pointercancel",finishPointer);
+document.addEventListener("click",e=>{const tile=e.target.closest(".tile");if(!tile)return;if(editing){choose(tile);e.preventDefault();return}toast((tile.querySelector(".name")?.textContent||"Tile")+" · demo tile")});
+document.addEventListener("keydown",e=>{const tile=e.target.closest(".tile");if(!editing||!tile||!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();const parent=tile.parentElement;const siblings=[...parent.querySelectorAll(".tile")];const index=siblings.indexOf(tile);let target=null;if(e.key==="ArrowLeft"||e.key==="ArrowUp")target=siblings[index-1]||null;else target=siblings[index+1]||null;if(target){recordChange();if(e.key==="ArrowLeft"||e.key==="ArrowUp")parent.insertBefore(tile,target);else parent.insertBefore(tile,target.nextSibling);choose(tile);persistLayout();announce("Tile reordered")}else if(e.altKey){const groupIndex=groups.findIndex(s=>$(s)===parent);const next=groupIndex+(e.key==="ArrowUp"?-1:1);if(next>=0&&next<groups.length){recordChange();$(groups[next]).append(tile);choose(tile);persistLayout();announce("Tile moved to "+$(groups[next]).closest(".group").querySelector("h2").textContent)}}});
+$("#resize").addEventListener("click",()=>{if(!selected){toast("Select a tile first");return}recordChange();const sizes=["compact","standard","wide","large"];const current=sizes.find(s=>selected.classList.contains(s))||"standard";const next=sizes[(sizes.indexOf(current)+1)%sizes.length];selected.classList.remove(...sizes);selected.classList.add(next);selected.dataset.size=next;persistLayout();toast("Tile size: "+next)});
+$("#undo").addEventListener("click",undo);$("#redo").addEventListener("click",redo);
+$("#add").addEventListener("click",()=>{recordChange();const host=$("#daily"),b=document.createElement("button");b.className="tile compact editing";b.dataset.size="compact";b.dataset.tileId="tile-"+Date.now();b.innerHTML='<span class="glyph">＋</span><div class="name">New shortcut</div><div class="detail">Added to your Home</div>';host.append(b);normalizeTiles();choose(b);persistLayout();toast("Tile added · choose Resize to change size")});
 function openSearch(){$("#searchOverlay").classList.add("show");$("#query").focus()}
 $("#openSearch").addEventListener("click",openSearch);$("#closeSearch").addEventListener("click",()=>$("#searchOverlay").classList.remove("show"));
 $("#query").addEventListener("input",e=>{$("#results").textContent=e.target.value?"Demo search · no installed apps are connected to this prototype.":"Start typing to search this prototype."});
