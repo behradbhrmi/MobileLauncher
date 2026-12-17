@@ -39,4 +39,4 @@ Use the [Home Prototype Validation Matrix](VALIDATION_MATRIX.md) to record viewp
 
 ## Next steps
 
-Validate behavior at compact / standard / tall phone sizes, improve accessible reorder announcements and controls, then validate the App Library and local demo search model before selecting the Android implementation architecture.
+Run the documented browser viewport and interaction matrix, verify App Library / Search / experience-pack behavior, and complete keyboard and screen-reader checks. Physical Android validation remains necessary before choosing the native implementation architecture.
