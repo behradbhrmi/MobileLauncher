@@ -80,7 +80,7 @@ function updateHistoryButtons(){$("#undo").disabled=!undoStack.length;$("#redo")
 function undo(){if(!undoStack.length){toast("Nothing to undo");return}redoStack.push(snapshot());applySnapshot(undoStack.pop());updateHistoryButtons();toast("Layout change undone")}
 function redo(){if(!redoStack.length){toast("Nothing to redo");return}undoStack.push(snapshot());applySnapshot(redoStack.pop());updateHistoryButtons();toast("Layout change restored")}
 loadLayout();normalizeTiles();updateHistoryButtons();
-function setEditing(value){editing=value;$("#editbar").classList.toggle("show",value);$$(".tile").forEach(t=>{t.classList.toggle("editing",value);t.setAttribute("aria-label",(t.querySelector(".name")?.textContent||"Tile")+(value?", edit mode. Use arrow keys to reorder.":""))});$("#edit").textContent=value?"×":"✎";$("#edit").setAttribute("aria-label",value?"Exit edit mode":"Edit Home");if(!value){selected=null;clearTimeout(longPressTimer);persistLayout()} }
+function setEditing(value){editing=value;$("#editbar").classList.toggle("show",value);$$(".tile").forEach(t=>{t.classList.toggle("editing",value);t.setAttribute("aria-label",(t.querySelector(".name")?.textContent||"Tile")+(value?", edit mode. Use arrow keys to reorder.":""))});$("#edit").textContent=value?"×":"✎";$("#edit").setAttribute("aria-label",value?"Exit edit mode":"Edit Home");if(!value){selected=null;$(".tile").forEach(t=>t.style.borderColor="");clearTimeout(longPressTimer);persistLayout()} }
 $("#edit").addEventListener("click",()=>setEditing(!editing));
 $("#done").addEventListener("click",()=>{setEditing(false);toast("Home layout saved")});
 function choose(tile){selected=tile;$$(".tile").forEach(t=>t.style.borderColor=t===tile?"var(--accent)":"");}
