@@ -46,3 +46,6 @@ The design work is organized around these documents:
 7. [Project roadmap](../ROADMAP.md)
 
 Documents will be added and refined incrementally as the prototype is validated.
+
+- [App Library and Search contract](APP_LIBRARY_SEARCH.md)
+- [Navigation and accessibility interaction contract](ACCESSIBILITY_INTERACTION.md)
