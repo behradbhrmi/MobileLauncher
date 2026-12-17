@@ -2,9 +2,9 @@
 
 ## Current status
 
-The design foundation is committed to `main`. A first framework-neutral Home interaction prototype is also committed at [docs/prototype/metro-fluent-home.html](prototype/metro-fluent-home.html).
+The design foundation is committed to `main`. The framework-neutral Home prototype is at [docs/prototype/metro-fluent-home.html](prototype/metro-fluent-home.html).
 
-The prototype is an early visual/interaction scaffold. It demonstrates responsive tile composition, theme switching, a search overlay, dock navigation states, and basic edit/resize/add/undo interactions. It is not yet a complete launcher; drag-and-drop currently supports basic reordering within one tile group and still needs broader device validation.
+The Home prototype now includes cross-group pointer/touch movement between Favorites and Daily, keyboard reordering, browser-local layout persistence, and bounded undo/redo history. These are implementation milestones only; browser/device behavior still needs hands-on validation. The prototype is not yet a complete launcher.
 
 ## Phase 0 — Design foundation
 
@@ -47,9 +47,12 @@ The prototype is an early visual/interaction scaffold. It demonstrates responsiv
 - [x] Demonstrate dark/light theme switching.
 - [x] Demonstrate tile sizes and basic edit-mode interactions.
 - [x] Demonstrate Search overlay and four-destination dock states.
-- [x] Implement basic same-group pointer/touch tile reordering with a visible drop target.
-- [ ] Extend drag-and-drop across groups and validate touch behavior on physical devices.
-- [ ] Implement robust layout persistence and undo/redo.
+- [x] Implement same-group and cross-group pointer/touch tile reordering with drop previews.
+- [x] Add keyboard-based tile reordering between adjacent positions and groups.
+- [x] Add browser-local layout persistence for group order, added tiles, and sizes.
+- [x] Add bounded in-session undo/redo history for layout changes.
+- [ ] Validate drag, keyboard, persistence, and history behavior in real browsers and on physical Android hardware.
+- [ ] Add sparse, dense, compact, standard, and tall viewport test cases.
 - [ ] Implement App Library and functional local search flows.
 - [ ] Implement experience-pack switching without losing content.
 - [ ] Validate touch reach, accessibility, and performance on Android hardware.
@@ -64,11 +67,11 @@ The prototype is an early visual/interaction scaffold. It demonstrates responsiv
 
 ## Immediate next milestone
 
-Harden the Home prototype before selecting a platform implementation stack:
-1. Extend drag-and-drop across groups and improve keyboard-accessible reordering.
-2. Add deterministic undo/redo history and persistent layout state.
-3. Add sparse, dense, compact, standard, and tall viewport test cases.
-4. Refine tile content hierarchy and spacing against the approved tokens.
-5. Validate touch behavior, keyboard access, and screen-reader announcements.
+1. Validate the new Home interactions in browser and touch environments.
+2. Add a compact / standard / tall viewport test matrix and refine responsive layout behavior.
+3. Improve keyboard and screen-reader feedback, including clear selection and movement announcements.
+4. Implement a functional App Library with an explicit demo data model.
+5. Implement local search against that app catalog.
+6. Design experience-pack switching around a stable content/layout model.
 
-Keep it framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
+Keep the prototype framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
