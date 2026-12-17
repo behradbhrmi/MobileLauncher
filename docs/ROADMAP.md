@@ -74,6 +74,6 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 3. Improve keyboard and screen-reader feedback, including clear selection and movement announcements.
 4. Validate App Library category filtering, alphabetical ordering, and Search results in real browsers.
 5. Improve keyboard focus management and screen-reader announcements for app results and navigation.
-6. Design experience-pack switching around a stable content/layout model.
+6. Define and prototype experience-pack switching around a stable content/layout model.
 
 Keep the prototype framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
