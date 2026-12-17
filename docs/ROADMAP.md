@@ -56,7 +56,8 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 - [x] Implement alphabetical App Library over a separate ten-entry demo catalog, with category filters.
 - [x] Implement local search across demo app names, categories, and descriptions, including empty / no-results states.
 - [ ] Connect App Library and Search to real installed-app discovery through a native Android adapter.
-- [ ] Implement experience-pack switching without losing content.
+- [x] Implement five visual experience-pack choices with independent persistence and no changes to Home layout storage.
+- [ ] Validate that tile identity, groups, ordering, and sizes survive repeated pack changes.
 - [ ] Validate touch reach, accessibility, and performance on Android hardware.
 
 ## Phase 4 — Platform implementation
@@ -74,6 +75,6 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 3. Improve keyboard and screen-reader feedback, including clear selection and movement announcements.
 4. Validate App Library category filtering, alphabetical ordering, and Search results in real browsers.
 5. Improve keyboard focus management and screen-reader announcements for app results and navigation.
-6. Define and prototype experience-pack switching around a stable content/layout model.
+6. Validate experience-pack switching and stable content preservation, then formalize the shared content/layout contract.
 
 Keep the prototype framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
