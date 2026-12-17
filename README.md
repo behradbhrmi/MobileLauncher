@@ -1,1 +1,37 @@
-# MobileLauncher
+# Windows Mobile Launcher
+
+A mobile-first launcher and interaction-design learning project inspired by Windows Phone, Windows 10 Mobile, and Windows 11 Fluent Design.
+
+**Design direction:** Metro Fluent Mobile  
+**Primary platform:** Android  
+**Companion target:** Windows  
+**Project intent:** personal learning and experimentation
+
+> Windows 11 is the visual inspiration; mobile is the design constraint.
+
+## Start here
+
+- [Design documentation](docs/design/README.md)
+- [Design direction](docs/design/DESIGN_DIRECTION.md)
+- [Start screen specification](docs/design/START_SCREEN.md)
+- [Fluent-inspired design system](docs/design/FLUENT_DESIGN_SYSTEM.md)
+- [Core wireframes](docs/design/CORE_WIREFRAMES.md)
+- [Roadmap](docs/ROADMAP.md)
+
+## Interactive prototype
+
+Open [Metro Fluent Home prototype](docs/prototype/metro-fluent-home.html) in a browser. It is a framework-neutral UI exploration, not an installed Android launcher. It includes responsive tile layouts, dark/light theme switching, search overlay, navigation states, and a basic Home edit-mode demonstration.
+
+## Experience packs
+
+- Metro Fluent (default)
+- Fluent Mobile
+- Modern Metro
+- Classic Mobile
+- XP Nostalgia
+
+Experience packs change presentation while preserving user content and core behavior.
+
+## Scope
+
+Android is the first implementation target; Windows is a companion/experimental target. This project does not attempt to install, port, or boot Windows OS on Android devices. The launcher will use supported platform APIs and clearly communicate platform limitations.
