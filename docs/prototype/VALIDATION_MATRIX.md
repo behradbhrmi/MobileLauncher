@@ -37,6 +37,9 @@ This is a manual validation plan for the framework-neutral prototype. Record bro
 ## Accessibility checks
 
 - [ ] Inspect accessible names and focus order for the dock, search, edit controls, and tiles.
+- [ ] Verify the dock exposes exactly one aria-current destination and all four destinations respond to activation.
+- [ ] Verify Search dialog focus enters the query field, remains within the dialog, and returns to its opener after Escape or Close.
+- [ ] Verify App Library navigation moves focus to its heading and category filters announce their pressed state.
 - [ ] Confirm edit-mode and tile-movement feedback is announced by a screen reader.
 - [ ] Verify text scaling / browser zoom does not clip tile content or controls.
 - [ ] Check contrast in both themes.
