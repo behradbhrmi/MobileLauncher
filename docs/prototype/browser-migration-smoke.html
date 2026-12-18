@@ -65,6 +65,8 @@
         report("Real DOMParser inventories all six tiles", first.tileCount === 6, String(first.tileCount));
         report("Both group identities are preserved", sidecar.groups.map(x => x.title).join("/") === "Favorites/Daily");
         report("Visible labels are extracted", sidecar.groups.flatMap(x => x.tiles).map(x => x.label).join("|") === "Yazd|Calendar|Now playing|Photos|Notes|Screen time");
+        const weather = sidecar.groups[0].tiles[0];
+        report("Weather glyph, metric, detail and footer survive", weather.kind === "weather" && weather.glyph === "☀" && weather.metric === "24°" && weather.detail === "Sunny" && weather.footer === "Weather");
         report("Exact source backup is retained", backup.legacyValue === raw);
         report("Original legacy key remains unchanged", values.get(LEGACY_LAYOUT_KEY) === raw);
         report("SHA-256 checksum is present", /^[a-f0-9]{64}$/.test(sidecar.sourceChecksum));
