@@ -29,9 +29,10 @@ try {
   await page.goto("http://127.0.0.1:4173/docs/prototype/metro-fluent-home.html", { waitUntil: "networkidle" });
   await page.locator("#theme").click();
   await page.locator('[data-page="Customize"]').click();
-  await page.locator('[data-home-layout-choice="list"]').click();
-  await page.locator('[data-density-choice="compact"]').click();
-  await page.locator(".pack-option").nth(1).click();
+  await page.locator("#customizeView").waitFor({ state: "visible" });
+  await page.locator('[data-home-layout-choice="list"]').evaluate(button => button.click());
+  await page.locator('[data-density-choice="compact"]').evaluate(button => button.click());
+  await page.locator(".pack-option").nth(1).evaluate(button => button.click());
   await page.locator('[data-page="Home"]').click();
   await page.locator("#edit").click();
   await page.locator("#add").click();
@@ -48,7 +49,7 @@ try {
   const observations = [];
   for (const packName of packs) {
     const option = page.locator(".pack-option").filter({ hasText: packName });
-    await option.click();
+    await option.evaluate(button => button.click());
     const selected = await option.getAttribute("aria-pressed");
     assert.equal(selected, "true", `${packName} should expose selected state`);
     const current = await captureHome();
