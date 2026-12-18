@@ -9,6 +9,7 @@ try {
   await page.goto("http://127.0.0.1:4173/docs/prototype/metro-fluent-home.html", { waitUntil: "networkidle" });
 
   await page.locator('[data-page="Apps"]').click();
+  await page.waitForFunction(() => document.activeElement?.id === "libraryTitle", null, { timeout: 1500 });
   assert.equal(await page.locator("#libraryTitle").evaluate(el => document.activeElement === el), true, "Apps navigation should move focus to its heading");
   const allNames = await page.locator("#appList .app-name").allTextContents();
   assert.deepEqual(allNames, ["Calendar", "Camera", "Clock", "Files", "Maps", "Music", "Notes", "Photos", "Settings", "Weather"]);
