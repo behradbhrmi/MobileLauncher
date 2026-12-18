@@ -26,3 +26,8 @@ The existing prototype remains the reference renderer. No storage cutover is aut
 ## Verification
 
 The Node test suite covers all six representative tile examples, field preservation, identity and group ordering, immutable output, duplicate-ID rejection, unknown-kind fallback retention, and safe size defaults. Browser parity must additionally compare the projection against the actual inert DOM inventory and exercise all themes, experience packs, and viewport sizes before cutover.
+
+
+## Safe DOM renderer milestone
+
+`src/render/dom-renderer.mjs` now creates detached Home group and tile elements using `createElement`, `classList`, `dataset`, attributes and `textContent`. It never assigns `innerHTML`, invokes an HTML parser, or inserts retained legacy markup. Unsupported tiles receive a safe generic representation with a fallback marker while their original markup remains only in the recoverable sidecar. A Chromium smoke test checks group/tile structure, semantic fields, and a hostile-looking label/markup string remains inert literal text. The renderer is not yet wired into the live prototype; parity and interaction work remains a gate before cutover.
