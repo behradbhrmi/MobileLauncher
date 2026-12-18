@@ -62,3 +62,11 @@ This is a manual validation plan for the framework-neutral prototype. Record bro
 ## Exit criteria
 
 A viewport / input combination is considered validated only after the relevant checks are executed in a real browser. Physical Android validation must be recorded separately from desktop browser testing. Fixes should be linked to the exact case and browser/device where the issue occurred.
+
+
+## Migration browser integration
+
+- [ ] Open `browser-migration-smoke.html` in Chromium, Firefox and Safari (where available).
+- [ ] Confirm all real-DOMParser and SHA-256 checks pass.
+- [ ] Confirm parsed legacy scripts remain inert.
+- [ ] Record browser/version and any failures before considering browser integration validated.
