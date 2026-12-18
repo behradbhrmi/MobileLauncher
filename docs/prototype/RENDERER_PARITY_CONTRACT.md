@@ -46,6 +46,10 @@ A structured renderer is eligible for cutover only when the following pass for e
 6. **Recovery:** unknown or malformed records keep the untouched legacy snapshot and do not silently become generic empty tiles.
 7. **Persistence:** write/read-back, reload and repeat migration preserve the same state and IDs.
 
+## Structured projection milestone
+
+The first projection layer is implemented in `src/render/tile-view-model.mjs`. It converts version-1 sidecar groups into immutable renderer-neutral view data, preserves identity/order/content/size, maps known kinds to semantic accent tokens, and retains unsupported original markup with an explicit `legacy-fallback` render mode. Unit tests cover the six representative tiles, unknown-kind fallback, immutability, duplicate IDs and safe size defaults. This is not yet a DOM renderer and does not authorize cutover.
+
 ## Test fixture plan
 
 Create a fixture from the six actual tile examples in `metro-fluent-home.html`, including every available field. For each fixture tile, assert:
