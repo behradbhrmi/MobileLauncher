@@ -55,8 +55,9 @@ test("does not mutate the supplied inventory", async () => {
 
 
 test("uses the standard SHA-256 digest for the exact source string", async () => {
-  const result = await buildLegacySidecar({ legacyValue: "abc", inventory });
-  assert.equal(result.sidecar.sourceChecksum, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  const exactSource = JSON.stringify(["abc", "def"]);
+  const result = await buildLegacySidecar({ legacyValue: exactSource, inventory });
+  assert.equal(result.sidecar.sourceChecksum, "994970bcad8e14dc8e88c32a3898b3f058d80f70ae949f8fcf3bc982bfae13ec");
 });
 
 test("fails closed when Web Crypto is unavailable", async () => {
