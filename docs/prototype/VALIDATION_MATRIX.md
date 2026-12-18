@@ -53,6 +53,12 @@ This is a manual validation plan for the framework-neutral prototype. Record bro
 - [ ] Check contrast in both themes.
 - [ ] Confirm touch targets remain comfortably usable and no action depends on hover.
 
+## State-model validation
+
+- [ ] Run `npm test` and verify all launcher-state integrity tests pass.
+- [ ] Verify CI runs the same test suite on pushes and pull requests.
+- [ ] Add legacy snapshot migration tests before enabling any storage cutover.
+
 ## Exit criteria
 
 A viewport / input combination is considered validated only after the relevant checks are executed in a real browser. Physical Android validation must be recorded separately from desktop browser testing. Fixes should be linked to the exact case and browser/device where the issue occurred.
