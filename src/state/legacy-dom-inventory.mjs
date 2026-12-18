@@ -1,9 +1,8 @@
 const isElement = value => value && typeof value === "object" && typeof value.querySelector === "function";
 
 /**
- * Parse saved group HTML in an inert document and extract the small semantic
- * inventory needed by the sidecar builder. Scripts in parsed HTML are never
- * executed by DOMParser's text/html parsing mode.
+ * Parse saved group HTML in an inert document and extract semantic tile fields.
+ * DOMParser's text/html mode does not execute scripts in the parsed document.
  */
 export function inventoryLegacySnapshots(legacyValue, DOMParserImpl = globalThis.DOMParser) {
   if (typeof legacyValue !== "string") throw new TypeError("Legacy value must be the exact stored string.");
@@ -22,11 +21,11 @@ export function inventoryLegacySnapshots(legacyValue, DOMParserImpl = globalThis
     }
     const tiles = [...doc.body.querySelectorAll(".tile")].map((tile, sortOrder) => {
       if (!isElement(tile)) throw new Error("Invalid tile node in legacy group " + groupIndex + ".");
-      const label = tile.querySelector(".name")?.textContent?.trim();
+      const text = selector => tile.querySelector(selector)?.textContent?.trim() || null;
+      const label = text(".name");
       if (!label) throw new Error("A legacy tile has no visible .name label.");
       const size = tile.dataset?.size || ["compact", "standard", "wide", "large"].find(x => tile.classList?.contains(x)) || "standard";
-      const text = selector => tile.querySelector(selector)?.textContent?.trim() || null;
-      const classes = String(tile.getAttribute?.("class") || "").split(/\\s+/).filter(Boolean);
+      const classes = String(tile.getAttribute?.("class") || tile.className || "").split(/\s+/).filter(Boolean);
       const knownKinds = ["weather", "calendar", "music", "photos", "notes"];
       const kind = knownKinds.find(candidate => classes.includes(candidate)) || "generic";
       return {
@@ -42,10 +41,9 @@ export function inventoryLegacySnapshots(legacyValue, DOMParserImpl = globalThis
         legacyMarkup: tile.outerHTML
       };
     });
-    const heading = groupIndex === 0 ? "Favorites" : "Daily";
     return {
       id: groupIndex === 0 ? "legacy-favorites" : "legacy-daily",
-      title: heading || (groupIndex === 0 ? "Favorites" : "Daily"),
+      title: groupIndex === 0 ? "Favorites" : "Daily",
       tiles
     };
   });
