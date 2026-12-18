@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "content": {
+    "appReferences": [
+      {
+        "id": "app-weather",
+        "provider": "demo",
+        "providerKey": "weather",
+        "displayNameOverride": null,
+        "iconRef": null
+      }
+    ],
+    "groups": [
+      {
+        "id": "group-favorites",
+        "title": "Favorites",
+        "sortOrder": 0,
+        "isVisible": true
+      }
+    ],
+    "tiles": [
+      {
+        "id": "tile-weather",
+        "groupId": "group-favorites",
+        "contentRef": {
+          "kind": "app",
+          "refId": "app-weather"
+        },
+        "size": "wide",
+        "sortOrder": 0,
+        "labelOverride": null
+      }
+    ],
+    "shortcuts": [],
+    "widgets": []
+  },
+  "layout": {
+    "profile": "phone",
+    "revision": 0
+  },
+  "presentation": {
+    "experiencePackId": "metro-fluent",
+    "themeMode": "dark",
+    "homeDensity": "balanced",
+    "motionPreference": "system"
+  }
+}
