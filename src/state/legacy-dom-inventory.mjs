@@ -25,9 +25,18 @@ export function inventoryLegacySnapshots(legacyValue, DOMParserImpl = globalThis
       const label = tile.querySelector(".name")?.textContent?.trim();
       if (!label) throw new Error("A legacy tile has no visible .name label.");
       const size = tile.dataset?.size || ["compact", "standard", "wide", "large"].find(x => tile.classList?.contains(x)) || "standard";
+      const text = selector => tile.querySelector(selector)?.textContent?.trim() || null;
+      const classes = String(tile.getAttribute?.("class") || "").split(/\\s+/).filter(Boolean);
+      const knownKinds = ["weather", "calendar", "music", "photos", "notes"];
+      const kind = knownKinds.find(candidate => classes.includes(candidate)) || "generic";
       return {
         id: tile.dataset?.tileId || tile.getAttribute?.("data-tile-id") || undefined,
+        kind,
         label,
+        glyph: text(".glyph"),
+        metric: text(".metric"),
+        detail: text(".detail"),
+        footer: text(".tile-foot"),
         size,
         sortOrder,
         legacyMarkup: tile.outerHTML
