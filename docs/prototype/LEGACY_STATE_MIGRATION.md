@@ -54,9 +54,9 @@ Implemented now:
 - Builds a deterministic structured sidecar and preserves the exact original string in a separate backup.
 - Writes and reads back the backup before writing the sidecar; never deletes or overwrites the original key.
 - Refuses to overwrite a different existing backup or sidecar and is idempotent when the expected sidecar already exists.
-- Covers malformed envelopes, missing labels, idempotency, backup mismatch, backup read-back failure and migration write failures.
+- Covers malformed envelopes, missing labels, idempotency, backup mismatch, backup read-back failure, backup write failure and sidecar write/read-back failures.
 - Handles unavailable default browser storage with a clear error.
-- Cleans up a mismatched attempted sidecar when storage supports `removeItem`; the original and verified backup remain intact.
+- Preserves a mismatched sidecar value for explicit recovery rather than deleting it, since another tab may have written it; the original and verified backup remain intact.
 
 Not implemented yet:
 - Real-browser DOMParser integration testing (current tests inject a fake parser).
