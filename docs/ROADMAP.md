@@ -27,6 +27,7 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 - [x] Quick Panel and Notifications constraints.
 - [x] App Switcher constraints.
 - [x] Customize Studio and experience-pack switching direction.
+- [x] Add user-selectable spacious, balanced, and compact Home density treatments (presentation-only).
 - [ ] Refine sparse, dense, and scrolling Home variants.
 - [ ] Define detailed empty/error/loading states for each screen.
 
@@ -53,10 +54,12 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 - [x] Add bounded in-session undo/redo history for layout changes.
 - [ ] Validate drag, keyboard, persistence, and history behavior in real browsers and on physical Android hardware.
 - [x] Document compact, standard, tall, narrow, and wide viewport test cases in the validation matrix.
+- [x] Implement independently persisted Home density selection (spacious / balanced / compact) without changing tile content or layout storage.
 - [ ] Design sparse, dense, and scrolling Home composition variants.
 - [x] Implement alphabetical App Library over a separate ten-entry demo catalog, with category filters.
 - [x] Implement local search across demo app names, categories, and descriptions, including empty / no-results states.
 - [ ] Connect App Library and Search to real installed-app discovery through a native Android adapter.
+- [x] Define a platform-neutral content/layout contract, identity rules, presentation separation, versioning and migration requirements.
 - [x] Implement five visual experience-pack choices with independent persistence and no changes to Home layout storage.
 - [ ] Validate that tile identity, groups, ordering, and sizes survive repeated pack changes.
 - [ ] Validate touch reach, accessibility, and performance on Android hardware.
@@ -72,6 +75,7 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 ## Immediate next milestone
 
 1. Run the documented viewport and interaction matrix in real desktop browsers.
+2. Review and evolve [the content and layout model contract](design/CONTENT_LAYOUT_MODEL.md) into typed platform-neutral models and migration tests.
 2. Refine responsive behavior and sparse / dense Home compositions from observed results.
 3. Verify keyboard-only operation, focus order, Search dialog behavior, and screen-reader feedback.
 4. Validate App Library filtering, alphabetical order, Search matching, and no-results behavior.
