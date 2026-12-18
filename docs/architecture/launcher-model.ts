@@ -11,7 +11,8 @@ export interface LauncherGroup { id: EntityId; title: string; sortOrder: number;
 export interface LauncherTile { id: EntityId; groupId: EntityId; contentRef: ContentReference; size: TileSize; sortOrder: number; labelOverride?: string | null; }
 export interface LauncherShortcut { id: EntityId; target: ContentReference; label: string; iconRef?: string | null; createdAt: string; }
 export interface LauncherWidget { id: EntityId; providerRef: string; configurationVersion: number; configuration: Record<string, unknown>; size?: TileSize; }
-export interface LauncherContent { groups: LauncherGroup[]; tiles: LauncherTile[]; shortcuts: LauncherShortcut[]; widgets: LauncherWidget[]; }
+export interface AppReference { id: EntityId; provider: string; providerKey: string | null; displayNameOverride?: string | null; iconRef?: string | null; }
+export interface LauncherContent { appReferences: AppReference[]; groups: LauncherGroup[]; tiles: LauncherTile[]; shortcuts: LauncherShortcut[]; widgets: LauncherWidget[]; }
 export interface LauncherLayout { profile: "phone" | "tablet" | "desktop"; revision: number; }
 export interface LauncherPresentation { experiencePackId: string; themeMode: ThemeMode; homeDensity: HomeDensity; accentId?: string | null; iconPackId?: string | null; motionPreference?: MotionPreference; }
 export interface LauncherStateV1 { schemaVersion: 1; content: LauncherContent; layout: LauncherLayout; presentation: LauncherPresentation; }
