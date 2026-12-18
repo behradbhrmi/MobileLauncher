@@ -63,6 +63,8 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 - [ ] Connect App Library and Search to real installed-app discovery through a native Android adapter.
 - [x] Define a platform-neutral content/layout contract, identity rules, presentation separation, versioning and migration requirements.
 - [x] Add a versioned JSON Schema and typed reference interfaces for the platform-neutral state model.
+- [x] Add dependency-free state integrity validation and automated Node tests.
+- [x] Add GitHub Actions validation workflow for pushes and pull requests.
 - [x] Document deterministic migrations, atomic persistence, backups, referential integrity and conflict recovery.
 - [x] Implement five visual experience-pack choices with independent persistence and no changes to Home layout storage.
 - [ ] Validate that tile identity, groups, ordering, and sizes survive repeated pack changes.
