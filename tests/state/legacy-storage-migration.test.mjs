@@ -110,7 +110,7 @@ test("mismatched sidecar read-back is preserved for explicit recovery", () => {
     removeItem: key => values.delete(key)
   };
   assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /[Ss]idecar read-back/);
-  assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
+  assert.equal(values.get(LEGACY_SIDECAR_KEY), "corrupt");
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
   assert.equal(JSON.parse(values.get(LEGACY_BACKUP_KEY)).legacyValue, raw);
 });
