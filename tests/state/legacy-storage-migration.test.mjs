@@ -59,8 +59,8 @@ test("storage migration backs up exact source, writes sidecar, and preserves ori
 test("migration is idempotent and refuses to replace a different backup", async () => {
   const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
-  assert.equal(await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
-  assert.equal(await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "already-migrated");
+  assert.equal((await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser })).status, "migrated");
+  assert.equal((await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser })).status, "already-migrated");
   values.set(LEGACY_BACKUP_KEY, "different");
   await assert.rejects(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /refusing to overwrite/);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
@@ -99,7 +99,7 @@ test("sidecar write failure preserves original and verified backup and permits r
   assert.equal(JSON.parse(values.get(LEGACY_BACKUP_KEY)).legacyValue, raw);
   assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
   fail = false;
-  assert.equal(await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
+  assert.equal((await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser })).status, "migrated");
 });
 
 test("mismatched sidecar read-back is preserved for explicit recovery", async () => {
