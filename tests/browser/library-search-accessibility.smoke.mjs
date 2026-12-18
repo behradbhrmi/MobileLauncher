@@ -42,7 +42,7 @@ try {
   assert.equal(await page.locator("#searchOverlay").getAttribute("aria-hidden"), "true");
   assert.equal(await page.locator('[data-page="Search"]').evaluate(el => document.activeElement === el), true, "Closing Search should restore focus to its opener");
 
-  const navState = await page.locator(".nav[aria-current='page']").allTextContents();
+  const navState = await page.locator(".nav[aria-current='page']").evaluateAll(elements => elements.map(element => element.dataset.page));
   assert.deepEqual(navState, ["Home"], "Closing Search returns to Home with exactly one current destination");
 
   await page.keyboard.press("Control+k");
