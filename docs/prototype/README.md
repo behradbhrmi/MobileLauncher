@@ -32,7 +32,7 @@ Open `metro-fluent-home.html` directly in a modern browser. The prototype is fra
 
 This is an interaction prototype, not an Android launcher. Search and App Library operate on the included sample catalog only; they do not enumerate or launch installed apps. Tile and app-entry actions remain demonstrations; native installed-app discovery and launching are not implemented. Layout persistence uses browser local storage and is not synchronized across devices or experience packs. History is session-only and limited to 30 operations. The keyboard interaction is a prototype-level baseline and still needs screen-reader and assistive-technology testing.
 
-No physical Android device validation or full browser automation suite has been completed yet. Do not treat this prototype as production-ready.
+GitHub Actions run #113 has passed the automated Chromium suite for migration, structured rendering, App Library/Search accessibility, all five experience-pack preservation, and 45 viewport/layout/density combinations. This is not physical Android device validation or full manual cross-browser / assistive-technology testing. Do not treat this prototype as production-ready.
 
 ## State validation
 
@@ -40,7 +40,7 @@ Run `npm test` from the repository root. The dependency-free Node test suite val
 
 ## Validation
 
-Use the [Home Prototype Validation Matrix](VALIDATION_MATRIX.md) to record viewport, interaction, keyboard, and accessibility checks. The matrix is a test plan; its cases are not yet marked as executed.
+Use the [Home Prototype Validation Matrix](VALIDATION_MATRIX.md) to record viewport, interaction, keyboard, and accessibility checks. The matrix records the automated CI cases completed in run #113 separately from manual checks that remain outstanding.
 
 ## Next steps
 
