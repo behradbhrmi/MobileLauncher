@@ -23,6 +23,8 @@ This is a manual validation plan for the framework-neutral prototype. Record bro
 - [ ] Perform more than one layout change and verify undo / redo order.
 - [ ] Refresh the page and verify the last layout, added tile, group, and size persist.
 - [ ] Verify theme preference survives refresh.
+- [ ] Switch through Spacious, Balanced and Compact Home density; verify spacing and tile scale change without changing tile identity, group membership, order or size.
+- [ ] Refresh after selecting each density and verify the preference persists independently of theme, experience pack and Home layout.
 - [ ] Exit edit mode and verify selection styling is cleared.
 - [ ] With a keyboard, focus a tile, enter edit mode, reorder using arrow keys, and move between groups with Alt + Up / Down at a group boundary.
 - [ ] Verify Search opens with Ctrl/Cmd + K, accepts input, and closes with Escape.
@@ -35,7 +37,7 @@ This is a manual validation plan for the framework-neutral prototype. Record bro
 - [ ] Open Customize and switch through all five experience packs; verify the selected state is clear.
 - [ ] Refresh after selecting a pack and verify the selection persists.
 - [ ] Switch packs repeatedly and verify Home groups, tile order, sizes, and added tiles remain unchanged.
-- [ ] Verify theme selection and experience-pack selection persist independently.
+- [ ] Verify theme selection, experience-pack selection and Home density persist independently.
 - [ ] Verify the reduced-motion preference suppresses nonessential transitions.
 
 ## Accessibility checks
