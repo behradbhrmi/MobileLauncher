@@ -4,7 +4,7 @@
 
 The design foundation is committed to `main`. The framework-neutral Home prototype is at [docs/prototype/metro-fluent-home.html](prototype/metro-fluent-home.html).
 
-The Home prototype now includes cross-group pointer/touch movement between Favorites and Daily, keyboard reordering, browser-local layout persistence, and bounded undo/redo history. These are implementation milestones only; browser/device behavior still needs hands-on validation. The prototype is not yet a complete launcher.
+The Home prototype now includes cross-group pointer/touch movement between Favorites and Daily, keyboard reordering, browser-local layout persistence, and bounded undo/redo history. A non-destructive legacy sidecar builder is also implemented and covered by tests; it does not yet write browser storage or replace the legacy renderer. These are implementation milestones only; browser/device behavior still needs hands-on validation. The prototype is not yet a complete launcher.
 
 ## Phase 0 — Design foundation
 
