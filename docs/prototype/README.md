@@ -45,3 +45,8 @@ Use the [Home Prototype Validation Matrix](VALIDATION_MATRIX.md) to record viewp
 ## Next steps
 
 Run the documented browser viewport and interaction matrix, verify App Library / Search / experience-pack behavior, and complete keyboard and screen-reader checks. Physical Android validation remains necessary before choosing the native implementation architecture.
+
+
+## Browser migration smoke test
+
+Open [browser-migration-smoke.html](browser-migration-smoke.html) directly in a modern browser and run the checks. It exercises the real browser `DOMParser`, Web Crypto SHA-256, inert script parsing, backup preservation and migration idempotency using an in-memory storage adapter; it does not touch the page's actual `localStorage`.
