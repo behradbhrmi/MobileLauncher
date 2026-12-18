@@ -5,11 +5,16 @@ export const LEGACY_LAYOUT_KEY = "metro-fluent-home-layout-v2";
 export const LEGACY_BACKUP_KEY = "metro-fluent-home-layout-v2:backup:v1";
 export const LEGACY_SIDECAR_KEY = "metro-fluent-home-layout-v2:sidecar:v1";
 
+function getDefaultStorage() {
+  try { return globalThis.localStorage; }
+  catch { return null; }
+}
+
 /**
  * Backup-first migration coordinator. It never removes or overwrites the
  * original legacy key and verifies each write by reading it back.
  */
-export function migrateLegacyStorage({ storage = globalThis.localStorage, DOMParserImpl = globalThis.DOMParser } = {}) {
+export function migrateLegacyStorage({ storage = getDefaultStorage(), DOMParserImpl = globalThis.DOMParser } = {}) {
   if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
     throw new Error("A readable and writable storage implementation is required.");
   }
@@ -34,9 +39,17 @@ export function migrateLegacyStorage({ storage = globalThis.localStorage, DOMPar
   if (existingSidecar !== null && existingSidecar !== sidecarValue) {
     throw new Error("A different migration sidecar already exists; refusing to overwrite it.");
   }
-  if (existingSidecar === null) storage.setItem(LEGACY_SIDECAR_KEY, sidecarValue);
-  if (storage.getItem(LEGACY_SIDECAR_KEY) !== sidecarValue) {
-    throw new Error("Sidecar read-back verification failed; original layout remains untouched.");
+  if (existingSidecar === null) {
+    storage.setItem(LEGACY_SIDECAR_KEY, sidecarValue);
+    if (storage.getItem(LEGACY_SIDECAR_KEY) !== sidecarValue) {
+      // Remove only the sidecar we attempted to create; keep source and backup.
+      if (typeof storage.removeItem === "function" && storage.getItem(LEGACY_SIDECAR_KEY) !== null) {
+        storage.removeItem(LEGACY_SIDECAR_KEY);
+      }
+      throw new Error("Sidecar read-back verification failed; original layout remains untouched.");
+    }
+  } else if (existingSidecar !== sidecarValue) {
+    throw new Error("A different migration sidecar already exists; refusing to overwrite it.");
   }
 
   return { status: existingSidecar === null ? "migrated" : "already-migrated", groupCount: sidecar.groups.length, tileCount: sidecar.groups.reduce((n, group) => n + group.tiles.length, 0) };
