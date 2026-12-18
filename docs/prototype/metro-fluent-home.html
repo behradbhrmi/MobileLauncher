@@ -201,18 +201,26 @@ function renderSearchResults(rawQuery){
   const list=document.createElement("div");list.className="search-results-list";
   matches.forEach(app=>list.append(createAppEntry(app,true)));host.append(list);
 }
+function focusVisiblePageHeading(selector){
+  // Move focus after the destination has been made visible and the browser has
+  // completed the activating button's default focus behavior.
+  requestAnimationFrame(()=>{
+    const heading=$(selector);
+    if(heading&&!heading.closest(".view-hidden"))heading.focus();
+  });
+}
 function showPage(page){
   const home=page==="Home";
   $("#homeView").classList.toggle("view-hidden",!home);
   $("#appLibrary").classList.toggle("view-hidden",page!=="Apps");
   $("#customizeView").classList.toggle("view-hidden",page!=="Customize");
-  $$(".nav").forEach(button=>{
+  $(".nav").forEach(button=>{
     const active=button.dataset.page===page;
     button.classList.toggle("active",active);
     if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
   });
-  if(page==="Apps"){setEditing(false);renderAppLibrary();$("#libraryTitle").focus();}
-  if(page==="Customize"){setEditing(false);renderExperiencePacks();$("#customizeTitle").focus();}
+  if(page==="Apps"){setEditing(false);renderAppLibrary();focusVisiblePageHeading("#libraryTitle");}
+  if(page==="Customize"){setEditing(false);renderExperiencePacks();focusVisiblePageHeading("#customizeTitle");}
   if(page==="Home")setEditing(false);
 }
 
