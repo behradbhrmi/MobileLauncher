@@ -4,7 +4,7 @@
 
 The design foundation is committed to `main`. The framework-neutral Home prototype is at [docs/prototype/metro-fluent-home.html](prototype/metro-fluent-home.html).
 
-The Home prototype now includes cross-group pointer/touch movement between Favorites and Daily, keyboard reordering, browser-local layout persistence, and bounded undo/redo history. A non-destructive legacy migration pipeline is implemented: DOM inventory adapter, exact-source backup, verified sidecar write, idempotency and failure-path tests. It does not replace the legacy renderer. The last completed CI run passed before the latest storage-failure hardening edits; those newest commits still need a fresh CI result. Real-browser DOM parsing and browser/device behavior also need hands-on validation. The prototype is not yet a complete launcher.
+The Home prototype now includes cross-group pointer/touch movement between Favorites and Daily, keyboard reordering, browser-local layout persistence, and bounded undo/redo history. A non-destructive legacy migration pipeline is implemented: DOM inventory adapter, exact-source backup, verified sidecar write, idempotency and failure-path tests. It does not replace the legacy renderer. The last completed CI run predates the latest storage-failure and asynchronous SHA-256 changes; those newest commits still need a fresh CI result. The migration checksum has been upgraded to Web Crypto SHA-256, with deterministic FNV-1a retained only for generated identity suffixes. Real-browser DOM parsing and browser/device behavior also need hands-on validation. The prototype is not yet a complete launcher.
 
 ## Phase 0 — Design foundation
 
@@ -81,8 +81,8 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 ## Immediate next milestone
 
 1. Run the documented viewport and interaction matrix in real desktop browsers.
-2. Extend migration tests with real-browser DOMParser coverage and upgrade the source fingerprint to Web Crypto SHA-256.
-3. Define and implement renderer parity checks for all existing tile types before structured-state cutover.
+2. Validate the asynchronous Web Crypto SHA-256 migration path in CI and in a real browser.
+3. Implement the [structured renderer parity contract](prototype/RENDERER_PARITY_CONTRACT.md) for all six existing tile examples before structured-state cutover.
 4. Refine responsive behavior and sparse / dense Home compositions from observed results.
 5. Verify keyboard-only operation, focus order, Search dialog behavior, and screen-reader feedback.
 6. Validate App Library filtering, alphabetical order, Search matching, and no-results behavior.
