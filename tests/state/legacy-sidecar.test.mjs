@@ -31,20 +31,20 @@ test("preserves explicit IDs and legacy markup for recovery", async () => {
   assert.equal(result.sidecar.groups[0].tiles[0].legacyMarkup, "<b>Weather</b>");
 });
 
-test("rejects malformed JSON without producing a backup", () => {
-  assert.throws(() => buildLegacySidecar({ legacyValue: "{", inventory }), /valid JSON/);
+test("rejects malformed JSON without producing a backup", async () => {
+  await assert.rejects(() => buildLegacySidecar({ legacyValue: "{", inventory }), /valid JSON/);
 });
 
-test("rejects unexpected legacy group count", () => {
-  assert.throws(() => buildLegacySidecar({ legacyValue: JSON.stringify(["only one"]), inventory }), /exactly two/);
+test("rejects unexpected legacy group count", async () => {
+  await assert.rejects(() => buildLegacySidecar({ legacyValue: JSON.stringify(["only one"]), inventory }), /exactly two/);
 });
 
-test("rejects duplicate IDs rather than silently merging tiles", () => {
+test("rejects duplicate IDs rather than silently merging tiles", async () => {
   const duplicate = [
     { id: "same", title: "Favorites", tiles: [{ id: "same", label: "Weather" }] },
     { id: "group-b", title: "Daily", tiles: [] }
   ];
-  assert.throws(() => buildLegacySidecar({ legacyValue, inventory: duplicate }), /Duplicate/);
+  await assert.rejects(() => buildLegacySidecar({ legacyValue, inventory: duplicate }), /Duplicate/);
 });
 
 test("does not mutate the supplied inventory", async () => {
