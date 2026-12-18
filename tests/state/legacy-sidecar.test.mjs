@@ -15,6 +15,7 @@ test("creates a backup byte-for-byte and a structured sidecar", async () => {
   assert.match(result.sidecar.sourceChecksum, /^[a-f0-9]{64}$/);
   assert.equal(result.sidecar.groups[0].tiles[0].label, "Weather");
   assert.equal(result.sidecar.groups[1].tiles[0].label, "Calendar");
+  assert.equal(result.sidecar.groups[0].tiles[0].kind, "generic");
 });
 
 test("generates deterministic IDs across repeated migrations", async () => {
