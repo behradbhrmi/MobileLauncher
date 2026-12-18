@@ -214,7 +214,7 @@ function showPage(page){
   $("#homeView").classList.toggle("view-hidden",!home);
   $("#appLibrary").classList.toggle("view-hidden",page!=="Apps");
   $("#customizeView").classList.toggle("view-hidden",page!=="Customize");
-  $(".nav").forEach(button=>{
+  $$(".nav").forEach(button=>{
     const active=button.dataset.page===page;
     button.classList.toggle("active",active);
     if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
