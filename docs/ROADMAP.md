@@ -4,7 +4,7 @@
 
 The design foundation is committed to `main`. The framework-neutral Home prototype is at [docs/prototype/metro-fluent-home.html](prototype/metro-fluent-home.html).
 
-The Home prototype now includes cross-group pointer/touch movement between Favorites and Daily, keyboard reordering, browser-local layout persistence, and bounded undo/redo history. A non-destructive legacy migration pipeline is implemented: DOM inventory adapter, exact-source backup, verified sidecar write, idempotency and failure-path tests. It does not replace the legacy renderer. The last completed CI run predates the latest storage-failure and asynchronous SHA-256 changes; those newest commits still need a fresh CI result. The migration checksum has been upgraded to Web Crypto SHA-256, with deterministic FNV-1a retained only for generated identity suffixes. The migration inventory now extracts tile type, glyph, metric, detail and footer as separate sidecar fields while retaining exact markup. A standalone real-browser migration smoke harness is committed but not yet executed; browser/device behavior still needs hands-on validation. The prototype is not yet a complete launcher.
+The Home prototype includes cross-group pointer/touch movement, keyboard reordering, browser-local layout persistence, and bounded undo/redo. The backup-first legacy migration pipeline preserves exact source, writes a verified structured sidecar, and is idempotent. GitHub Actions run #77 passed both Node tests and real Chromium migration integration. The structured renderer now has a pure immutable view-model projection and a DOM renderer built with safe element creation and textContent; original legacy markup is never injected into the live DOM. New Chromium coverage verifies semantic fields and an adversarial markup string remains literal text. The prototype remains a demo, not a complete native launcher; visual parity, full interaction parity, and device validation remain outstanding.
 
 ## Phase 0 — Design foundation
 
@@ -82,7 +82,7 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 
 1. Run the documented viewport and interaction matrix in real desktop browsers.
 2. [x] Execute the browser migration smoke harness in Chromium and validate the asynchronous Web Crypto SHA-256 path in CI.
-3. Implement a safe DOM renderer from the [structured Home projection](prototype/STRUCTURED_RENDERER.md) and verify visual/interaction parity for all six existing tile examples before structured-state cutover.
+3. [x] Implement the initial safe DOM renderer from the [structured Home projection](prototype/STRUCTURED_RENDERER.md); validate representative semantic output and adversarial markup handling in Chromium. Extend to all six tiles and visual/interaction parity before structured-state cutover.
 4. Refine responsive behavior and sparse / dense Home compositions from observed results.
 5. Verify keyboard-only operation, focus order, Search dialog behavior, and screen-reader feedback.
 6. Validate App Library filtering, alphabetical order, Search matching, and no-results behavior.
