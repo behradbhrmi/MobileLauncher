@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "validate:state": "node --test tests/state/*.test.mjs"
+    "validate:state": "node --test tests/state/validate-launcher-state.test.mjs"
   }
 }
