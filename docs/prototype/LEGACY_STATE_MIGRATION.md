@@ -59,7 +59,7 @@ Implemented now:
 - Preserves a mismatched sidecar value for explicit recovery rather than deleting it, since another tab may have written it; the original and verified backup remain intact.
 
 Not implemented yet:
-- Real-browser DOMParser integration testing (current tests inject a fake parser).
+- Execute the real-browser smoke harness at `browser-migration-smoke.html` in supported browsers (the harness is committed; it has not yet been run).
 - Full JSON Schema validation of the sidecar envelope and renderer parity checks.
 - Renderer cutover, export/recovery UI, and end-user migration warning surfaces.
 
