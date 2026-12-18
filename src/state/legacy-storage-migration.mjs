@@ -14,7 +14,7 @@ function getDefaultStorage() {
  * Backup-first migration coordinator. It never removes or overwrites the
  * original legacy key and verifies each write by reading it back.
  */
-export function migrateLegacyStorage({ storage = getDefaultStorage(), DOMParserImpl = globalThis.DOMParser } = {}) {
+export async function migrateLegacyStorage({ storage = getDefaultStorage(), DOMParserImpl = globalThis.DOMParser, cryptoProvider = globalThis.crypto } = {}) {
   if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
     throw new Error("A readable and writable storage implementation is required.");
   }
@@ -22,7 +22,7 @@ export function migrateLegacyStorage({ storage = getDefaultStorage(), DOMParserI
   if (legacyValue === null) return { status: "not-needed" };
 
   const inventory = inventoryLegacySnapshots(legacyValue, DOMParserImpl);
-  const { backup, sidecar } = buildLegacySidecar({ legacyValue, inventory });
+  const { backup, sidecar } = await buildLegacySidecar({ legacyValue, inventory, cryptoProvider });
   const backupValue = JSON.stringify({ backupVersion: 1, ...backup });
   const sidecarValue = JSON.stringify(sidecar);
 
