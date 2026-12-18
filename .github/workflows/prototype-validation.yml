@@ -83,6 +83,9 @@ jobs:
           mkdir -p artifacts
           node tests/browser/legacy-migration.smoke.mjs
 
+      - name: Run structured renderer browser checks
+        run: node tests/browser/structured-renderer.smoke.mjs
+
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
