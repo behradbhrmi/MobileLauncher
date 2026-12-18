@@ -11,6 +11,8 @@ on:
   pull_request:
     paths:
       - "src/Android/**"
+      - "src/Core/**"
+      - "tests/Core.Smoke/**"
       - ".github/workflows/android-validation.yml"
   workflow_dispatch:
 
