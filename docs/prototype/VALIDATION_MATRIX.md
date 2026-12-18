@@ -1,6 +1,6 @@
 # Home Prototype Validation Matrix
 
-This is a manual validation plan for the framework-neutral prototype. Record browser / OS, viewport, input method, result, and any defect before marking a case complete. The current source has passed a JavaScript syntax compilation check, but these interaction cases have not yet been executed in a real browser or on a device.
+This matrix combines automated CI evidence and remaining manual checks. GitHub Actions run #113 passed the Node state/migration tests and Chromium migration, structured-renderer, App Library/Search accessibility, experience-pack preservation, and viewport suites. Automated results are listed below; manual cross-browser, screen-reader, and physical Android checks remain separate.
 
 ## Viewport coverage
 
@@ -70,3 +70,16 @@ A viewport / input combination is considered validated only after the relevant c
 - [ ] Confirm all real-DOMParser and SHA-256 checks pass.
 - [ ] Confirm parsed legacy scripts remain inert.
 - [ ] Record browser/version and any failures before considering browser integration validated.
+
+
+## Automated Chromium CI evidence — run #113
+
+<https://github.com/behradbhrmi/MobileLauncher/actions/runs/50389952552>
+
+- [x] Legacy migration browser smoke: real DOMParser, SHA-256, inert script parsing, backup preservation and idempotency.
+- [x] Structured renderer: all six sample tiles, semantic output, accessibility attributes, keyboard focus, adversarial markup safety, and 360 / 393 / 432 px viewport checks.
+- [x] App Library and Search: alphabetical ten-entry demo catalog, category filters, name/category/description matching, no-results state, dialog focus trap, Escape restoration, Ctrl/Cmd+K, and dock current-state behavior.
+- [x] Experience-pack preservation: all five packs, Home content and tile identity, group/order/size, added tile, theme, density and layout preferences across pack changes and reload.
+- [x] Home viewport matrix: 45 combinations across 320×640, 360×720, 393×852, 432×960 and 620×900; Canvas / List / Wide; Spacious / Balanced / Compact. No horizontal overflow or out-of-bounds dock/canvas detected.
+
+These are automated Chromium checks, not a claim of full manual interaction, cross-browser, assistive-technology, performance, or physical Android validation.
