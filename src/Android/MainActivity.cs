@@ -5,6 +5,7 @@ using Android.OS;
 using Android.Views;
 using Android.Widget;
 using MobileLauncher.Core;
+using MobileLauncher.Android.Platform;
 
 namespace MobileLauncher.Android;
 
@@ -23,12 +24,15 @@ public sealed class MainActivity : Activity
     private readonly Color _primary = Color.ParseColor("#F4F7FA");
     private readonly Color _muted = Color.ParseColor("#A9BAC8");
     private readonly Color _accent = Color.ParseColor("#35B8B0");
+    private InstalledAppCatalog? _appCatalog;
+    private LinearLayout? _appResults;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
         Window?.SetStatusBarColor(_canvas);
         Window?.SetNavigationBarColor(_canvas);
+        _appCatalog = new InstalledAppCatalog(PackageManager!);
 
         var content = new LinearLayout(this) { Orientation = Orientation.Vertical };
         content.SetPadding(Dp(22), Dp(28), Dp(22), Dp(28));
@@ -43,7 +47,7 @@ public sealed class MainActivity : Activity
 
         var search = new EditText(this)
         {
-            Hint = "Search apps",
+            Hint = "Search installed apps",
             TextSize = 16,
             InputType = global::Android.Text.InputTypes.ClassText
         };
@@ -53,7 +57,14 @@ public sealed class MainActivity : Activity
         search.SetPadding(Dp(16), Dp(8), Dp(16), Dp(8));
         search.Background = RoundedSurface(_surface, 18);
         content.AddView(search, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(54)) { BottomMargin = Dp(26) });
+            ViewGroup.LayoutParams.MatchParent, Dp(54)) { BottomMargin = Dp(14) });
+
+        AddText(content, "YOUR APPS", 12, _muted, true, 0, 8);
+        _appResults = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        content.AddView(_appResults, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        search.TextChanged += (_, _) => RenderAppResults(search.Text ?? string.Empty);
+        RenderAppResults(string.Empty);
 
         var state = LauncherDefaults.Create();
         foreach (var group in state.Groups.OrderBy(group => group.Order))
@@ -66,6 +77,60 @@ public sealed class MainActivity : Activity
 
         AddText(content, "Native Android foundation · Preview build", 11, _muted, false, 20, 0);
         SetContentView(scroll);
+    }
+
+    private void RenderAppResults(string query)
+    {
+        if (_appResults is null || _appCatalog is null) return;
+        _appResults.RemoveAllViews();
+        var apps = _appCatalog.Search(query);
+        if (apps.Count == 0)
+        {
+            AddText(_appResults, "No matching launchable apps.", 13, _muted, false, 4, 12);
+            return;
+        }
+
+        foreach (var app in apps.Take(8))
+        {
+            var row = new TextView(this)
+            {
+                Text = "▣   " + app.Label,
+                TextSize = 15,
+                Gravity = GravityFlags.CenterVertical,
+                Clickable = true,
+                Focusable = true,
+                ContentDescription = "Launch " + app.Label
+            };
+            row.SetTextColor(_primary);
+            row.SetPadding(Dp(14), Dp(12), Dp(14), Dp(12));
+            row.Background = RoundedSurface(_surface, 14);
+            row.Click += (_, _) => LaunchApp(app.PackageName);
+            _appResults.AddView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+            { BottomMargin = Dp(6) });
+        }
+    }
+
+    private void LaunchApp(string packageName)
+    {
+        try
+        {
+            var launchIntent = PackageManager?.GetLaunchIntentForPackage(packageName);
+            if (launchIntent is null)
+            {
+                Toast.MakeText(this, "This app is not currently launchable.", ToastLength.Short)?.Show();
+                return;
+            }
+            StartActivity(launchIntent);
+        }
+        catch (global::Android.Content.ActivityNotFoundException)
+        {
+            Toast.MakeText(this, "This app is no longer available.", ToastLength.Short)?.Show();
+        }
+        catch (global::Android.Content.SecurityException)
+        {
+            Toast.MakeText(this, "Android blocked this launch.", ToastLength.Short)?.Show();
+        }
     }
 
     private void AddText(LinearLayout parent, string value, float size, Color color,
