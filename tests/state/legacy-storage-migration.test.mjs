@@ -4,16 +4,16 @@ import { inventoryLegacySnapshots } from "../../src/state/legacy-dom-inventory.m
 import { migrateLegacyStorage, LEGACY_LAYOUT_KEY, LEGACY_BACKUP_KEY, LEGACY_SIDECAR_KEY } from "../../src/state/legacy-storage-migration.mjs";
 
 function fakeParser(markup) {
-  const tiles = [...markup.matchAll(/<button class="([^"]*)"([^>]*)>([\\s\\S]*?)<\\/button>/g)]
-    .filter(match => match[1].split(/\\s+/).includes("tile"))
+  const tiles = [...markup.matchAll(/<button class="([^"]*)"([^>]*)>([\s\S]*?)<\/button>/g)]
+    .filter(match => match[1].split(/\s+/).includes("tile"))
     .map(match => {
-      const classes = match[1].split(/\\s+/);
+      const classes = match[1].split(/\s+/);
       const attrs = match[2];
       const id = attrs.match(/data-tile-id="([^"]+)"/)?.[1] ?? null;
       const size = attrs.match(/data-size="([^"]+)"/)?.[1] ?? classes.find(x => ["compact","standard","wide","large"].includes(x));
       const read = selector => {
         const className = selector.slice(1);
-        const node = [...match[3].matchAll(/<(div|span) class="([^"]+)">([\\s\\S]*?)<\\/\\1>/g)]
+        const node = [...match[3].matchAll(/<(div|span) class="([^"]+)">([\s\S]*?)<\/\1>/g)]
           .find(item => item[2] === className);
         return node?.[3].replace(/<[^>]*>/g, "").trim() ?? null;
       };
