@@ -23,7 +23,9 @@ This is a manual validation plan for the framework-neutral prototype. Record bro
 - [ ] Perform more than one layout change and verify undo / redo order.
 - [ ] Refresh the page and verify the last layout, added tile, group, and size persist.
 - [ ] Verify theme preference survives refresh.
+- [ ] Switch through Canvas, List and Wide Home layout modes; verify composition changes without changing tile identity, group membership, order or size.
 - [ ] Switch through Spacious, Balanced and Compact Home density; verify spacing and tile scale change without changing tile identity, group membership, order or size.
+- [ ] Refresh after selecting each Home layout mode and verify it persists independently of theme, density, experience pack and tile layout.
 - [ ] Refresh after selecting each density and verify the preference persists independently of theme, experience pack and Home layout.
 - [ ] Exit edit mode and verify selection styling is cleared.
 - [ ] With a keyboard, focus a tile, enter edit mode, reorder using arrow keys, and move between groups with Alt + Up / Down at a group boundary.
