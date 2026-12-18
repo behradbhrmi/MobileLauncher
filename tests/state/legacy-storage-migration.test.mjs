@@ -4,24 +4,27 @@ import { inventoryLegacySnapshots } from "../../src/state/legacy-dom-inventory.m
 import { migrateLegacyStorage, LEGACY_LAYOUT_KEY, LEGACY_BACKUP_KEY, LEGACY_SIDECAR_KEY } from "../../src/state/legacy-storage-migration.mjs";
 
 function fakeParser(markup) {
-  const tiles = [...markup.matchAll(/<button class="([^"]*\\btile\\b[^"]*)"([^>]*)>([\\s\\S]*?)<\\/button>/g)].map(match => {
-    const classes = match[1].split(/\\s+/);
-    const attrs = match[2];
-    const id = attrs.match(/data-tile-id="([^"]+)"/)?.[1] ?? null;
-    const size = attrs.match(/data-size="([^"]+)"/)?.[1] ?? classes.find(x => ["compact","standard","wide","large"].includes(x));
-    const read = selector => {
-      const className = selector.slice(1);
-      const value = match[3].match(new RegExp("<(?:div|span) class=\"" + className + "\">([\\\\s\\\\S]*?)</(?:div|span)>"))?.[1];
-      return value?.replace(/<[^>]*>/g, "").trim() ?? null;
-    };
-    return {
-      dataset: { tileId: id, size },
-      classList: { contains: value => classes.includes(value) },
-      querySelector: selector => read(selector) === null ? null : { textContent: read(selector) },
-      getAttribute: name => name === "data-tile-id" ? id : name === "class" ? match[1] : null,
-      outerHTML: match[0]
-    };
-  });
+  const tiles = [...markup.matchAll(/<button class="([^"]*)"([^>]*)>([\\s\\S]*?)<\\/button>/g)]
+    .filter(match => match[1].split(/\\s+/).includes("tile"))
+    .map(match => {
+      const classes = match[1].split(/\\s+/);
+      const attrs = match[2];
+      const id = attrs.match(/data-tile-id="([^"]+)"/)?.[1] ?? null;
+      const size = attrs.match(/data-size="([^"]+)"/)?.[1] ?? classes.find(x => ["compact","standard","wide","large"].includes(x));
+      const read = selector => {
+        const className = selector.slice(1);
+        const node = [...match[3].matchAll(/<(div|span) class="([^"]+)">([\\s\\S]*?)<\\/\\1>/g)]
+          .find(item => item[2] === className);
+        return node?.[3].replace(/<[^>]*>/g, "").trim() ?? null;
+      };
+      return {
+        dataset: { tileId: id, size },
+        classList: { contains: value => classes.includes(value) },
+        querySelector: selector => read(selector) === null ? null : { textContent: read(selector) },
+        getAttribute: name => name === "data-tile-id" ? id : name === "class" ? match[1] : null,
+        outerHTML: match[0]
+      };
+    });
   return { body: { querySelectorAll: selector => selector === ".tile" ? tiles : [] } };
 }
 class TestDOMParser { parseFromString(markup) { return fakeParser(markup); } }
