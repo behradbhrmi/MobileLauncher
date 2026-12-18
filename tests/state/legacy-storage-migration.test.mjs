@@ -81,3 +81,40 @@ test("missing legacy storage is a no-op", () => {
   const storage = { getItem: () => null, setItem: () => assert.fail("must not write") };
   assert.deepEqual(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), { status: "not-needed" });
 });
+
+
+test("sidecar write failure preserves original and verified backup and permits retry", () => {
+  const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
+  let fail = true;
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => {
+      if (key === LEGACY_SIDECAR_KEY && fail) throw new Error("quota exceeded");
+      values.set(key, value);
+    },
+    removeItem: key => values.delete(key)
+  };
+  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /quota exceeded/);
+  assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
+  assert.equal(JSON.parse(values.get(LEGACY_BACKUP_KEY)).legacyValue, raw);
+  assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
+  fail = false;
+  assert.equal(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
+});
+
+test("mismatched sidecar read-back is cleaned up when storage supports removal", () => {
+  const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, key === LEGACY_SIDECAR_KEY ? "corrupt" : value),
+    removeItem: key => values.delete(key)
+  };
+  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /sidecar read-back/);
+  assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
+  assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
+  assert.equal(JSON.parse(values.get(LEGACY_BACKUP_KEY)).legacyValue, raw);
+});
+
+test("unavailable default browser storage fails with a clear error", () => {
+  assert.throws(() => migrateLegacyStorage({ DOMParserImpl: TestDOMParser }), /storage implementation is required/);
+});
