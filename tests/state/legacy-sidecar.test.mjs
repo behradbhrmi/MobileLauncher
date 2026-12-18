@@ -67,3 +67,19 @@ test("fails closed when Web Crypto is unavailable", async () => {
     /Web Crypto SHA-256 is required/
   );
 });
+
+
+test("preserves semantic tile fields independently of the original markup", async () => {
+  const semanticInventory = [
+    { title: "Favorites", tiles: [{ kind: "weather", label: "Yazd", glyph: "☀", metric: "24°", detail: "Sunny", footer: "Weather", size: "wide", legacyMarkup: "<button>...</button>" }] },
+    { title: "Daily", tiles: [] }
+  ];
+  const result = await buildLegacySidecar({ legacyValue, inventory: semanticInventory });
+  const tile = result.sidecar.groups[0].tiles[0];
+  assert.equal(tile.kind, "weather");
+  assert.equal(tile.glyph, "☀");
+  assert.equal(tile.metric, "24°");
+  assert.equal(tile.detail, "Sunny");
+  assert.equal(tile.footer, "Weather");
+  assert.equal(tile.legacyMarkup, "<button>...</button>");
+});
