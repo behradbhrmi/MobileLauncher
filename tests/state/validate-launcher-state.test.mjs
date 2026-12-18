@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { validateLauncherState, assertValidLauncherState } from "../src/state/validate-launcher-state.mjs";
+import { validateLauncherState, assertValidLauncherState } from "../../src/state/validate-launcher-state.mjs";
 
 const valid = JSON.parse(await readFile(new URL("../fixtures/launcher-state.v1.valid.json", import.meta.url), "utf8"));
 test("accepts a valid version-1 state", () => assert.equal(validateLauncherState(valid).length, 0));
