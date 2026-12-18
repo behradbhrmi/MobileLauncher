@@ -228,8 +228,8 @@ function showPage(page){
 /* Home density is a presentation preference; it never changes serialized tile content. */
 const DENSITY_STORAGE_KEY="metro-fluent-home-density-v1";
 const DENSITIES=["spacious","balanced","compact"];
-function applyDensity(density,notify=false){const value=DENSITIES.includes(density)?density:"balanced";document.documentElement.dataset.density=value;try{localStorage.setItem(DENSITY_STORAGE_KEY,value)}catch{}$("[data-density-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.densityChoice===value)));if(notify)toast(value[0].toUpperCase()+value.slice(1)+" Home density applied");}
-$("[data-density-choice]").forEach(button=>button.addEventListener("click",()=>applyDensity(button.dataset.densityChoice,true)));
+function applyDensity(density,notify=false){const value=DENSITIES.includes(density)?density:"balanced";document.documentElement.dataset.density=value;try{localStorage.setItem(DENSITY_STORAGE_KEY,value)}catch{}$$("[data-density-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.densityChoice===value)));if(notify)toast(value[0].toUpperCase()+value.slice(1)+" Home density applied");}
+$$("[data-density-choice]").forEach(button=>button.addEventListener("click",()=>applyDensity(button.dataset.densityChoice,true)));
 try{applyDensity(localStorage.getItem(DENSITY_STORAGE_KEY)||"balanced")}catch{applyDensity("balanced")}
 
 /* Home layout mode is an independent presentation preference. */
@@ -239,10 +239,10 @@ function applyHomeLayout(layout,notify=false){
   const value=HOME_LAYOUTS.includes(layout)?layout:"canvas";
   document.documentElement.dataset.homeLayout=value;
   try{localStorage.setItem(HOME_LAYOUT_STORAGE_KEY,value)}catch{}
-  $("[data-home-layout-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.homeLayoutChoice===value)));
+  $$("[data-home-layout-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.homeLayoutChoice===value)));
   if(notify)toast(value[0].toUpperCase()+value.slice(1)+" Home layout applied");
 }
-$("[data-home-layout-choice]").forEach(button=>button.addEventListener("click",()=>applyHomeLayout(button.dataset.homeLayoutChoice,true)));
+$$("[data-home-layout-choice]").forEach(button=>button.addEventListener("click",()=>applyHomeLayout(button.dataset.homeLayoutChoice,true)));
 try{applyHomeLayout(localStorage.getItem(HOME_LAYOUT_STORAGE_KEY)||"canvas")}catch{applyHomeLayout("canvas")}
 
 /* Experience packs change presentation only; Home layout storage is independent. */
@@ -290,7 +290,7 @@ const announce=t=>{toast(t)};
 $("#date").textContent=new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(new Date()).toUpperCase();
 try{const theme=localStorage.getItem("metro-fluent-theme");if(theme==="light"||theme==="dark")document.documentElement.dataset.theme=theme}catch{}
 $("#theme").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem("metro-fluent-theme",root.dataset.theme)}catch{}toast(root.dataset.theme==="dark"?"Dark theme":"Light theme")});
-function normalizeTiles(){ $$(".tile").forEach((tile,i)=>{if(!tile.dataset.tileId)tile.dataset.tileId="tile-"+(i+1)+"-"+Math.random().toString(36).slice(2,7);tile.setAttribute("aria-label",(tile.querySelector(".name")?.textContent||"Tile")+(editing?", edit mode":", open demo tile"));tile.setAttribute("aria-roledescription","Home tile");tile.tabIndex=0;}); }
+function normalizeTiles(){ $$$(".tile").forEach((tile,i)=>{if(!tile.dataset.tileId)tile.dataset.tileId="tile-"+(i+1)+"-"+Math.random().toString(36).slice(2,7);tile.setAttribute("aria-label",(tile.querySelector(".name")?.textContent||"Tile")+(editing?", edit mode":", open demo tile"));tile.setAttribute("aria-roledescription","Home tile");tile.tabIndex=0;}); }
 function snapshot(){return groups.map(s=>$(s).innerHTML)}
 function applySnapshot(state){groups.forEach((s,i)=>$(s).innerHTML=state[i]);selected=null;normalizeTiles();persistLayout()}
 function persistLayout(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot()))}catch{toast("Layout could not be saved in this browser")}}
@@ -300,10 +300,10 @@ function updateHistoryButtons(){$("#undo").disabled=!undoStack.length;$("#redo")
 function undo(){if(!undoStack.length){toast("Nothing to undo");return}redoStack.push(snapshot());applySnapshot(undoStack.pop());updateHistoryButtons();toast("Layout change undone")}
 function redo(){if(!redoStack.length){toast("Nothing to redo");return}undoStack.push(snapshot());applySnapshot(redoStack.pop());updateHistoryButtons();toast("Layout change restored")}
 loadLayout();normalizeTiles();updateHistoryButtons();renderAppLibrary();
-function setEditing(value){editing=value;$("#editbar").classList.toggle("show",value);$$(".tile").forEach(t=>{t.classList.toggle("editing",value);t.setAttribute("aria-label",(t.querySelector(".name")?.textContent||"Tile")+(value?", edit mode. Use arrow keys to reorder.":""))});$("#edit").textContent=value?"×":"✎";$("#edit").setAttribute("aria-label",value?"Exit edit mode":"Edit Home");if(!value){selected=null;$(".tile").forEach(t=>t.style.borderColor="");clearTimeout(longPressTimer);persistLayout()} }
+function setEditing(value){editing=value;$("#editbar").classList.toggle("show",value);$$$(".tile").forEach(t=>{t.classList.toggle("editing",value);t.setAttribute("aria-label",(t.querySelector(".name")?.textContent||"Tile")+(value?", edit mode. Use arrow keys to reorder.":""))});$("#edit").textContent=value?"×":"✎";$("#edit").setAttribute("aria-label",value?"Exit edit mode":"Edit Home");if(!value){selected=null;$$(".tile").forEach(t=>t.style.borderColor="");clearTimeout(longPressTimer);persistLayout()} }
 $("#edit").addEventListener("click",()=>setEditing(!editing));
 $("#done").addEventListener("click",()=>{setEditing(false);toast("Home layout saved")});
-function choose(tile){selected=tile;$$(".tile").forEach(t=>t.style.borderColor=t===tile?"var(--accent)":"");}
+function choose(tile){selected=tile;$$$(".tile").forEach(t=>t.style.borderColor=t===tile?"var(--accent)":"");}
 function moveTile(tile,targetGroup,targetTile,before){if(!tile||!targetGroup)return;recordChange();if(targetTile&&targetTile!==tile)targetGroup.insertBefore(tile,before?targetTile:targetTile.nextSibling);else targetGroup.append(tile);choose(tile);persistLayout();toast("Tile moved · Undo is available")}
 function startLongPress(tile){clearTimeout(longPressTimer);longPressTimer=setTimeout(()=>{if(press&&!press.moved){setEditing(true);choose(tile);announce("Edit mode enabled. Release, then drag a tile to move it.")}},520)}
 document.addEventListener("pointerdown",e=>{const tile=e.target.closest(".tile");if(!tile)return;press={tile,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false,wasEditing:editing};if(editing){choose(tile);drag={tile,x:e.clientX,y:e.clientY,active:false,target:null,group:null};}else startLongPress(tile)});
