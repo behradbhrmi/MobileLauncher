@@ -27,7 +27,7 @@ const raw = JSON.stringify([
   '<button class="tile calendar" data-size="standard" data-tile-id="calendar-1"><div class="name">Calendar</div></button>'
 ]);
 
-test("inert inventory maps the prototype's stored innerHTML snapshots", () => {
+test("inert inventory maps the prototype's stored innerHTML snapshots", async () => {
   const groups = inventoryLegacySnapshots(raw, TestDOMParser);
   assert.equal(groups[0].title, "Favorites");
   assert.equal(groups[0].tiles[0].label, "Weather");
@@ -35,19 +35,19 @@ test("inert inventory maps the prototype's stored innerHTML snapshots", () => {
   assert.equal(groups[1].tiles[0].id, "calendar-1");
 });
 
-test("inventory rejects malformed envelopes and missing labels", () => {
+test("inventory rejects malformed envelopes and missing labels", async () => {
   assert.throws(() => inventoryLegacySnapshots("not-json", TestDOMParser), /valid JSON/);
   assert.throws(() => inventoryLegacySnapshots(JSON.stringify(["<button></button>"]), TestDOMParser), /exactly two/);
   assert.throws(() => inventoryLegacySnapshots(JSON.stringify(['<button class="tile"></button>', ""]), TestDOMParser), /no visible/);
 });
 
-test("storage migration backs up exact source, writes sidecar, and preserves original", () => {
+test("storage migration backs up exact source, writes sidecar, and preserves original", async () => {
   const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
   const storage = {
     getItem: key => values.has(key) ? values.get(key) : null,
     setItem: (key, value) => values.set(key, value)
   };
-  const result = migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser });
+  const result = await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser });
   assert.equal(result.status, "migrated");
   assert.equal(result.groupCount, 2);
   assert.equal(result.tileCount, 2);
@@ -56,34 +56,34 @@ test("storage migration backs up exact source, writes sidecar, and preserves ori
   assert.equal(JSON.parse(values.get(LEGACY_SIDECAR_KEY)).groups[1].tiles[0].label, "Calendar");
 });
 
-test("migration is idempotent and refuses to replace a different backup", () => {
+test("migration is idempotent and refuses to replace a different backup", async () => {
   const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
-  assert.equal(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
-  assert.equal(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "already-migrated");
+  assert.equal(await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
+  assert.equal(await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "already-migrated");
   values.set(LEGACY_BACKUP_KEY, "different");
-  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /refusing to overwrite/);
+  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /refusing to overwrite/);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
 });
 
-test("backup read-back failure prevents sidecar write", () => {
+test("backup read-back failure prevents sidecar write", async () => {
   const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
   const storage = {
     getItem: key => values.get(key) ?? null,
     setItem: (key, value) => { if (key === LEGACY_BACKUP_KEY) values.set(key, "corrupt"); else values.set(key, value); }
   };
-  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /backup read-back/);
+  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /backup read-back/);
   assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
 });
 
-test("missing legacy storage is a no-op", () => {
+test("missing legacy storage is a no-op", async () => {
   const storage = { getItem: () => null, setItem: () => assert.fail("must not write") };
-  assert.deepEqual(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), { status: "not-needed" });
+  assert.deepEqual(await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), { status: "not-needed" });
 });
 
 
-test("sidecar write failure preserves original and verified backup and permits retry", () => {
+test("sidecar write failure preserves original and verified backup and permits retry", async () => {
   const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
   let fail = true;
   const storage = {
@@ -94,33 +94,33 @@ test("sidecar write failure preserves original and verified backup and permits r
     },
     removeItem: key => values.delete(key)
   };
-  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /quota exceeded/);
+  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /quota exceeded/);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
   assert.equal(JSON.parse(values.get(LEGACY_BACKUP_KEY)).legacyValue, raw);
   assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
   fail = false;
-  assert.equal(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
+  assert.equal(await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
 });
 
-test("mismatched sidecar read-back is preserved for explicit recovery", () => {
+test("mismatched sidecar read-back is preserved for explicit recovery", async () => {
   const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
   const storage = {
     getItem: key => values.get(key) ?? null,
     setItem: (key, value) => values.set(key, key === LEGACY_SIDECAR_KEY ? "corrupt" : value),
     removeItem: key => values.delete(key)
   };
-  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /[Ss]idecar read-back/);
+  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /[Ss]idecar read-back/);
   assert.equal(values.get(LEGACY_SIDECAR_KEY), "corrupt");
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
   assert.equal(JSON.parse(values.get(LEGACY_BACKUP_KEY)).legacyValue, raw);
 });
 
-test("unavailable default browser storage fails with a clear error", () => {
-  assert.throws(() => migrateLegacyStorage({ DOMParserImpl: TestDOMParser }), /storage implementation is required/);
+test("unavailable default browser storage fails with a clear error", async () => {
+  assert.throws(() => await migrateLegacyStorage({ DOMParserImpl: TestDOMParser }), /storage implementation is required/);
 });
 
 
-test("backup write failure never attempts sidecar creation or alters legacy source", () => {
+test("backup write failure never attempts sidecar creation or alters legacy source", async () => {
   const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
   const storage = {
     getItem: key => values.get(key) ?? null,
@@ -129,7 +129,7 @@ test("backup write failure never attempts sidecar creation or alters legacy sour
       values.set(key, value);
     }
   };
-  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /storage full/);
+  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /storage full/);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
   assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
 });
