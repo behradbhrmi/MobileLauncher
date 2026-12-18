@@ -1,0 +1,9 @@
+{
+  "name": "windows-mobile-launcher-validation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "validate:state": "node --test tests/state/*.test.mjs"
+  }
+}
