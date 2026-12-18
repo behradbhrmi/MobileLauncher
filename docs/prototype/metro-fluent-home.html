@@ -67,6 +67,10 @@ html[data-pack="xp-nostalgia"] .tile .glyph{border-radius:9px;background:linear-
 .pack-meta{flex:1;min-width:0}.pack-name{font-weight:650}.pack-description{font-size:12px;color:var(--muted);margin-top:3px}
 .pack-check{color:var(--accent);font-size:18px}
 .pack-note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:18px}
+/* Home composition density is independent of experience-pack styling and content. */
+html[data-density="compact"] .group{margin-top:19px}html[data-density="compact"] .tiles{gap:7px}html[data-density="compact"] .tile{min-height:94px;padding:12px;border-radius:14px}html[data-density="compact"] .tile.wide{min-height:106px}html[data-density="compact"] .tile.large{min-height:154px}html[data-density="compact"] .tile.compact{min-height:72px;padding:9px}
+html[data-density="spacious"] .group{margin-top:36px}html[data-density="spacious"] .tiles{gap:14px}html[data-density="spacious"] .tile{min-height:138px;padding:18px}html[data-density="spacious"] .tile.wide{min-height:154px}html[data-density="spacious"] .tile.large{min-height:220px}html[data-density="spacious"] .tile.compact{min-height:102px;padding:14px}
+.density-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.density-option{min-height:76px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 6px;text-align:center}.density-option[aria-pressed="true"]{border:2px solid var(--accent);padding:9px 5px;background:color-mix(in srgb,var(--accent) 9%,var(--surface))}.density-option strong{display:block;font-size:13px}.density-option span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 @media(min-width:460px){.pack-grid{grid-template-columns:1fr 1fr}}
 
 </style>
@@ -105,7 +109,7 @@ html[data-pack="xp-nostalgia"] .tile .glyph{border-radius:9px;background:linear-
   </section>
   <section id="customizeView" class="view-hidden" aria-labelledby="customizeTitle">
     <div class="library-head"><div><div class="date">PERSONALIZATION</div><h2 id="customizeTitle" tabindex="-1">Customize</h2><p>Choose the visual language for your launcher.</p></div></div>
-    <div class="result-heading">EXPERIENCE PACKS</div>
+    <div class="result-heading">HOME COMPOSITION</div><p class="pack-note">Choose how tightly Home content is arranged. This changes spacing and tile scale only.</p><div class="density-grid" id="densityOptions" aria-label="Home density"><button class="density-option" data-density-choice="spacious" aria-pressed="false"><strong>Spacious</strong><span>Airy, larger tiles</span></button><button class="density-option" data-density-choice="balanced" aria-pressed="true"><strong>Balanced</strong><span>Default rhythm</span></button><button class="density-option" data-density-choice="compact" aria-pressed="false"><strong>Compact</strong><span>More at a glance</span></button></div><div class="result-heading">EXPERIENCE PACKS</div>
     <div class="pack-grid" id="packOptions" aria-label="Experience packs"></div>
     <p class="pack-note">Changing an experience pack changes presentation only. Your Home tiles, groups, ordering and sizes remain intact. These are prototype-level visual treatments, not separate launcher implementations.</p>
   </section>
@@ -196,6 +200,13 @@ function showPage(page){
   if(page==="Home")setEditing(false);
 }
 
+
+/* Home density is a presentation preference; it never changes serialized tile content. */
+const DENSITY_STORAGE_KEY="metro-fluent-home-density-v1";
+const DENSITIES=["spacious","balanced","compact"];
+function applyDensity(density,notify=false){const value=DENSITIES.includes(density)?density:"balanced";document.documentElement.dataset.density=value;try{localStorage.setItem(DENSITY_STORAGE_KEY,value)}catch{}$("[data-density-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.densityChoice===value)));if(notify)toast(value[0].toUpperCase()+value.slice(1)+" Home density applied");}
+$("[data-density-choice]").forEach(button=>button.addEventListener("click",()=>applyDensity(button.dataset.densityChoice,true)));
+try{applyDensity(localStorage.getItem(DENSITY_STORAGE_KEY)||"balanced")}catch{applyDensity("balanced")}
 
 /* Experience packs change presentation only; Home layout storage is independent. */
 const EXPERIENCE_PACKS = Object.freeze([
