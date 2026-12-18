@@ -12,10 +12,10 @@ namespace MobileLauncher.Android;
     Label = "Metro Fluent",
     MainLauncher = true,
     Exported = true,
-    LaunchMode = Android.Content.PM.LaunchMode.SingleTask)]
+    LaunchMode = global::Android.Content.PM.LaunchMode.SingleTask)]
 [IntentFilter(
-    new[] { Android.Content.Intent.ActionMain },
-    Categories = new[] { Android.Content.Intent.CategoryHome, Android.Content.Intent.CategoryDefault })]
+    new[] { global::Android.Content.Intent.ActionMain },
+    Categories = new[] { global::Android.Content.Intent.CategoryHome, global::Android.Content.Intent.CategoryDefault })]
 public sealed class MainActivity : Activity
 {
     private readonly Color _canvas = Color.ParseColor("#101820");
@@ -46,7 +46,7 @@ public sealed class MainActivity : Activity
             Hint = "Search apps",
             SingleLine = true,
             TextSize = 16,
-            InputType = Android.Text.InputTypes.ClassText
+            InputType = global::Android.Text.InputTypes.ClassText
         };
         search.SetTextColor(_primary);
         search.SetHintTextColor(_muted);
