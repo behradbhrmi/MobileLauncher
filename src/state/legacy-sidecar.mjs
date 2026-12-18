@@ -1,0 +1,66 @@
+const SOURCE_KEY = "metro-fluent-home-layout-v2";
+const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const hash = value => {
+  // FNV-1a 32-bit: deterministic identity only, not a security checksum.
+  let result = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) {
+    result ^= value.charCodeAt(i);
+    result = Math.imul(result, 0x01000193);
+  }
+  return (result >>> 0).toString(16).padStart(8, "0");
+};
+
+/**
+ * Build a recoverable sidecar from a previously inventoried legacy snapshot.
+ * This function never writes storage and never modifies the source value.
+ * The browser adapter is responsible for inert DOM parsing and inventory.
+ */
+export function buildLegacySidecar({ legacyValue, inventory }) {
+  if (typeof legacyValue !== "string") throw new TypeError("Legacy value must be the exact stored string.");
+  let snapshots;
+  try { snapshots = JSON.parse(legacyValue); }
+  catch { throw new Error("Legacy snapshot is not valid JSON."); }
+  if (!Array.isArray(snapshots) || snapshots.length !== 2 || snapshots.some(x => typeof x !== "string")) {
+    throw new Error("Expected exactly two legacy HTML group snapshots.");
+  }
+  if (!Array.isArray(inventory) || inventory.length !== 2) {
+    throw new Error("Expected an inventory for both legacy groups.");
+  }
+
+  const ids = new Set();
+  const groups = inventory.map((group, groupIndex) => {
+    if (!isRecord(group) || typeof group.title !== "string" || !Array.isArray(group.tiles)) {
+      throw new Error(`Invalid inventory group at index ${groupIndex}.`);
+    }
+    const groupId = typeof group.id === "string" && group.id ? group.id : `legacy-group-${groupIndex}`;
+    if (ids.has(groupId)) throw new Error("Duplicate generated or supplied entity ID.");
+    ids.add(groupId);
+    const tiles = group.tiles.map((tile, sortOrder) => {
+      if (!isRecord(tile) || typeof tile.label !== "string" || !tile.label.trim()) {
+        throw new Error(`Invalid tile inventory at group ${groupIndex}, index ${sortOrder}.`);
+      }
+      const fingerprint = `${groupIndex}| ${sortOrder}|${tile.label.trim().toLowerCase()}`;
+      const id = typeof tile.id === "string" && tile.id ? tile.id : `legacy-tile-${hash(fingerprint)}`;
+      if (ids.has(id)) throw new Error("Duplicate generated or supplied entity ID.");
+      ids.add(id);
+      return {
+        id,
+        label: tile.label.trim(),
+        size: ["compact", "standard", "wide", "large"].includes(tile.size) ? tile.size : "standard",
+        sortOrder,
+        legacyMarkup: typeof tile.legacyMarkup === "string" ? tile.legacyMarkup : null
+      };
+    });
+    return { id: groupId, title: group.title, sortOrder: groupIndex, tiles };
+  });
+
+  return {
+    backup: { sourceKey: SOURCE_KEY, legacyValue },
+    sidecar: {
+      sidecarVersion: 1,
+      sourceKey: SOURCE_KEY,
+      sourceChecksum: hash(legacyValue),
+      groups
+    }
+  };
+}
