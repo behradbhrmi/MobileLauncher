@@ -15,7 +15,10 @@ async function captureHome() {
         id: tile.dataset.tileId,
         name: tile.querySelector(".name")?.textContent,
         size: tile.dataset.size,
-        markup: tile.outerHTML
+        glyph: tile.querySelector(".glyph")?.textContent,
+        metric: tile.querySelector(".metric")?.textContent,
+        detail: tile.querySelector(".detail")?.textContent,
+        footer: tile.querySelector(".tile-foot")?.textContent
       }))
     })),
     persistedLayout: localStorage.getItem("metro-fluent-home-layout-v2"),
