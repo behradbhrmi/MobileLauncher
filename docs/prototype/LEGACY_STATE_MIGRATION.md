@@ -51,7 +51,7 @@ The migration is split into three small modules: `src/state/legacy-sidecar.mjs`,
 Implemented now:
 - Parses the exact two-snapshot envelope and inventories `.tile` nodes from stored group innerHTML using an injected inert `DOMParser`.
 - Extracts visible labels, IDs, size and original tile markup; assigns Favorites/Daily group identities by snapshot order.
-- Builds a deterministic structured sidecar and preserves the exact original string in a separate backup.
+- Builds a deterministic structured sidecar, computes a SHA-256 source checksum with Web Crypto, and preserves the exact original string in a separate backup.
 - Writes and reads back the backup before writing the sidecar; never deletes or overwrites the original key.
 - Refuses to overwrite a different existing backup or sidecar and is idempotent when the expected sidecar already exists.
 - Covers malformed envelopes, missing labels, idempotency, backup mismatch, backup read-back failure, backup write failure and sidecar write/read-back failures.
@@ -63,7 +63,7 @@ Not implemented yet:
 - Full JSON Schema validation of the sidecar envelope and renderer parity checks.
 - Renderer cutover, export/recovery UI, and end-user migration warning surfaces.
 
-The sidecar's current 32-bit FNV-1a source fingerprint is only a deterministic change-detection token, not a cryptographic integrity guarantee. Replace it with Web Crypto SHA-256 before relying on it for durable backup integrity.
+The sidecar source checksum now uses Web Crypto SHA-256 over the exact stored string. Deterministic generated tile IDs continue to use a separate FNV-1a token only as an identity suffix; it is not used as an integrity checksum.
 
 ## Migration invariants
 
