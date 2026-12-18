@@ -10,12 +10,13 @@ Open `metro-fluent-home.html` directly in a modern browser. The prototype is fra
 - A separate, explicit ten-entry demo app catalog with alphabetical App Library listing and category filters.
 - Local Search against app names, categories, and descriptions, including match counts and no-results feedback.
 - Five selectable experience packs with separate browser persistence; pack changes affect presentation without changing Home layout data.
+- Three Home composition modes (Canvas, List and Wide) plus three independent density settings.
 - Long-press entry into edit mode.
 - Pointer/touch drag-and-drop between tiles and across the Favorites / Daily groups, with a visible drop target.
 - Keyboard tile reordering while editing: Left / Up and Right / Down move among neighboring tiles; Alt + Up / Down can move a tile between groups when there is no adjacent tile in that direction.
 - Add and resize tiles.
 - Undo / redo history for layout changes (up to 30 in-session operations).
-- Layout persistence in browser local storage, including added tiles and their positions / sizes.
+- Legacy HTML-snapshot layout persistence in browser local storage, including added tiles and their positions / sizes. A structured-state migration is being developed separately; this prototype has not yet switched storage formats.
 - Reduced-motion preference support.
 
 ## Try it
