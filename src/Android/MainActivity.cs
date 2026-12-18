@@ -44,10 +44,10 @@ public sealed class MainActivity : Activity
         var search = new EditText(this)
         {
             Hint = "Search apps",
-            SingleLine = true,
             TextSize = 16,
             InputType = global::Android.Text.InputTypes.ClassText
         };
+        search.SetSingleLine(true);
         search.SetTextColor(_primary);
         search.SetHintTextColor(_muted);
         search.SetPadding(Dp(16), Dp(8), Dp(16), Dp(8));
@@ -88,12 +88,12 @@ public sealed class MainActivity : Activity
         var tile = new LinearLayout(this)
         {
             Orientation = Orientation.Horizontal,
-            Gravity = GravityFlags.CenterVertical,
             Background = RoundedSurface(_surface, 20),
             Clickable = true,
             Focusable = true,
             ContentDescription = $"{title}. {detail}. Preview tile."
         };
+        tile.SetGravity(GravityFlags.CenterVertical);
         tile.SetPadding(Dp(18), Dp(16), Dp(18), Dp(16));
 
         var symbol = new TextView(this)
