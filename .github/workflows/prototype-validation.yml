@@ -40,7 +40,8 @@ jobs:
 
   browser-migration:
     name: Real Chromium migration integration test
-    runs-on: ubuntu-latest
+    # Playwright 1.57 does not yet support the ubuntu-26.04 hosted image.
+    runs-on: ubuntu-24.04
     steps:
       - name: Download source archive
         env:
@@ -87,9 +88,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: browser-migration-evidence
-          path: |
-            artifacts/
-            /tmp/launcher-http.log
+          path: artifacts/
           if-no-files-found: warn
           retention-days: 7
 
