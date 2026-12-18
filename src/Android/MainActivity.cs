@@ -127,7 +127,7 @@ public sealed class MainActivity : Activity
         {
             Toast.MakeText(this, "This app is no longer available.", ToastLength.Short)?.Show();
         }
-        catch (global::Android.Content.SecurityException)
+        catch (global::Java.Lang.SecurityException)
         {
             Toast.MakeText(this, "Android blocked this launch.", ToastLength.Short)?.Show();
         }
