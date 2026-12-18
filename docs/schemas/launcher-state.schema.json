@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/mobile-launcher/launcher-state.schema.json",
+  "title": "Mobile Launcher State",
+  "description": "Versioned platform-neutral launcher content, layout and presentation state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "content",
+    "layout",
+    "presentation"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groups",
+        "tiles",
+        "shortcuts",
+        "widgets"
+      ],
+      "properties": {
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/group"
+          }
+        },
+        "tiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tile"
+          }
+        },
+        "shortcuts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shortcut"
+          }
+        },
+        "widgets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/widget"
+          }
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "revision"
+      ],
+      "properties": {
+        "profile": {
+          "enum": [
+            "phone",
+            "tablet",
+            "desktop"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "experiencePackId",
+        "themeMode",
+        "homeDensity"
+      ],
+      "properties": {
+        "experiencePackId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "themeMode": {
+          "enum": [
+            "system",
+            "light",
+            "dark"
+          ]
+        },
+        "homeDensity": {
+          "enum": [
+            "spacious",
+            "balanced",
+            "compact"
+          ]
+        },
+        "accentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "iconPackId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "motionPreference": {
+          "enum": [
+            "system",
+            "reduced",
+            "full"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "sortOrder",
+        "isVisible"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "isVisible": {
+          "type": "boolean"
+        }
+      }
+    },
+    "contentRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "refId"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "app",
+            "shortcut",
+            "widget",
+            "system-action"
+          ]
+        },
+        "refId": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "tile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "groupId",
+        "contentRef",
+        "size",
+        "sortOrder"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "groupId": {
+          "$ref": "#/$defs/id"
+        },
+        "contentRef": {
+          "$ref": "#/$defs/contentRef"
+        },
+        "size": {
+          "enum": [
+            "compact",
+            "standard",
+            "wide",
+            "large"
+          ]
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "labelOverride": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        }
+      }
+    },
+    "shortcut": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target",
+        "label",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "target": {
+          "$ref": "#/$defs/contentRef"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "iconRef": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "widget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "providerRef",
+        "configurationVersion",
+        "configuration"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "providerRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "configurationVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "configuration": {
+          "type": "object"
+        },
+        "size": {
+          "enum": [
+            "compact",
+            "standard",
+            "wide",
+            "large"
+          ]
+        }
+      }
+    }
+  }
+}
