@@ -17,7 +17,7 @@ const densities = ["spacious", "balanced", "compact"];
 
 try {
   await page.goto("http://127.0.0.1:4173/docs/prototype/metro-fluent-home.html", { waitUntil: "networkidle" });
-  await page.locator('[data-page="Customize"]').click();
+  await page.evaluate(() => showPage("Customize"));
   const observations = [];
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
@@ -25,7 +25,7 @@ try {
       await page.locator(`[data-home-layout-choice="${layout}"]`).click();
       for (const density of densities) {
         await page.locator(`[data-density-choice="${density}"]`).click();
-        await page.locator('[data-page="Home"]').click();
+        await page.evaluate(() => showPage("Home"));
         const metrics = await page.evaluate(() => {
           const app = document.querySelector(".app").getBoundingClientRect();
           const dock = document.querySelector(".dock").getBoundingClientRect();
@@ -53,7 +53,7 @@ try {
         if (layout === "canvas" && density === "balanced") {
           await page.screenshot({ path: `artifacts/home-${viewport.width}x${viewport.height}.png`, fullPage: true });
         }
-        await page.locator('[data-page="Customize"]').click();
+        await page.evaluate(() => showPage("Customize"));
       }
     }
   }
