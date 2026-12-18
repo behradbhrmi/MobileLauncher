@@ -60,10 +60,11 @@ jobs:
             --framework net11.0-android \
             --property:AndroidPackageFormat=apk
           mkdir -p artifacts
-          mapfile -t apks < <(find src/Android/bin/Release/net11.0-android -type f -name '*.apk' -print)
+          mapfile -t apks < <(find src/Android/bin/Release/net11.0-android/publish -maxdepth 1 -type f -name '*-Signed.apk' -print)
           if [ "${#apks[@]}" -ne 1 ]; then
-            printf 'Expected exactly one APK, found %s\\n' "${#apks[@]}"
+            printf 'Expected exactly one signed publish APK, found %s\\n' "${#apks[@]}"
             printf '%s\\n' "${apks[@]}"
+            find src/Android/bin/Release/net11.0-android -type f -name '*.apk' -print
             exit 1
           fi
           cp "${apks[0]}" artifacts/MobileLauncher-0.1.0.apk
