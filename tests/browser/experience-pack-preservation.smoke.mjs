@@ -28,7 +28,10 @@ async function captureHome() {
 try {
   await page.goto("http://127.0.0.1:4173/docs/prototype/metro-fluent-home.html", { waitUntil: "networkidle" });
   await page.locator("#theme").click();
-  await page.locator('[data-page="Customize"]').click();
+  await page.locator('[data-page="Customize"]').evaluate(button => button.click());
+  await page.locator('[data-page="Customize"]').waitFor({ state: "attached" });
+  await page.waitForFunction(() => document.querySelector('[data-page="Customize"]')?.getAttribute("aria-current") === "page");
+  assert.deepEqual(errors, [], "Customize navigation should not raise browser errors");
   await page.locator("#customizeView").waitFor({ state: "visible" });
   await page.locator('[data-home-layout-choice="list"]').evaluate(button => button.click());
   await page.locator('[data-density-choice="compact"]').evaluate(button => button.click());
@@ -45,7 +48,10 @@ try {
   assert.equal(baseline.density, "compact");
   assert.equal(baseline.layoutMode, "list");
 
-  await page.locator('[data-page="Customize"]').click();
+  await page.locator('[data-page="Customize"]').evaluate(button => button.click());
+  await page.waitForFunction(() => document.querySelector('[data-page="Customize"]')?.getAttribute("aria-current") === "page");
+  await page.locator("#customizeView").waitFor({ state: "visible" });
+  assert.deepEqual(errors, [], "Returning to Customize should not raise browser errors");
   const observations = [];
   for (const packName of packs) {
     const option = page.locator(".pack-option").filter({ hasText: packName });
