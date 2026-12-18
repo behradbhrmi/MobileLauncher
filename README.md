@@ -16,11 +16,12 @@ A mobile-first launcher and interaction-design learning project inspired by Wind
 - [Start screen specification](docs/design/START_SCREEN.md)
 - [Fluent-inspired design system](docs/design/FLUENT_DESIGN_SYSTEM.md)
 - [Core wireframes](docs/design/CORE_WIREFRAMES.md)
+- [Content and layout model contract](docs/design/CONTENT_LAYOUT_MODEL.md)
 - [Roadmap](docs/ROADMAP.md)
 
 ## Interactive prototype
 
-Open [Metro Fluent Home prototype](docs/prototype/metro-fluent-home.html) in a browser. It is a framework-neutral UI exploration, not an installed Android launcher. It includes responsive tile layouts, dark/light theme switching, search overlay, navigation states, and a basic Home edit-mode demonstration.
+Open [Metro Fluent Home prototype](docs/prototype/metro-fluent-home.html) in a browser. It is a framework-neutral UI exploration, not an installed Android launcher. It includes responsive tile layouts, dark/light theme switching, independent Home density modes, search overlay, navigation states, five visual experience packs, and a Home edit-mode demonstration.
 
 ## Experience packs
 
