@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This document defines the boundary between the platform-neutral launcher model and Android system services. It does **not** select a UI framework, dependency-injection library, minimum SDK, or build system. Those choices remain open until the framework-neutral prototype's interaction and viewport gates are green.
+This document defines the boundary between the platform-neutral launcher model and Android system services. The initial implementation choice is .NET for Android with native Android views, targeting API 24+; see [ANDROID_TECH_STACK_DECISION.md](ANDROID_TECH_STACK_DECISION.md). Keep domain and application logic independent of Android SDK types.
 
 Android is the primary target. The launcher must use supported public Android APIs and must not imitate privileged system behavior it cannot own.
 
@@ -70,12 +70,12 @@ The existing `docs/architecture/launcher-model.ts` is the conceptual contract, n
 
 ## Native implementation gates
 
-Before creating the production Android module:
+Before expanding the native Android module:
 
 1. Prototype browser checks pass for navigation, search, experience-pack preservation, and viewport combinations.
-2. Select the native language/UI toolkit and minimum supported Android version based on project constraints.
+2. Keep the selected .NET for Android / native-view implementation aligned with the API 24+ minimum.
 3. Define launcher onboarding and fallback behavior.
-4. Implement app discovery and launch as the first vertical slice; validate package visibility on at least one emulator/device.
+4. Validate the implemented app discovery and launch vertical slice, including package visibility, on at least one emulator/device.
 5. Add persistence and migration tests before wiring user state to the UI.
 6. Add widget hosting only after app catalog and launch flows are stable.
 

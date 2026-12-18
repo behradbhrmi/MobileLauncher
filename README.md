@@ -26,6 +26,15 @@ A mobile-first launcher and interaction-design learning project inspired by Wind
 
 Open [Metro Fluent Home prototype](docs/prototype/metro-fluent-home.html) in a browser. It is a framework-neutral UI exploration, not an installed Android launcher. It includes responsive tile layouts, dark/light theme switching, independent Home density modes, search overlay, navigation states, five visual experience packs, and a Home edit-mode demonstration.
 
+## Native Android implementation
+
+The .NET 11 native Android project now builds in GitHub Actions and declares Android HOME intent handling. The current native work adds installed-app discovery, name search, and app launching through Android's package manager; that newest change is awaiting CI validation. This is an early implementation, not yet device-validated.
+
+- [Native Android source](src/Android/README.md)
+- [Android technology decision](docs/architecture/ANDROID_TECH_STACK_DECISION.md)
+- [Android validation workflow](https://github.com/behradbhrmi/MobileLauncher/actions/workflows/android-validation.yml)
+- [GitHub Actions](https://github.com/behradbhrmi/MobileLauncher/actions)
+
 ## Experience packs
 
 - Metro Fluent (default)

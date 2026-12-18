@@ -72,9 +72,9 @@ The design foundation and framework-neutral Home prototype are committed to `mai
 
 ## Phase 4 — Platform implementation
 
-- [ ] Confirm Android architecture after prototype validation.
-- [ ] Implement launcher integration using supported APIs.
-- [ ] Add adapters for app discovery, shortcuts, and permitted controls.
+- [x] Select .NET for Android with native Android APIs/views; keep domain logic platform-neutral.
+- [x] Add initial Android HOME intent integration.
+- [ ] Validate installed-app discovery/search/launch adapter in CI and on emulator; then add shortcuts and permitted controls.
 - [ ] Explore Windows companion UI and shared design contracts.
 - [ ] Add tablet/landscape adaptation after phone validation.
 

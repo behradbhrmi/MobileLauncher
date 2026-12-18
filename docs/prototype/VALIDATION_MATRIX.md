@@ -1,6 +1,6 @@
 # Home Prototype Validation Matrix
 
-This matrix combines automated CI evidence and remaining manual checks. GitHub Actions run #113 passed the Node state/migration tests and Chromium migration, structured-renderer, App Library/Search accessibility, experience-pack preservation, and viewport suites. Automated results are listed below; manual cross-browser, screen-reader, and physical Android checks remain separate.
+This matrix separates browser prototype checks, Android compilation, emulator checks, and physical-device checks. Prototype run #123 passed the automated Node and Chromium suites. Android run #7 passed the .NET 11 Android Release build and core smoke test. The next commit adds installed-app discovery/search/launch; its Android run #8 is pending validation. Emulator and physical-device checks remain separate.
 
 ## Viewport coverage
 
@@ -83,3 +83,13 @@ A viewport / input combination is considered validated only after the relevant c
 - [x] Home viewport matrix: 45 combinations across 320×640, 360×720, 393×852, 432×960 and 620×900; Canvas / List / Wide; Spacious / Balanced / Compact. No horizontal overflow or out-of-bounds dock/canvas detected.
 
 These are automated Chromium checks, not a claim of full manual interaction, cross-browser, assistive-technology, performance, or physical Android validation.
+
+
+## Native Android validation
+
+- [x] .NET 11 Android Release build and platform-neutral core smoke test — [run #7](https://github.com/behradbhrmi/MobileLauncher/actions/runs/50391762765).
+- [ ] Installed-app discovery, search, and launch implementation — [run #8](https://github.com/behradbhrmi/MobileLauncher/actions/runs/50393625874).
+- [ ] APK artifact installation and launcher startup on an Android emulator.
+- [ ] Verify package visibility, app-label search, and app launching on emulator.
+- [ ] Verify default Home selection and recovery to another launcher.
+- [ ] Physical-device touch, insets, font scaling, lifecycle, and accessibility checks.

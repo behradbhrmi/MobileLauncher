@@ -1,6 +1,6 @@
 # Android technology decision
 
-**Status:** Initial implementation choice  
+**Status:** Selected and implemented as initial native vertical slice  
 **Decision:** Use .NET for Android with native Android APIs and native Android views for the launcher shell. Do not use .NET MAUI for the launcher surface at this stage.
 
 ## Why this choice
