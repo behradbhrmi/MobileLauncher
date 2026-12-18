@@ -2,9 +2,11 @@
 
 ## Current status
 
-The design foundation and framework-neutral Home prototype are committed to `main`.
+The Metro Fluent Mobile design foundation, interactive browser prototype, typed state/migration foundation, safe structured DOM renderer, and first native Android vertical slice are committed to main.
 
-**Latest verified CI: run #113 passed** ([GitHub Actions](https://github.com/behradbhrmi/MobileLauncher/actions/runs/50389952552)). It includes the Node state/migration suite, real Chromium legacy-migration integration, structured-renderer safety checks, App Library/Search accessibility checks, five-pack content-preservation checks, and a 45-combination viewport matrix (five viewport sizes × three Home layouts × three density settings). The Chromium suites run in parallel. The prototype remains a browser demo, not a complete native launcher. Physical Android validation, assistive-technology testing, and production native integration remain outstanding.
+The Android Release build and APK artifact upload passed on commit d4b976cd. The installable APK is currently available as a workflow artifact; the next pipeline change publishes successful builds to GitHub Releases and runs an Android emulator install/launch smoke test. Browser CI has passed the responsive viewport, renderer safety, App Library/Search accessibility, and experience-pack content-preservation suites. See [Actions](https://github.com/behradbhrmi/MobileLauncher/actions).
+
+The native Android app is an early shell, not a production launcher. Emulator runtime checks and physical-device testing are separate from compile-only validation.
 
 ## Phase 0 — Design foundation
 
@@ -27,8 +29,8 @@ The design foundation and framework-neutral Home prototype are committed to `mai
 - [x] Quick Panel and Notifications constraints.
 - [x] App Switcher constraints.
 - [x] Customize Studio and experience-pack switching direction.
-- [x] Add user-selectable spacious, balanced, and compact Home density treatments (presentation-only).
-- [x] Add Canvas, List and Wide Home composition modes with independent presentation persistence.
+- [x] Add user-selectable spacious, balanced, and compact Home density treatments.
+- [x] Add Canvas, List and Wide Home composition modes.
 - [ ] Refine sparse, dense, and scrolling Home variants.
 - [ ] Define detailed empty/error/loading states for each screen.
 
@@ -45,48 +47,34 @@ The design foundation and framework-neutral Home prototype are committed to `mai
 
 ## Phase 3 — Interaction prototype
 
-- [x] Create first framework-neutral Home prototype scaffold.
-- [x] Demonstrate dark/light theme switching.
-- [x] Demonstrate tile sizes and basic edit-mode interactions.
-- [x] Demonstrate Search overlay and four-destination dock states.
-- [x] Implement same-group and cross-group pointer/touch tile reordering with drop previews.
-- [x] Add keyboard-based tile reordering between adjacent positions and groups.
-- [x] Add browser-local layout persistence for group order, added tiles, and sizes.
-- [x] Add bounded in-session undo/redo history for layout changes.
-- [ ] Validate drag, keyboard, persistence, and history behavior on physical Android hardware; CI currently covers renderer, navigation, Search, pack preservation and responsive viewports.
-- [x] Document compact, standard, tall, narrow, and wide viewport test cases in the validation matrix.
-- [x] Implement independently persisted Home density selection (spacious / balanced / compact) without changing tile content or layout storage.
-- [x] Validate Canvas, List and Wide Home composition modes across 45 automated Chromium viewport/layout/density combinations.
-- [ ] Refine sparse, dense, and scrolling Home composition variants.
-- [x] Implement alphabetical App Library over a separate ten-entry demo catalog, with category filters.
-- [x] Implement local search across demo app names, categories, and descriptions, including empty / no-results states.
-- [ ] Connect App Library and Search to real installed-app discovery through a native Android adapter.
-- [x] Define a platform-neutral content/layout contract, identity rules, presentation separation, versioning and migration requirements.
-- [x] Add a versioned JSON Schema and typed reference interfaces for the platform-neutral state model.
-- [x] Add dependency-free state integrity validation and automated Node tests.
-- [x] Add GitHub Actions validation workflow for pushes and pull requests.
-- [x] Document deterministic migrations, atomic persistence, backups, referential integrity and conflict recovery.
-- [x] Implement five visual experience-pack choices with independent persistence and no changes to Home layout storage.
-- [x] Validate that tile identity, groups, ordering, sizes and semantic tile content survive repeated pack changes and reloads in Chromium.
-- [ ] Validate touch reach, accessibility, and performance on Android hardware.
+- [x] Create first framework-neutral Home prototype.
+- [x] Demonstrate theme switching, tile editing, search, dock, and layout persistence.
+- [x] Implement pointer/touch and keyboard tile reordering.
+- [x] Add bounded undo/redo history.
+- [x] Validate Canvas, List and Wide layouts across 45 Chromium viewport/layout/density combinations.
+- [x] Implement five independently persisted experience packs and verify content preservation in Chromium.
+- [x] Implement App Library filtering and local demo-catalog search.
+- [x] Add safe structured renderer and adversarial markup browser checks.
+- [x] Add legacy-state backup and sidecar migration with browser integration coverage.
+- [ ] Validate touch reach, accessibility, and performance on physical Android hardware.
 
 ## Phase 4 — Platform implementation
 
 - [x] Select .NET for Android with native Android APIs/views; keep domain logic platform-neutral.
 - [x] Add initial Android HOME intent integration.
-- [ ] Validate installed-app discovery/search/launch adapter in CI and on emulator; then add shortcuts and permitted controls.
+- [x] Add installed-app discovery, search, and launch through Android package APIs.
+- [ ] Validate installation, HOME intent visibility, launch, and initial UI in Android emulator CI.
+- [ ] Add native persistent user layout and preferences.
+- [ ] Bring native Home tile rendering into parity with the approved prototype.
+- [ ] Add package-change refresh and app shortcuts.
+- [ ] Add permitted widget-host integration.
 - [ ] Explore Windows companion UI and shared design contracts.
 - [ ] Add tablet/landscape adaptation after phone validation.
 
 ## Immediate next milestone
 
-1. [x] Run automated Chromium viewport, navigation, Search, experience-pack and renderer suites in CI (run #113); continue manual cross-browser and physical-device interaction checks.
-2. [x] Execute the browser migration smoke harness in Chromium and validate the asynchronous Web Crypto SHA-256 path in CI.
-3. [x] Implement the initial safe DOM renderer from the [structured Home projection](prototype/STRUCTURED_RENDERER.md); validate representative semantic output and adversarial markup handling in Chromium. Extend to all six tiles and visual/interaction parity before structured-state cutover.
-4. [x] Exercise responsive behavior across 45 viewport/layout/density combinations; refine sparse / dense Home compositions from further visual review.
-5. Verify keyboard-only operation, focus order, Search dialog behavior, and screen-reader feedback.
-6. [x] Validate App Library filtering, alphabetical order, Search matching, no-results behavior, and keyboard focus management in Chromium CI.
-7. [x] Verify all five experience packs preserve Home content and persist independently from theme and layout in Chromium CI.
-8. Record physical Android touch, reachability, performance, and accessibility results before selecting the native architecture.
-
-Keep the prototype framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
+1. Publish the Android APK as a versioned GitHub Release asset after each successful main-branch Android validation.
+2. Run an Android emulator smoke test that installs the APK, confirms HOME intent registration, launches the app, and checks key Home UI labels.
+3. Use emulator results to guide native Home improvements and persistent settings.
+4. Preserve the browser prototype as the design/interaction reference; do not claim physical-device validation from emulator CI.
+5. Continue to distinguish compile, browser, emulator, and physical-device results in all status reports.

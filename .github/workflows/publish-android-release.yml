@@ -1,0 +1,57 @@
+name: Publish Android release
+
+on:
+  workflow_run:
+    workflows: ["Android validation"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish-release:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download APK from successful Android validation
+        uses: actions/download-artifact@v4
+        with:
+          name: MobileLauncher-Android-APK
+          path: release-assets
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Publish versioned GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: Mobile Launcher v0.1.0
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          body: |
+            ## Mobile Launcher 0.1.0 — early Android preview
+
+            This is an installable development preview of the native Android launcher shell.
+
+            - Metro Fluent-inspired native Home surface.
+            - Android HOME intent integration.
+            - Installed-app discovery, search, and app launching.
+            - Minimum supported Android version: Android 7.0 (API 24).
+
+            ### Download
+
+            - MobileLauncher-0.1.0.apk — installable APK.
+            - SHA256SUMS.txt — SHA-256 checksum.
+            - BUILD-INFO.txt — source commit and package metadata.
+
+            This is an early testing build, not a Play Store release. Emulator and device coverage is still evolving.
+          files: |
+            release-assets/MobileLauncher-0.1.0.apk
+            release-assets/SHA256SUMS.txt
+            release-assets/BUILD-INFO.txt
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          draft: false
+          prerelease: true
+          make_latest: false

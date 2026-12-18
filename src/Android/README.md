@@ -13,7 +13,7 @@ This is the first native vertical slice, built with .NET for Android and platfor
 
 ## Current limitations
 
-This is an early shell, not yet a production launcher. App catalog results are cached for the Activity lifetime; package install/uninstall broadcasts and refresh are not wired yet. The initial Home tiles remain preview content. Persistent user layout, experience-pack switching, shortcuts, widgets, full App Library navigation, default-launcher onboarding, and emulator/device validation remain outstanding. Android's system chooser/settings remain responsible for selecting the default Home app.
+This is an early shell, not yet a production launcher. App catalog results are cached for the Activity lifetime; package install/uninstall broadcasts and refresh are not wired yet. The initial Home tiles remain preview content. Persistent user layout, experience-pack switching, shortcuts, widgets, full App Library navigation, default-launcher onboarding, and physical-device validation remain outstanding.
 
 ## Build
 
@@ -24,6 +24,6 @@ dotnet workload install android
 dotnet publish src/Android/Launcher.Android.csproj -c Release -f net11.0-android -p:AndroidPackageFormat=apk
 ```
 
-The CI workflow publishes `MobileLauncher-0.1.0.apk` as the `MobileLauncher-Android-APK` artifact after a successful Release publish. Download it from the Android validation run's Artifacts section. The artifact includes a SHA-256 checksum and build metadata. This is a CI build for testing, not a Play Store-signed release.
+The Android validation workflow builds the APK, runs the platform-neutral core smoke test, and installs/launches the APK in an Android 35 emulator. Successful builds are automatically published to the repository's GitHub Releases page as the prerelease v0.1.0, with the APK, SHA-256 checksum, and build metadata attached. The Actions artifact remains as a short-term backup.
 
-See the platform adapter contract in docs/architecture/ANDROID_PLATFORM_ADAPTER.md for capability and privacy boundaries.
+The release is a development preview, not a Play Store-signed production release. See the platform adapter contract in docs/architecture/ANDROID_PLATFORM_ADAPTER.md for capability and privacy boundaries.
