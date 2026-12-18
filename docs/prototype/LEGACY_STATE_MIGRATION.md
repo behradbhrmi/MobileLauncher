@@ -44,6 +44,24 @@ Do not replace the legacy key in one step. Use a staged, recoverable migration:
 - Only after repeated successful loads and explicit export/recovery availability may the old key be retired.
 - Never delete the only known-good copy during migration.
 
+## Implementation status
+
+The pure migration helper is available at `src/state/legacy-sidecar.mjs` with tests in `tests/state/legacy-sidecar.test.mjs`.
+
+Implemented now:
+- Requires the exact original stored string and validates the expected two-snapshot envelope.
+- Requires a two-group inventory supplied by a future inert-DOM browser adapter.
+- Produces an unchanged-source backup payload and a structured sidecar without writing storage.
+- Preserves explicit IDs and optional original tile markup; generates deterministic IDs when absent.
+- Rejects malformed JSON, unexpected group counts, malformed inventory and duplicate IDs.
+
+Not implemented yet:
+- DOM parsing/inventory of the actual HTML snapshots.
+- Browser storage writes, backup read-back verification and interrupted-write recovery.
+- Full JSON Schema validation of the sidecar envelope and renderer parity checks.
+
+The sidecar's current 32-bit FNV-1a source fingerprint is only a deterministic change-detection token, not a cryptographic integrity guarantee. Replace it with Web Crypto SHA-256 before relying on it for durable backup integrity.
+
 ## Migration invariants
 
 1. Migration never deletes or overwrites the original legacy key.
