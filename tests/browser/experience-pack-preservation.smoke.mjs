@@ -21,7 +21,7 @@ async function captureHome() {
         footer: tile.querySelector(".tile-foot")?.textContent
       }))
     })),
-    persistedLayout: localStorage.getItem("metro-fluent-home-layout-v2"),
+    persistedLayoutPresent: Boolean(localStorage.getItem("metro-fluent-home-layout-v2")),
     theme: localStorage.getItem("metro-fluent-theme"),
     density: localStorage.getItem("metro-fluent-home-density-v1"),
     layoutMode: localStorage.getItem("metro-fluent-home-layout-mode-v1")
@@ -44,7 +44,7 @@ try {
 
   const baseline = await captureHome();
   assert.equal(baseline.groups.reduce((n, group) => n + group.tiles.length, 0), 7, "Added tile should be part of the persisted Home state");
-  assert.ok(baseline.persistedLayout, "Home layout snapshot should be persisted");
+  assert.equal(baseline.persistedLayoutPresent, true, "Home layout snapshot should be persisted");
   assert.equal(baseline.theme, "light");
   assert.equal(baseline.density, "compact");
   assert.equal(baseline.layoutMode, "list");
