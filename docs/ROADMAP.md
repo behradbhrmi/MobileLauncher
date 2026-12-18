@@ -4,7 +4,7 @@
 
 The design foundation is committed to `main`. The framework-neutral Home prototype is at [docs/prototype/metro-fluent-home.html](prototype/metro-fluent-home.html).
 
-The Home prototype now includes cross-group pointer/touch movement between Favorites and Daily, keyboard reordering, browser-local layout persistence, and bounded undo/redo history. A non-destructive legacy sidecar builder is also implemented and covered by tests; it does not yet write browser storage or replace the legacy renderer. These are implementation milestones only; browser/device behavior still needs hands-on validation. The prototype is not yet a complete launcher.
+The Home prototype now includes cross-group pointer/touch movement between Favorites and Daily, keyboard reordering, browser-local layout persistence, and bounded undo/redo history. A non-destructive legacy migration pipeline is implemented: DOM inventory adapter, exact-source backup, verified sidecar write, idempotency and failure-path tests. It does not replace the legacy renderer. The latest CI run passed; real-browser DOM parsing and browser/device behavior still need hands-on validation. The prototype is not yet a complete launcher.
 
 ## Phase 0 — Design foundation
 
@@ -81,8 +81,8 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 ## Immediate next milestone
 
 1. Run the documented viewport and interaction matrix in real desktop browsers.
-2. Implement schema validation, fixtures and migration tests from the typed model contract.
-3. Replace prototype HTML snapshot persistence with structured, versioned state.
+2. Extend migration tests with real-browser DOMParser coverage and upgrade the source fingerprint to Web Crypto SHA-256.
+3. Define and implement renderer parity checks for all existing tile types before structured-state cutover.
 4. Refine responsive behavior and sparse / dense Home compositions from observed results.
 5. Verify keyboard-only operation, focus order, Search dialog behavior, and screen-reader feedback.
 6. Validate App Library filtering, alphabetical order, Search matching, and no-results behavior.
