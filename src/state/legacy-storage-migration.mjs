@@ -42,10 +42,8 @@ export function migrateLegacyStorage({ storage = getDefaultStorage(), DOMParserI
   if (existingSidecar === null) {
     storage.setItem(LEGACY_SIDECAR_KEY, sidecarValue);
     if (storage.getItem(LEGACY_SIDECAR_KEY) !== sidecarValue) {
-      // Remove only the sidecar we attempted to create; keep source and backup.
-      if (typeof storage.removeItem === "function" && storage.getItem(LEGACY_SIDECAR_KEY) !== null) {
-        storage.removeItem(LEGACY_SIDECAR_KEY);
-      }
+      // Do not delete a mismatched value: another tab may have written it.
+      // Preserve source and verified backup and require explicit recovery.
       throw new Error("Sidecar read-back verification failed; original layout remains untouched.");
     }
   } else if (existingSidecar !== sidecarValue) {
