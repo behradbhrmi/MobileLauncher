@@ -2,9 +2,9 @@
 
 ## Current status
 
-The design foundation is committed to `main`. The framework-neutral Home prototype is at [docs/prototype/metro-fluent-home.html](prototype/metro-fluent-home.html).
+The design foundation and framework-neutral Home prototype are committed to `main`.
 
-The Home prototype includes cross-group pointer/touch movement, keyboard reordering, browser-local layout persistence, and bounded undo/redo. The backup-first legacy migration pipeline preserves exact source, writes a verified structured sidecar, and is idempotent. GitHub Actions run #77 passed both Node tests and real Chromium migration integration. The structured renderer now has a pure immutable view-model projection and a DOM renderer built with safe element creation and textContent; original legacy markup is never injected into the live DOM. New Chromium coverage verifies semantic fields and an adversarial markup string remains literal text. The prototype remains a demo, not a complete native launcher; visual parity, full interaction parity, and device validation remain outstanding.
+**Latest verified CI: run #113 passed** ([GitHub Actions](https://github.com/behradbhrmi/MobileLauncher/actions/runs/50389952552)). It includes the Node state/migration suite, real Chromium legacy-migration integration, structured-renderer safety checks, App Library/Search accessibility checks, five-pack content-preservation checks, and a 45-combination viewport matrix (five viewport sizes × three Home layouts × three density settings). The Chromium suites run in parallel. The prototype remains a browser demo, not a complete native launcher. Physical Android validation, assistive-technology testing, and production native integration remain outstanding.
 
 ## Phase 0 — Design foundation
 
@@ -53,10 +53,10 @@ The Home prototype includes cross-group pointer/touch movement, keyboard reorder
 - [x] Add keyboard-based tile reordering between adjacent positions and groups.
 - [x] Add browser-local layout persistence for group order, added tiles, and sizes.
 - [x] Add bounded in-session undo/redo history for layout changes.
-- [ ] Validate drag, keyboard, persistence, and history behavior in real browsers and on physical Android hardware.
+- [ ] Validate drag, keyboard, persistence, and history behavior on physical Android hardware; CI currently covers renderer, navigation, Search, pack preservation and responsive viewports.
 - [x] Document compact, standard, tall, narrow, and wide viewport test cases in the validation matrix.
 - [x] Implement independently persisted Home density selection (spacious / balanced / compact) without changing tile content or layout storage.
-- [ ] Validate Canvas, List and Wide Home composition modes across compact, standard and tall viewports.
+- [x] Validate Canvas, List and Wide Home composition modes across 45 automated Chromium viewport/layout/density combinations.
 - [ ] Refine sparse, dense, and scrolling Home composition variants.
 - [x] Implement alphabetical App Library over a separate ten-entry demo catalog, with category filters.
 - [x] Implement local search across demo app names, categories, and descriptions, including empty / no-results states.
@@ -67,7 +67,7 @@ The Home prototype includes cross-group pointer/touch movement, keyboard reorder
 - [x] Add GitHub Actions validation workflow for pushes and pull requests.
 - [x] Document deterministic migrations, atomic persistence, backups, referential integrity and conflict recovery.
 - [x] Implement five visual experience-pack choices with independent persistence and no changes to Home layout storage.
-- [ ] Validate that tile identity, groups, ordering, and sizes survive repeated pack changes.
+- [x] Validate that tile identity, groups, ordering, sizes and semantic tile content survive repeated pack changes and reloads in Chromium.
 - [ ] Validate touch reach, accessibility, and performance on Android hardware.
 
 ## Phase 4 — Platform implementation
@@ -80,13 +80,13 @@ The Home prototype includes cross-group pointer/touch movement, keyboard reorder
 
 ## Immediate next milestone
 
-1. Run the documented viewport and interaction matrix in real desktop browsers.
+1. [x] Run automated Chromium viewport, navigation, Search, experience-pack and renderer suites in CI (run #113); continue manual cross-browser and physical-device interaction checks.
 2. [x] Execute the browser migration smoke harness in Chromium and validate the asynchronous Web Crypto SHA-256 path in CI.
 3. [x] Implement the initial safe DOM renderer from the [structured Home projection](prototype/STRUCTURED_RENDERER.md); validate representative semantic output and adversarial markup handling in Chromium. Extend to all six tiles and visual/interaction parity before structured-state cutover.
-4. Refine responsive behavior and sparse / dense Home compositions from observed results.
+4. [x] Exercise responsive behavior across 45 viewport/layout/density combinations; refine sparse / dense Home compositions from further visual review.
 5. Verify keyboard-only operation, focus order, Search dialog behavior, and screen-reader feedback.
-6. Validate App Library filtering, alphabetical order, Search matching, and no-results behavior.
-7. Verify all five experience packs preserve Home content and persist independently from theme and layout.
+6. [x] Validate App Library filtering, alphabetical order, Search matching, no-results behavior, and keyboard focus management in Chromium CI.
+7. [x] Verify all five experience packs preserve Home content and persist independently from theme and layout in Chromium CI.
 8. Record physical Android touch, reachability, performance, and accessibility results before selecting the native architecture.
 
 Keep the prototype framework-neutral until interaction and layout behavior have been validated. Do not prematurely lock in the Android implementation stack.
