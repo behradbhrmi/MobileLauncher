@@ -6,7 +6,7 @@ This contract defines what must remain visually and semantically equivalent befo
 
 ## Current legacy tile inventory
 
-The current Home prototype contains six representative tile treatments:
+The current Home prototype contains six representative tile treatments. The inventory adapter now extracts type, glyph, metric, detail and footer fields in addition to label, size, order and exact original markup:
 
 | Legacy class/type | Visible name | Size | Data fields that must survive |
 |---|---|---|---|
