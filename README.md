@@ -18,6 +18,9 @@ A mobile-first launcher and interaction-design learning project inspired by Wind
 - [Core wireframes](docs/design/CORE_WIREFRAMES.md)
 - [Content and layout model contract](docs/design/CONTENT_LAYOUT_MODEL.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Typed launcher state schema](docs/schemas/launcher-state.schema.json)
+- [State persistence and migration plan](docs/architecture/STATE_PERSISTENCE_AND_MIGRATIONS.md)
+- [Legacy prototype migration plan](docs/prototype/LEGACY_STATE_MIGRATION.md)
 
 ## Interactive prototype
 
