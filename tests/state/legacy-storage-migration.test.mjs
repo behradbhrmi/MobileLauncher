@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { inventoryLegacySnapshots } from "../../src/state/legacy-dom-inventory.mjs";
+import { migrateLegacyStorage, LEGACY_LAYOUT_KEY, LEGACY_BACKUP_KEY, LEGACY_SIDECAR_KEY } from "../../src/state/legacy-storage-migration.mjs";
+
+function fakeParser(markup) {
+  const tiles = [...markup.matchAll(/<button class="([^"]*\btile\b[^"]*)"([^>]*)>([\s\S]*?)<\/button>/g)].map(match => {
+    const classes = match[1].split(/\s+/);
+    const attrs = match[2];
+    const label = match[3].match(/<div class="name">([\s\S]*?)<\/div>/)?.[1]?.replace(/<[^>]*>/g, "").trim() ?? "";
+    const id = attrs.match(/data-tile-id="([^"]+)"/)?.[1] ?? null;
+    const size = attrs.match(/data-size="([^"]+)"/)?.[1] ?? classes.find(x => ["compact","standard","wide","large"].includes(x));
+    return {
+      dataset: { tileId: id, size },
+      classList: { contains: value => classes.includes(value) },
+      querySelector: selector => selector === ".name" ? { textContent: label } : null,
+      getAttribute: name => name === "data-tile-id" ? id : null,
+      outerHTML: match[0]
+    };
+  });
+  return { body: { querySelectorAll: selector => selector === ".tile" ? tiles : [] } };
+}
+class TestDOMParser { parseFromString(markup) { return fakeParser(markup); } }
+
+const raw = JSON.stringify([
+  '<button class="tile weather wide" data-size="wide"><div class="name">Weather</div></button>',
+  '<button class="tile calendar" data-size="standard" data-tile-id="calendar-1"><div class="name">Calendar</div></button>'
+]);
+
+test("inert inventory maps the prototype's stored innerHTML snapshots", () => {
+  const groups = inventoryLegacySnapshots(raw, TestDOMParser);
+  assert.equal(groups[0].title, "Favorites");
+  assert.equal(groups[0].tiles[0].label, "Weather");
+  assert.equal(groups[0].tiles[0].size, "wide");
+  assert.equal(groups[1].tiles[0].id, "calendar-1");
+});
+
+test("inventory rejects malformed envelopes and missing labels", () => {
+  assert.throws(() => inventoryLegacySnapshots("not-json", TestDOMParser), /valid JSON/);
+  assert.throws(() => inventoryLegacySnapshots(JSON.stringify(["<button></button>"]), TestDOMParser), /exactly two/);
+  assert.throws(() => inventoryLegacySnapshots(JSON.stringify(["<button class='tile'></button>", ""]), TestDOMParser), /no visible/);
+});
+
+test("storage migration backs up exact source, writes sidecar, and preserves original", () => {
+  const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
+  const storage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, value)
+  };
+  const result = migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser });
+  assert.equal(result.status, "migrated");
+  assert.equal(result.groupCount, 2);
+  assert.equal(result.tileCount, 2);
+  assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
+  assert.ok(JSON.parse(values.get(LEGACY_BACKUP_KEY)).backup.legacyValue === raw);
+  assert.equal(JSON.parse(values.get(LEGACY_SIDECAR_KEY)).groups[1].tiles[0].label, "Calendar");
+});
+
+test("migration is idempotent and refuses to replace a different backup", () => {
+  const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  assert.equal(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
+  assert.equal(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "already-migrated");
+  values.set(LEGACY_BACKUP_KEY, "different");
+  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /refusing to overwrite/);
+  assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
+});
+
+test("backup read-back failure prevents sidecar write", () => {
+  const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => { if (key === LEGACY_BACKUP_KEY) values.set(key, "corrupt"); else values.set(key, value); }
+  };
+  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /backup read-back/);
+  assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
+  assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
+});
+
+test("missing legacy storage is a no-op", () => {
+  const storage = { getItem: () => null, setItem: () => assert.fail("must not write") };
+  assert.deepEqual(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), { status: "not-needed" });
+});
