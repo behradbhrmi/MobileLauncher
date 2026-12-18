@@ -34,6 +34,10 @@ This is an interaction prototype, not an Android launcher. Search and App Librar
 
 No physical Android device validation or full browser automation suite has been completed yet. Do not treat this prototype as production-ready.
 
+## State validation
+
+Run `npm test` from the repository root. The dependency-free Node test suite validates the version-1 state contract, stable identity, typed references, group membership and layout/presentation enums. This does not yet migrate the browser prototype's legacy HTML snapshots.
+
 ## Validation
 
 Use the [Home Prototype Validation Matrix](VALIDATION_MATRIX.md) to record viewport, interaction, keyboard, and accessibility checks. The matrix is a test plan; its cases are not yet marked as executed.
