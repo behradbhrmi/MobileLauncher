@@ -1,6 +1,6 @@
 const SOURCE_KEY = "metro-fluent-home-layout-v2";
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
-const hash = value => {
+const stableIdHash = value => {
   // FNV-1a 32-bit: deterministic identity only, not a security checksum.
   let result = 0x811c9dc5;
   for (let i = 0; i < value.length; i++) {
@@ -10,12 +10,21 @@ const hash = value => {
   return (result >>> 0).toString(16).padStart(8, "0");
 };
 
+async function sha256Hex(value, cryptoProvider = globalThis.crypto) {
+  if (!cryptoProvider?.subtle?.digest) {
+    throw new Error("Web Crypto SHA-256 is required to create a migration sidecar.");
+  }
+  const bytes = new TextEncoder().encode(value);
+  const digest = await cryptoProvider.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 /**
  * Build a recoverable sidecar from a previously inventoried legacy snapshot.
  * This function never writes storage and never modifies the source value.
  * The browser adapter is responsible for inert DOM parsing and inventory.
  */
-export function buildLegacySidecar({ legacyValue, inventory }) {
+export async function buildLegacySidecar({ legacyValue, inventory, cryptoProvider = globalThis.crypto }) {
   if (typeof legacyValue !== "string") throw new TypeError("Legacy value must be the exact stored string.");
   let snapshots;
   try { snapshots = JSON.parse(legacyValue); }
@@ -40,7 +49,7 @@ export function buildLegacySidecar({ legacyValue, inventory }) {
         throw new Error(`Invalid tile inventory at group ${groupIndex}, index ${sortOrder}.`);
       }
       const fingerprint = `${groupIndex}| ${sortOrder}|${tile.label.trim().toLowerCase()}`;
-      const id = typeof tile.id === "string" && tile.id ? tile.id : `legacy-tile-${hash(fingerprint)}`;
+      const id = typeof tile.id === "string" && tile.id ? tile.id : `legacy-tile-${stableIdHash(fingerprint)}`;
       if (ids.has(id)) throw new Error("Duplicate generated or supplied entity ID.");
       ids.add(id);
       return {
@@ -54,12 +63,13 @@ export function buildLegacySidecar({ legacyValue, inventory }) {
     return { id: groupId, title: group.title, sortOrder: groupIndex, tiles };
   });
 
+  const sourceChecksum = await sha256Hex(legacyValue, cryptoProvider);
   return {
     backup: { sourceKey: SOURCE_KEY, legacyValue },
     sidecar: {
       sidecarVersion: 1,
       sourceKey: SOURCE_KEY,
-      sourceChecksum: hash(legacyValue),
+      sourceChecksum,
       groups
     }
   };
