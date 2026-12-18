@@ -49,4 +49,4 @@ Run the documented browser viewport and interaction matrix, verify App Library /
 
 ## Browser migration smoke test
 
-Open [browser-migration-smoke.html](browser-migration-smoke.html) directly in a modern browser and run the checks. It exercises the real browser `DOMParser`, Web Crypto SHA-256, inert script parsing, backup preservation and migration idempotency using an in-memory storage adapter; it does not touch the page's actual `localStorage`.
+Serve the repository root over HTTP (for example, run `py -m http.server 8000` from the repository root on Windows), then open `http://localhost:8000/docs/prototype/browser-migration-smoke.html` in a modern browser and run the checks. ES module imports are not expected to work from a `file://` URL. It exercises the real browser `DOMParser`, Web Crypto SHA-256, inert script parsing, backup preservation and migration idempotency using an in-memory storage adapter; it does not touch the page's actual `localStorage`.
