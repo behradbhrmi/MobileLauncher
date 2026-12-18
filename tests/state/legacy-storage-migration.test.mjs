@@ -38,7 +38,7 @@ test("inert inventory maps the prototype's stored innerHTML snapshots", () => {
 test("inventory rejects malformed envelopes and missing labels", () => {
   assert.throws(() => inventoryLegacySnapshots("not-json", TestDOMParser), /valid JSON/);
   assert.throws(() => inventoryLegacySnapshots(JSON.stringify(["<button></button>"]), TestDOMParser), /exactly two/);
-  assert.throws(() => inventoryLegacySnapshots(JSON.stringify(["<button class='tile'></button>", ""]), TestDOMParser), /no visible/);
+  assert.throws(() => inventoryLegacySnapshots(JSON.stringify(['<button class="tile"></button>', ""]), TestDOMParser), /no visible/);
 });
 
 test("storage migration backs up exact source, writes sidecar, and preserves original", () => {
