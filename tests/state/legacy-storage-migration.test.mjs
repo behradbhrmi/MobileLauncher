@@ -73,7 +73,7 @@ test("backup read-back failure prevents sidecar write", () => {
     setItem: (key, value) => { if (key === LEGACY_BACKUP_KEY) values.set(key, "corrupt"); else values.set(key, value); }
   };
   assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /backup read-back/);
-  assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
+  assert.equal(values.get(LEGACY_SIDECAR_KEY), "corrupt");
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
 });
 
@@ -102,7 +102,7 @@ test("sidecar write failure preserves original and verified backup and permits r
   assert.equal(migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
 });
 
-test("mismatched sidecar read-back is cleaned up when storage supports removal", () => {
+test("mismatched sidecar read-back is preserved for explicit recovery", () => {
   const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
   const storage = {
     getItem: key => values.get(key) ?? null,
@@ -117,4 +117,19 @@ test("mismatched sidecar read-back is cleaned up when storage supports removal",
 
 test("unavailable default browser storage fails with a clear error", () => {
   assert.throws(() => migrateLegacyStorage({ DOMParserImpl: TestDOMParser }), /storage implementation is required/);
+});
+
+
+test("backup write failure never attempts sidecar creation or alters legacy source", () => {
+  const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => {
+      if (key === LEGACY_BACKUP_KEY) throw new Error("storage full");
+      values.set(key, value);
+    }
+  };
+  assert.throws(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /storage full/);
+  assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
+  assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
 });
