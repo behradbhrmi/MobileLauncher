@@ -28,6 +28,7 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 - [x] App Switcher constraints.
 - [x] Customize Studio and experience-pack switching direction.
 - [x] Add user-selectable spacious, balanced, and compact Home density treatments (presentation-only).
+- [x] Add Canvas, List and Wide Home composition modes with independent presentation persistence.
 - [ ] Refine sparse, dense, and scrolling Home variants.
 - [ ] Define detailed empty/error/loading states for each screen.
 
@@ -55,7 +56,8 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 - [ ] Validate drag, keyboard, persistence, and history behavior in real browsers and on physical Android hardware.
 - [x] Document compact, standard, tall, narrow, and wide viewport test cases in the validation matrix.
 - [x] Implement independently persisted Home density selection (spacious / balanced / compact) without changing tile content or layout storage.
-- [ ] Design sparse, dense, and scrolling Home composition variants.
+- [ ] Validate Canvas, List and Wide Home composition modes across compact, standard and tall viewports.
+- [ ] Refine sparse, dense, and scrolling Home composition variants.
 - [x] Implement alphabetical App Library over a separate ten-entry demo catalog, with category filters.
 - [x] Implement local search across demo app names, categories, and descriptions, including empty / no-results states.
 - [ ] Connect App Library and Search to real installed-app discovery through a native Android adapter.
