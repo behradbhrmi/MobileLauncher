@@ -54,7 +54,12 @@ export async function buildLegacySidecar({ legacyValue, inventory, cryptoProvide
       ids.add(id);
       return {
         id,
+        kind: typeof tile.kind === "string" && tile.kind ? tile.kind : "generic",
         label: tile.label.trim(),
+        glyph: typeof tile.glyph === "string" ? tile.glyph : null,
+        metric: typeof tile.metric === "string" ? tile.metric : null,
+        detail: typeof tile.detail === "string" ? tile.detail : null,
+        footer: typeof tile.footer === "string" ? tile.footer : null,
         size: ["compact", "standard", "wide", "large"].includes(tile.size) ? tile.size : "standard",
         sortOrder,
         legacyMarkup: typeof tile.legacyMarkup === "string" ? tile.legacyMarkup : null
