@@ -52,7 +52,7 @@ test("storage migration backs up exact source, writes sidecar, and preserves ori
   assert.equal(result.groupCount, 2);
   assert.equal(result.tileCount, 2);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
-  assert.ok(JSON.parse(values.get(LEGACY_BACKUP_KEY)).backup.legacyValue === raw);
+  assert.ok(JSON.parse(values.get(LEGACY_BACKUP_KEY)).legacyValue === raw);
   assert.equal(JSON.parse(values.get(LEGACY_SIDECAR_KEY)).groups[1].tiles[0].label, "Calendar");
 });
 
