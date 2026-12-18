@@ -81,8 +81,8 @@ The Home prototype now includes cross-group pointer/touch movement between Favor
 ## Immediate next milestone
 
 1. Run the documented viewport and interaction matrix in real desktop browsers.
-2. Execute the browser migration smoke harness in Chromium/Firefox and validate the asynchronous Web Crypto SHA-256 path in CI.
-3. Implement the [structured renderer parity contract](prototype/RENDERER_PARITY_CONTRACT.md) for all six existing tile examples before structured-state cutover.
+2. [x] Execute the browser migration smoke harness in Chromium and validate the asynchronous Web Crypto SHA-256 path in CI.
+3. Implement a safe DOM renderer from the [structured Home projection](prototype/STRUCTURED_RENDERER.md) and verify visual/interaction parity for all six existing tile examples before structured-state cutover.
 4. Refine responsive behavior and sparse / dense Home compositions from observed results.
 5. Verify keyboard-only operation, focus order, Search dialog behavior, and screen-reader feedback.
 6. Validate App Library filtering, alphabetical order, Search matching, and no-results behavior.
