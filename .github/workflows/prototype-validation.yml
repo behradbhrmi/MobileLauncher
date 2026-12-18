@@ -89,6 +89,8 @@ jobs:
         run: node tests/browser/experience-pack-preservation.smoke.mjs
       - name: Run App Library and Search accessibility checks
         run: node tests/browser/library-search-accessibility.smoke.mjs
+      - name: Run Home viewport matrix
+        run: node tests/browser/home-viewport.smoke.mjs
 
       - name: Upload browser evidence
         if: always()
