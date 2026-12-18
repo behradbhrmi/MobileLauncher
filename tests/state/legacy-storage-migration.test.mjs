@@ -4,17 +4,21 @@ import { inventoryLegacySnapshots } from "../../src/state/legacy-dom-inventory.m
 import { migrateLegacyStorage, LEGACY_LAYOUT_KEY, LEGACY_BACKUP_KEY, LEGACY_SIDECAR_KEY } from "../../src/state/legacy-storage-migration.mjs";
 
 function fakeParser(markup) {
-  const tiles = [...markup.matchAll(/<button class="([^"]*\btile\b[^"]*)"([^>]*)>([\s\S]*?)<\/button>/g)].map(match => {
-    const classes = match[1].split(/\s+/);
+  const tiles = [...markup.matchAll(/<button class="([^"]*\\btile\\b[^"]*)"([^>]*)>([\\s\\S]*?)<\\/button>/g)].map(match => {
+    const classes = match[1].split(/\\s+/);
     const attrs = match[2];
-    const label = match[3].match(/<div class="name">([\s\S]*?)<\/div>/)?.[1]?.replace(/<[^>]*>/g, "").trim() ?? "";
     const id = attrs.match(/data-tile-id="([^"]+)"/)?.[1] ?? null;
     const size = attrs.match(/data-size="([^"]+)"/)?.[1] ?? classes.find(x => ["compact","standard","wide","large"].includes(x));
+    const read = selector => {
+      const className = selector.slice(1);
+      const value = match[3].match(new RegExp("<(?:div|span) class=\"" + className + "\">([\\\\s\\\\S]*?)</(?:div|span)>"))?.[1];
+      return value?.replace(/<[^>]*>/g, "").trim() ?? null;
+    };
     return {
       dataset: { tileId: id, size },
       classList: { contains: value => classes.includes(value) },
-      querySelector: selector => selector === ".name" ? { textContent: label } : null,
-      getAttribute: name => name === "data-tile-id" ? id : null,
+      querySelector: selector => read(selector) === null ? null : { textContent: read(selector) },
+      getAttribute: name => name === "data-tile-id" ? id : name === "class" ? match[1] : null,
       outerHTML: match[0]
     };
   });
@@ -23,8 +27,8 @@ function fakeParser(markup) {
 class TestDOMParser { parseFromString(markup) { return fakeParser(markup); } }
 
 const raw = JSON.stringify([
-  '<button class="tile weather wide" data-size="wide"><div class="name">Weather</div></button>',
-  '<button class="tile calendar" data-size="standard" data-tile-id="calendar-1"><div class="name">Calendar</div></button>'
+  '<button class="tile weather wide" data-size="wide"><span class="glyph">☀</span><div class="name">Weather</div><div class="metric">24°</div><div class="detail">Sunny</div><span class="tile-foot">Weather</span></button>',
+  '<button class="tile calendar" data-size="standard" data-tile-id="calendar-1"><span class="glyph">▦</span><div class="name">Calendar</div></button>'
 ]);
 
 test("inert inventory maps the prototype's stored innerHTML snapshots", async () => {
