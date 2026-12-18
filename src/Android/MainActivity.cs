@@ -4,6 +4,7 @@ using Android.Graphics.Drawables;
 using Android.OS;
 using Android.Views;
 using Android.Widget;
+using MobileLauncher.Core;
 
 namespace MobileLauncher.Android;
 
@@ -54,14 +55,14 @@ public sealed class MainActivity : Activity
         content.AddView(search, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, Dp(54)) { BottomMargin = Dp(26) });
 
-        AddText(content, "FAVORITES", 12, _muted, true, 0, 12);
-        AddTile(content, "Weather", "24°  ·  Clear skies", "☀");
-        AddTile(content, "Calendar", "Today  ·  Your schedule", "▦");
-        AddTile(content, "Now playing", "Your music, one tap away", "♫");
-
-        AddText(content, "DAILY", 12, _muted, true, 18, 12);
-        AddTile(content, "Photos", "Memories and moments", "▧");
-        AddTile(content, "Notes", "Capture an idea", "✎");
+        var state = LauncherDefaults.Create();
+        foreach (var group in state.Groups.OrderBy(group => group.Order))
+        {
+            AddText(content, group.Title.ToUpperInvariant(), 12, _muted, true,
+                group.Order == 0 ? 0 : 18, 12);
+            foreach (var tile in group.Tiles.OrderBy(tile => tile.Order))
+                AddTile(content, tile.Title, tile.Detail, tile.Glyph);
+        }
 
         AddText(content, "Native Android foundation · Preview build", 11, _muted, false, 20, 0);
         SetContentView(scroll);

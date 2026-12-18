@@ -37,5 +37,8 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
 
+      - name: Validate platform-neutral launcher model
+        run: dotnet run --project tests/Core.Smoke/Launcher.Core.Smoke.csproj --configuration Release
+
       - name: Build Android application
         run: dotnet build src/Android/Launcher.Android.csproj --configuration Release
