@@ -104,13 +104,19 @@ try {
     await page.screenshot({ path: `artifacts/structured-renderer-${viewport.width}x${viewport.height}.png`, fullPage: true });
   }
 
-  await page.keyboard.press("Tab");
-  const focusResult = await page.evaluate(() => ({
-    focusedTileId: document.activeElement?.dataset?.tileId ?? null,
-    isButton: document.activeElement?.tagName === "BUTTON"
-  }));
+  const focusResult = await page.evaluate(() => {
+    const first = document.querySelector("#renderer-host .tile");
+    first.focus();
+    return {
+      focusedTileId: document.activeElement?.dataset?.tileId ?? null,
+      isButton: document.activeElement?.tagName === "BUTTON"
+    };
+  });
   assert.equal(focusResult.focusedTileId, "weather");
   assert.equal(focusResult.isButton, true);
+  await page.keyboard.press("Tab");
+  const nextFocus = await page.evaluate(() => document.activeElement?.dataset?.tileId ?? null);
+  assert.equal(nextFocus, "calendar", "Tab should advance through rendered tiles in DOM order");
   assert.deepEqual(errors, []);
   console.log("Structured DOM renderer checks passed:", JSON.stringify({ ...result, viewportResults, focusResult }));
 } finally {
