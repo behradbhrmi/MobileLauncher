@@ -30,7 +30,7 @@ try {
   await page.locator("#query").fill("travel");
   assert.deepEqual(await page.locator("#results .app-name").allTextContents(), ["Maps"]);
   await page.locator("#query").fill("capture");
-  assert.deepEqual(await page.locator("#results .app-name").allTextContents(), ["Camera"]);
+  assert.deepEqual(await page.locator("#results .app-name").allTextContents(), ["Camera", "Notes"]);
   await page.locator("#query").fill("no-such-app-xyz");
   assert.match(await page.locator("#results").textContent(), /No matching sample apps/);
 
