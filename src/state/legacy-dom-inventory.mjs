@@ -20,7 +20,7 @@ export function inventoryLegacySnapshots(legacyValue, DOMParserImpl = globalThis
     if (!doc || !doc.body || typeof doc.body.querySelectorAll !== "function") {
       throw new Error("Unable to parse legacy group " + groupIndex + ".");
     }
-    const tiles = [...doc.body.querySelectorAll(".tiles > .tile")].map((tile, sortOrder) => {
+    const tiles = [...doc.body.querySelectorAll(".tile")].map((tile, sortOrder) => {
       if (!isElement(tile)) throw new Error("Invalid tile node in legacy group " + groupIndex + ".");
       const label = tile.querySelector(".name")?.textContent?.trim();
       if (!label) throw new Error("A legacy tile has no visible .name label.");
@@ -33,7 +33,7 @@ export function inventoryLegacySnapshots(legacyValue, DOMParserImpl = globalThis
         legacyMarkup: tile.outerHTML
       };
     });
-    const heading = doc.body.querySelector(".group-head h2")?.textContent?.trim();
+    const heading = groupIndex === 0 ? "Favorites" : "Daily";
     return {
       id: groupIndex === 0 ? "legacy-favorites" : "legacy-daily",
       title: heading || (groupIndex === 0 ? "Favorites" : "Daily"),
