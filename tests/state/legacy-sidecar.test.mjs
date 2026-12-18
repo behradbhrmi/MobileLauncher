@@ -8,24 +8,25 @@ const inventory = [
   { title: "Daily", tiles: [{ label: "Calendar", size: "standard" }] }
 ];
 
-test("creates a backup byte-for-byte and a structured sidecar", () => {
-  const result = buildLegacySidecar({ legacyValue, inventory });
+test("creates a backup byte-for-byte and a structured sidecar", async () => {
+  const result = await buildLegacySidecar({ legacyValue, inventory });
   assert.equal(result.backup.legacyValue, legacyValue);
   assert.equal(result.backup.sourceKey, "metro-fluent-home-layout-v2");
+  assert.match(result.sidecar.sourceChecksum, /^[a-f0-9]{64}$/);
   assert.equal(result.sidecar.groups[0].tiles[0].label, "Weather");
   assert.equal(result.sidecar.groups[1].tiles[0].label, "Calendar");
 });
 
-test("generates deterministic IDs across repeated migrations", () => {
-  const first = buildLegacySidecar({ legacyValue, inventory });
-  const second = buildLegacySidecar({ legacyValue, inventory });
+test("generates deterministic IDs across repeated migrations", async () => {
+  const first = await buildLegacySidecar({ legacyValue, inventory });
+  const second = await buildLegacySidecar({ legacyValue, inventory });
   assert.deepEqual(first.sidecar, second.sidecar);
 });
 
-test("preserves explicit IDs and legacy markup for recovery", () => {
+test("preserves explicit IDs and legacy markup for recovery", async () => {
   const source = [{ title: "Favorites", id: "group-a", tiles: [{ id: "tile-a", label: "Weather", legacyMarkup: "<b>Weather</b>" }] },
     { title: "Daily", id: "group-b", tiles: [] }];
-  const result = buildLegacySidecar({ legacyValue, inventory: source });
+  const result = await buildLegacySidecar({ legacyValue, inventory: source });
   assert.equal(result.sidecar.groups[0].tiles[0].id, "tile-a");
   assert.equal(result.sidecar.groups[0].tiles[0].legacyMarkup, "<b>Weather</b>");
 });
@@ -46,8 +47,21 @@ test("rejects duplicate IDs rather than silently merging tiles", () => {
   assert.throws(() => buildLegacySidecar({ legacyValue, inventory: duplicate }), /Duplicate/);
 });
 
-test("does not mutate the supplied inventory", () => {
+test("does not mutate the supplied inventory", async () => {
   const source = structuredClone(inventory);
-  buildLegacySidecar({ legacyValue, inventory: source });
+  await buildLegacySidecar({ legacyValue, inventory: source });
   assert.deepEqual(source, inventory);
+});
+
+
+test("uses the standard SHA-256 digest for the exact source string", async () => {
+  const result = await buildLegacySidecar({ legacyValue: "abc", inventory });
+  assert.equal(result.sidecar.sourceChecksum, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+});
+
+test("fails closed when Web Crypto is unavailable", async () => {
+  await assert.rejects(
+    buildLegacySidecar({ legacyValue, inventory, cryptoProvider: null }),
+    /Web Crypto SHA-256 is required/
+  );
 });
