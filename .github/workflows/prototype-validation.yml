@@ -6,20 +6,19 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Let an active validation finish; the newest pending run can then proceed.
 concurrency:
   group: prototype-validation-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   state-validation:
+    name: State and migration unit tests
     runs-on: ubuntu-latest
     steps:
-      # The repository currently advertises SHA-256 Git objects while the
-      # hosted checkout action initializes a SHA-1 repository. Downloading
-      # the exact event commit archive avoids that object-format mismatch.
       - name: Download source archive
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,3 +37,65 @@ jobs:
 
       - name: Run state validation tests
         run: npm test
+
+  browser-migration:
+    name: Real Chromium migration integration test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" \
+            | tar -xz --strip-components=1
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pinned Playwright
+        run: npm install --no-save --package-lock=false playwright@1.57.0
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Serve repository over HTTP
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/launcher-http.log 2>&1 &
+          echo $! > /tmp/launcher-http.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/docs/prototype/browser-migration-smoke.html > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/launcher-http.log
+          exit 1
+
+      - name: Run real-browser migration checks
+        run: |
+          mkdir -p artifacts
+          node tests/browser/legacy-migration.smoke.mjs
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-migration-evidence
+          path: |
+            artifacts/
+            /tmp/launcher-http.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Stop HTTP server
+        if: always()
+        run: |
+          if [ -f /tmp/launcher-http.pid ]; then
+            kill "$(cat /tmp/launcher-http.pid)" || true
+          fi
