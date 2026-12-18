@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "src/Android/**"
+      - "src/Core/**"
+      - "tests/Core.Smoke/**"
       - ".github/workflows/android-validation.yml"
   pull_request:
     paths:
