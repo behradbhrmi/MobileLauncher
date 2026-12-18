@@ -50,7 +50,7 @@ The migration is split into three small modules: `src/state/legacy-sidecar.mjs`,
 
 Implemented now:
 - Parses the exact two-snapshot envelope and inventories `.tile` nodes from stored group innerHTML using an injected inert `DOMParser`.
-- Extracts visible labels, IDs, size and original tile markup; assigns Favorites/Daily group identities by snapshot order.
+- Extracts visible labels, IDs, type, glyph, metric, detail, footer, size and original tile markup; assigns Favorites/Daily group identities by snapshot order.
 - Builds a deterministic structured sidecar, computes a SHA-256 source checksum with Web Crypto, and preserves the exact original string in a separate backup.
 - Writes and reads back the backup before writing the sidecar; never deletes or overwrites the original key.
 - Refuses to overwrite a different existing backup or sidecar and is idempotent when the expected sidecar already exists.
