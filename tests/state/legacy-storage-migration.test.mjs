@@ -32,6 +32,11 @@ test("inert inventory maps the prototype's stored innerHTML snapshots", async ()
   assert.equal(groups[0].title, "Favorites");
   assert.equal(groups[0].tiles[0].label, "Weather");
   assert.equal(groups[0].tiles[0].size, "wide");
+  assert.equal(groups[0].tiles[0].kind, "weather");
+  assert.equal(groups[0].tiles[0].glyph, "☀");
+  assert.equal(groups[0].tiles[0].metric, "24°");
+  assert.equal(groups[0].tiles[0].detail, "Sunny");
+  assert.equal(groups[0].tiles[0].footer, "Weather");
   assert.equal(groups[1].tiles[0].id, "calendar-1");
 });
 
