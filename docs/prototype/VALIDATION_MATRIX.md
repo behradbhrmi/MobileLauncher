@@ -66,7 +66,7 @@ A viewport / input combination is considered validated only after the relevant c
 
 ## Migration browser integration
 
-- [ ] Open `browser-migration-smoke.html` in Chromium, Firefox and Safari (where available).
+- [ ] Serve the repository root over HTTP (for example `py -m http.server 8000`), then open `/docs/prototype/browser-migration-smoke.html` in Chromium, Firefox and Safari (where available).
 - [ ] Confirm all real-DOMParser and SHA-256 checks pass.
 - [ ] Confirm parsed legacy scripts remain inert.
 - [ ] Record browser/version and any failures before considering browser integration validated.
