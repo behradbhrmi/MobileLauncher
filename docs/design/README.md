@@ -50,3 +50,6 @@ Documents will be added and refined incrementally as the prototype is validated.
 - [App Library and Search contract](APP_LIBRARY_SEARCH.md)
 - [Navigation and accessibility interaction contract](ACCESSIBILITY_INTERACTION.md)
 - [Experience Packs architecture contract](EXPERIENCE_PACKS.md)
+- [Typed state and migration plan](../architecture/STATE_PERSISTENCE_AND_MIGRATIONS.md)
+- [JSON state schema](../schemas/launcher-state.schema.json)
+- [Typed reference interfaces](../architecture/launcher-model.ts)
