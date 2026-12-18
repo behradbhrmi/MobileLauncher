@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Migration Browser Smoke Test</title>
+  <style>
+    :root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}
+    body{max-width:760px;margin:40px auto;padding:0 20px}
+    button{padding:10px 16px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+    li{margin:8px 0}.pass{color:#16834a}.fail{color:#c33}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid #8886;border-radius:10px}
+  </style>
+</head>
+<body>
+  <h1>Legacy migration browser smoke test</h1>
+  <p>This page tests the migration adapter with the browser's real <code>DOMParser</code> and an in-memory storage map. It does not read or modify this browser's actual localStorage.</p>
+  <button id="run" type="button">Run browser checks</button>
+  <ol id="results" aria-live="polite"></ol>
+  <pre id="summary">Not run yet.</pre>
+  <script type="module">
+    import {
+      migrateLegacyStorage,
+      LEGACY_LAYOUT_KEY,
+      LEGACY_BACKUP_KEY,
+      LEGACY_SIDECAR_KEY
+    } from "../../src/state/legacy-storage-migration.mjs";
+
+    const sampleGroups = [
+      [
+        '<button class="tile weather wide" data-size="wide"><span class="glyph">☀</span><div class="name">Yazd</div><div class="metric">24°</div><div class="detail">Sunny</div><span class="tile-foot">Weather</span></button>',
+        '<button class="tile calendar" data-size="standard"><span class="glyph">▦</span><div class="name">Calendar</div><div class="metric">18</div><div class="detail">December</div></button>',
+        '<button class="tile music" data-size="standard"><span class="glyph">♫</span><div class="name">Now playing</div><div class="detail">Your music</div></button>'
+      ].join(""),
+      [
+        '<button class="tile photos" data-size="standard"><span class="glyph">▧</span><div class="name">Photos</div><div class="detail">Memories</div></button>',
+        '<button class="tile notes" data-size="standard"><span class="glyph">✎</span><div class="name">Notes</div><div class="detail">Capture an idea</div></button>',
+        '<button class="tile compact wide" data-size="wide"><span class="glyph">◷</span><div class="name">Screen time</div><div class="detail">More room</div></button><script>window.__launcherMigrationSmokeScriptRan = true;<\/script>'
+      ].join("")
+    ];
+    const raw = JSON.stringify(sampleGroups);
+    const results = document.querySelector("#results");
+    const summary = document.querySelector("#summary");
+
+    function report(label, passed, detail = "") {
+      const item = document.createElement("li");
+      item.className = passed ? "pass" : "fail";
+      item.textContent = (passed ? "PASS — " : "FAIL — ") + label + (detail ? ": " + detail : "");
+      results.append(item);
+      if (!passed) throw new Error(label + (detail ? ": " + detail : ""));
+    }
+
+    document.querySelector("#run").addEventListener("click", async () => {
+      results.replaceChildren();
+      summary.textContent = "Running…";
+      try {
+        const values = new Map([[LEGACY_LAYOUT_KEY, raw]]);
+        const storage = {
+          getItem: key => values.has(key) ? values.get(key) : null,
+          setItem: (key, value) => values.set(key, value)
+        };
+        const first = await migrateLegacyStorage({ storage, DOMParserImpl: DOMParser });
+        const backup = JSON.parse(values.get(LEGACY_BACKUP_KEY));
+        const sidecar = JSON.parse(values.get(LEGACY_SIDECAR_KEY));
+
+        report("Real DOMParser inventories all six tiles", first.tileCount === 6, String(first.tileCount));
+        report("Both group identities are preserved", sidecar.groups.map(x => x.title).join("/") === "Favorites/Daily");
+        report("Visible labels are extracted", sidecar.groups.flatMap(x => x.tiles).map(x => x.label).join("|") === "Yazd|Calendar|Now playing|Photos|Notes|Screen time");
+        report("Exact source backup is retained", backup.legacyValue === raw);
+        report("Original legacy key remains unchanged", values.get(LEGACY_LAYOUT_KEY) === raw);
+        report("SHA-256 checksum is present", /^[a-f0-9]{64}$/.test(sidecar.sourceChecksum));
+        report("Parsed script did not execute", window.__launcherMigrationSmokeScriptRan !== true);
+        const second = await migrateLegacyStorage({ storage, DOMParserImpl: DOMParser });
+        report("Migration is idempotent", second.status === "already-migrated", second.status);
+        summary.textContent = "All browser smoke checks passed. This is a manual browser integration check, not a physical Android test.";
+      } catch (error) {
+        summary.textContent = "Browser smoke test failed: " + error.message;
+      }
+    });
+  </script>
+</body>
+</html>
