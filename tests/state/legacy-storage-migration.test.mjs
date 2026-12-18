@@ -62,7 +62,7 @@ test("migration is idempotent and refuses to replace a different backup", async 
   assert.equal(await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "migrated");
   assert.equal(await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }).status, "already-migrated");
   values.set(LEGACY_BACKUP_KEY, "different");
-  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /refusing to overwrite/);
+  await assert.rejects(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /refusing to overwrite/);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
 });
 
@@ -72,7 +72,7 @@ test("backup read-back failure prevents sidecar write", async () => {
     getItem: key => values.get(key) ?? null,
     setItem: (key, value) => { if (key === LEGACY_BACKUP_KEY) values.set(key, "corrupt"); else values.set(key, value); }
   };
-  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /backup read-back/);
+  await assert.rejects(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /backup read-back/);
   assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
 });
@@ -94,7 +94,7 @@ test("sidecar write failure preserves original and verified backup and permits r
     },
     removeItem: key => values.delete(key)
   };
-  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /quota exceeded/);
+  await assert.rejects(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /quota exceeded/);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
   assert.equal(JSON.parse(values.get(LEGACY_BACKUP_KEY)).legacyValue, raw);
   assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
@@ -109,14 +109,14 @@ test("mismatched sidecar read-back is preserved for explicit recovery", async ()
     setItem: (key, value) => values.set(key, key === LEGACY_SIDECAR_KEY ? "corrupt" : value),
     removeItem: key => values.delete(key)
   };
-  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /[Ss]idecar read-back/);
+  await assert.rejects(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /[Ss]idecar read-back/);
   assert.equal(values.get(LEGACY_SIDECAR_KEY), "corrupt");
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
   assert.equal(JSON.parse(values.get(LEGACY_BACKUP_KEY)).legacyValue, raw);
 });
 
 test("unavailable default browser storage fails with a clear error", async () => {
-  assert.throws(() => await migrateLegacyStorage({ DOMParserImpl: TestDOMParser }), /storage implementation is required/);
+  await assert.rejects(() => migrateLegacyStorage({ DOMParserImpl: TestDOMParser }), /storage implementation is required/);
 });
 
 
@@ -129,7 +129,7 @@ test("backup write failure never attempts sidecar creation or alters legacy sour
       values.set(key, value);
     }
   };
-  assert.throws(() => await migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /storage full/);
+  await assert.rejects(() => migrateLegacyStorage({ storage, DOMParserImpl: TestDOMParser }), /storage full/);
   assert.equal(values.get(LEGACY_LAYOUT_KEY), raw);
   assert.equal(values.has(LEGACY_SIDECAR_KEY), false);
 });
