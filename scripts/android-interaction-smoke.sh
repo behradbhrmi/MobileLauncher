@@ -5,7 +5,7 @@ PACKAGE="com.behradbhrmi.mobilelauncher"
 DUMP="/sdcard/mobile-launcher-interactions.xml"
 
 dump_ui() {
-  adb shell uiautomator dump "$DUMP" >/dev/null
+  adb shell uiautomator dump --compressed "$DUMP" >/dev/null
   adb shell cat "$DUMP" | tr -d '\r' > /tmp/mobile-launcher-ui.xml
 }
 
