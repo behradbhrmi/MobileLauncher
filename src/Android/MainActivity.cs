@@ -139,7 +139,7 @@ public sealed class MainActivity : Activity
     {
         var button = new TextView(this)
         {
-            Text = glyph + "\\n" + label,
+            Text = glyph + "\n" + label,
             TextSize = 12,
             Gravity = GravityFlags.Center,
             Clickable = true,
@@ -150,7 +150,6 @@ public sealed class MainActivity : Activity
         button.SetPadding(Dp(8), Dp(5), Dp(8), Dp(5));
         button.Background = RoundedSurface(_surface, 14);
         button.Click += (_, _) => action();
-        dockButtonLayout(button);
         dock.AddView(button, new LinearLayout.LayoutParams(
             0, ViewGroup.LayoutParams.MatchParent, 1)
         { LeftMargin = Dp(3), RightMargin = Dp(3) });
