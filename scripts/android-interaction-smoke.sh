@@ -138,5 +138,5 @@ sleep 2
 # test explicitly and verify that it recovers to its own home screen.
 adb shell monkey -p "$PACKAGE" 1
 sleep 2
-assert_visible 'Your space\\.'
+assert_visible 'Your space\.'
 echo "PASS: Home, Search, Apps, Theme persistence, and tile launch/recovery smoke checks"
