@@ -8,6 +8,7 @@ on:
       - "src/Core/**"
       - "tests/Core.Smoke/**"
       - ".github/workflows/android-validation.yml"
+      - ".github/workflows/android-emulator-smoke.yml"
   pull_request:
     paths:
       - "src/Android/**"
