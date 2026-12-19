@@ -20,11 +20,11 @@ namespace MobileLauncher.Android;
     Categories = new[] { global::Android.Content.Intent.CategoryHome, global::Android.Content.Intent.CategoryDefault })]
 public sealed class MainActivity : Activity
 {
-    private readonly Color _canvas = Color.ParseColor("#101820");
-    private readonly Color _surface = Color.ParseColor("#1B2A38");
-    private readonly Color _primary = Color.ParseColor("#F4F7FA");
-    private readonly Color _muted = Color.ParseColor("#A9BAC8");
-    private readonly Color _accent = Color.ParseColor("#35B8B0");
+    private Color _canvas = Color.ParseColor("#101820");
+    private Color _surface = Color.ParseColor("#1B2A38");
+    private Color _primary = Color.ParseColor("#F4F7FA");
+    private Color _muted = Color.ParseColor("#A9BAC8");
+    private Color _accent = Color.ParseColor("#35B8B0");
     private InstalledAppCatalog? _appCatalog;
     private LinearLayout? _appResults;
     private ScrollView? _scroll;
@@ -36,6 +36,9 @@ public sealed class MainActivity : Activity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        var preferences = GetSharedPreferences("launcher-preferences", FileCreationMode.Private);
+        _lightTheme = preferences?.GetBoolean("light-theme", false) ?? false;
+        ApplyThemeColors();
         Window?.SetStatusBarColor(_canvas);
         Window?.SetNavigationBarColor(_canvas);
         _appCatalog = new InstalledAppCatalog(PackageManager!);
@@ -141,7 +144,7 @@ public sealed class MainActivity : Activity
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true,
-            ContentDescription = label
+            ContentDescription = label == "Theme" ? "Theme. Toggle light and dark appearance." : label
         };
         button.SetTextColor(_primary);
         button.SetPadding(Dp(8), Dp(5), Dp(8), Dp(5));
@@ -155,28 +158,21 @@ public sealed class MainActivity : Activity
             { LeftMargin = Dp(3), RightMargin = Dp(3) });
     }
 
+    private void ApplyThemeColors()
+    {
+        _canvas = Color.ParseColor(_lightTheme ? "#EDF2F6" : "#101820");
+        _surface = Color.ParseColor(_lightTheme ? "#FFFFFF" : "#1B2A38");
+        _primary = Color.ParseColor(_lightTheme ? "#17232D" : "#F4F7FA");
+        _muted = Color.ParseColor(_lightTheme ? "#526575" : "#A9BAC8");
+        _accent = Color.ParseColor(_lightTheme ? "#087F78" : "#35B8B0");
+    }
+
     private void ToggleTheme()
     {
         _lightTheme = !_lightTheme;
-        var canvas = Color.ParseColor(_lightTheme ? "#EDF2F6" : "#101820");
-        var surface = Color.ParseColor(_lightTheme ? "#FFFFFF" : "#1B2A38");
-        var foreground = Color.ParseColor(_lightTheme ? "#17232D" : "#F4F7FA");
-        var muted = Color.ParseColor(_lightTheme ? "#526575" : "#A9BAC8");
-        Window?.SetStatusBarColor(canvas);
-        Window?.SetNavigationBarColor(canvas);
-        _scroll?.SetBackgroundColor(canvas);
-        if (_scroll?.GetChildAt(0) is View content) content.SetBackgroundColor(canvas);
-        _search?.SetTextColor(foreground);
-        _search?.SetHintTextColor(muted);
-        if (_search is not null) _search.Background = RoundedSurface(surface, 18);
-        if (_appResults is not null)
-            for (var i = 0; i < _appResults.ChildCount; i++)
-                if (_appResults.GetChildAt(i) is TextView row)
-                {
-                    row.SetTextColor(foreground);
-                    row.Background = RoundedSurface(surface, 14);
-                }
-        Toast.MakeText(this, _lightTheme ? "Light theme preview" : "Dark theme preview", ToastLength.Short)?.Show();
+        GetSharedPreferences("launcher-preferences", FileCreationMode.Private)
+            ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Apply();
+        Recreate();
     }
 
     private void RenderAppResults(string query)
