@@ -121,7 +121,7 @@ public sealed class MainActivity : Activity
             _search?.RequestFocus();
             _search?.Post(() =>
             {
-                var input = (InputMethodManager?)GetSystemService(InputMethodService);
+                var input = (InputMethodManager?)GetSystemService(global::Android.Content.Context.InputMethodService);
                 input?.ShowSoftInput(_search, ShowFlags.Implicit);
             });
         }));
