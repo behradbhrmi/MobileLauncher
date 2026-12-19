@@ -64,7 +64,7 @@ assert_visible() {
 }
 
 echo "Checking initial launcher screen"
-assert_visible "Your space\\."
+assert_visible "Your space\."
 assert_visible "Search installed apps"
 assert_visible "Home"
 assert_visible "Search"
@@ -95,13 +95,22 @@ PY
 
 echo "Checking Home dock action"
 tap_node 'Home' 'Home dock action'
-assert_visible 'Your space\\.'
+assert_visible 'Your space\.'
+dump_ui
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+rows=[n for n in root.iter('node') if n.attrib.get('content-desc','').startswith('Launch ')]
+print(f'Launchable app rows after Home: {len(rows)}')
+if len(rows) > 8:
+    raise SystemExit('Home action did not restore the compact app preview')
+PY
 
 echo "Checking Theme toggle and persisted preference"
 tap_node 'Theme' 'Theme dock action'
-assert_visible 'Theme\\. Current appearance: light'
+assert_visible 'Theme\. Current appearance: light'
 tap_node 'Theme' 'Theme dock action (restore dark)'
-assert_visible 'Theme\\. Current appearance: dark'
+assert_visible 'Theme\. Current appearance: dark'
 
 echo "Checking tile click does not crash the launcher"
 adb shell input swipe 500 1500 500 650 400
@@ -127,5 +136,5 @@ adb shell input keyevent 4
 sleep 1
 adb shell input swipe 500 500 500 1500 400
 sleep 1
-assert_visible 'Your space\\.'
+assert_visible 'Your space\.'
 echo "PASS: Home, Search, Apps, Theme persistence, and tile interaction smoke checks"
