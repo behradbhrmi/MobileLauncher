@@ -110,13 +110,13 @@ public sealed class MainActivity : Activity
         dock.SetGravity(GravityFlags.Center);
         dock.SetPadding(Dp(8), Dp(6), Dp(8), Dp(8));
         dock.SetBackgroundColor(_canvas);
-        dock.AddView(CreateDockButton(dock, "⌂", "Home", () =>
+        CreateDockButton(dock, "⌂", "Home", () =>
         {
             _showAllApps = false;
             RenderAppResults(_searchQuery);
             _scroll?.SmoothScrollTo(0, 0);
-        }));
-        dock.AddView(CreateDockButton(dock, "⌕", "Search", () =>
+        });
+        CreateDockButton(dock, "⌕", "Search", () =>
         {
             _search?.RequestFocus();
             _search?.Post(() =>
@@ -124,14 +124,14 @@ public sealed class MainActivity : Activity
                 var input = (InputMethodManager?)GetSystemService(global::Android.Content.Context.InputMethodService);
                 input?.ShowSoftInput(_search, ShowFlags.Implicit);
             });
-        }));
-        dock.AddView(CreateDockButton(dock, "▦", "Apps", () =>
+        });
+        CreateDockButton(dock, "▦", "Apps", () =>
         {
             _showAllApps = true;
             RenderAppResults(_searchQuery);
             _scroll?.SmoothScrollTo(0, 0);
-        }));
-        dock.AddView(CreateDockButton(dock, "◐", "Theme", ToggleTheme));
+        });
+        CreateDockButton(dock, "◐", "Theme", ToggleTheme));
         return dock;
     }
 
