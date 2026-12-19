@@ -131,7 +131,7 @@ public sealed class MainActivity : Activity
             RenderAppResults(_searchQuery);
             _scroll?.SmoothScrollTo(0, 0);
         });
-        CreateDockButton(dock, "◐", "Theme", ToggleTheme));
+        CreateDockButton(dock, "◐", "Theme", ToggleTheme);
         return dock;
     }
 
