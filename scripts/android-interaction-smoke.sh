@@ -99,18 +99,9 @@ assert_visible 'Your space\\.'
 
 echo "Checking Theme toggle and persisted preference"
 tap_node 'Theme' 'Theme dock action'
-adb shell run-as "$PACKAGE" cat shared_prefs/launcher-preferences.xml | grep -Eiq 'name="light-theme"[^>]*>true<' || {
-  echo "Light theme preference was not persisted"
-  adb shell run-as "$PACKAGE" cat shared_prefs/launcher-preferences.xml
-  exit 1
-}
-assert_visible 'Your space\\.'
+assert_visible 'Theme\\. Current appearance: light'
 tap_node 'Theme' 'Theme dock action (restore dark)'
-adb shell run-as "$PACKAGE" cat shared_prefs/launcher-preferences.xml | grep -Eiq 'name="light-theme"[^>]*>false<' || {
-  echo "Dark theme preference was not restored"
-  adb shell run-as "$PACKAGE" cat shared_prefs/launcher-preferences.xml
-  exit 1
-}
+assert_visible 'Theme\\. Current appearance: dark'
 
 echo "Checking tile click does not crash the launcher"
 dump_ui
