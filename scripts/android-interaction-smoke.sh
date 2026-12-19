@@ -104,6 +104,8 @@ tap_node 'Theme' 'Theme dock action (restore dark)'
 assert_visible 'Theme\\. Current appearance: dark'
 
 echo "Checking tile click does not crash the launcher"
+adb shell input swipe 500 1500 500 650 400
+sleep 1
 dump_ui
 python3 - <<'PY'
 import re, subprocess, xml.etree.ElementTree as ET
@@ -122,6 +124,8 @@ else:
 PY
 sleep 2
 adb shell input keyevent 4
+sleep 1
+adb shell input swipe 500 500 500 1500 400
 sleep 1
 assert_visible 'Your space\\.'
 echo "PASS: Home, Search, Apps, Theme persistence, and tile interaction smoke checks"
