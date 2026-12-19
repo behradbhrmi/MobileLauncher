@@ -42,16 +42,12 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: false
           script: |
-            set -eu
-            APK="artifacts/MobileLauncher-0.1.0.apk"
-            PACKAGE="com.behradbhrmi.mobilelauncher"
-            test -s "$APK"
-            adb install "$APK"
-            adb shell pm path "$PACKAGE" | grep -F "$PACKAGE"
-            adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME -c android.intent.category.DEFAULT | grep -F "$PACKAGE"
-            adb shell monkey -p "$PACKAGE" 1
+            APK="$(find . -type f -name 'MobileLauncher-0.1.0.apk' -print -quit)" && test -n "$APK" && test -s "$APK" && adb install "$APK"
+            adb shell pm path com.behradbhrmi.mobilelauncher | grep -F com.behradbhrmi.mobilelauncher
+            adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME -c android.intent.category.DEFAULT | grep -F com.behradbhrmi.mobilelauncher
+            adb shell monkey -p com.behradbhrmi.mobilelauncher 1
             sleep 3
-            adb shell dumpsys activity activities | grep -F "$PACKAGE"
+            adb shell dumpsys activity activities | grep -F com.behradbhrmi.mobilelauncher
             adb shell uiautomator dump /sdcard/mobile-launcher-window.xml >/dev/null
             adb shell cat /sdcard/mobile-launcher-window.xml | grep -F "Your space."
             adb shell cat /sdcard/mobile-launcher-window.xml | grep -F "Search installed apps"
