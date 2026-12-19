@@ -26,6 +26,7 @@ public sealed class MainActivity : Activity
     private readonly Color _accent = Color.ParseColor("#35B8B0");
     private InstalledAppCatalog? _appCatalog;
     private LinearLayout? _appResults;
+    private string _searchQuery = string.Empty;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -63,8 +64,12 @@ public sealed class MainActivity : Activity
         _appResults = new LinearLayout(this) { Orientation = Orientation.Vertical };
         content.AddView(_appResults, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        search.TextChanged += (_, _) => RenderAppResults(search.Text ?? string.Empty);
-        RenderAppResults(string.Empty);
+        search.TextChanged += (_, _) =>
+        {
+            _searchQuery = search.Text ?? string.Empty;
+            RenderAppResults(_searchQuery);
+        };
+        RenderAppResults(_searchQuery);
 
         var state = LauncherDefaults.Create();
         foreach (var group in state.Groups.OrderBy(group => group.Order))
@@ -77,6 +82,15 @@ public sealed class MainActivity : Activity
 
         AddText(content, "Native Android foundation · Preview build", 11, _muted, false, 20, 0);
         SetContentView(scroll);
+    }
+
+    protected override void OnResume()
+    {
+        base.OnResume();
+        // Returning from an app is a natural refresh boundary: packages may have
+        // been installed, removed, renamed, or updated while the launcher was away.
+        _appCatalog?.Refresh();
+        RenderAppResults(_searchQuery);
     }
 
     private void RenderAppResults(string query)
