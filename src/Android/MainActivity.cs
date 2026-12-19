@@ -3,6 +3,7 @@ using Android.Graphics;
 using Android.Graphics.Drawables;
 using Android.OS;
 using Android.Views;
+using Android.Views.InputMethods;
 using Android.Widget;
 using MobileLauncher.Core;
 using MobileLauncher.Android.Platform;
@@ -26,7 +27,11 @@ public sealed class MainActivity : Activity
     private readonly Color _accent = Color.ParseColor("#35B8B0");
     private InstalledAppCatalog? _appCatalog;
     private LinearLayout? _appResults;
+    private ScrollView? _scroll;
+    private EditText? _search;
     private string _searchQuery = string.Empty;
+    private bool _showAllApps;
+    private bool _lightTheme;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -35,38 +40,41 @@ public sealed class MainActivity : Activity
         Window?.SetNavigationBarColor(_canvas);
         _appCatalog = new InstalledAppCatalog(PackageManager!);
 
+        var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        root.SetBackgroundColor(_canvas);
         var content = new LinearLayout(this) { Orientation = Orientation.Vertical };
         content.SetPadding(Dp(22), Dp(28), Dp(22), Dp(28));
         content.SetBackgroundColor(_canvas);
-
-        var scroll = new ScrollView(this) { FillViewport = true };
-        scroll.AddView(content);
+        _scroll = new ScrollView(this) { FillViewport = true };
+        _scroll.AddView(content);
+        root.AddView(_scroll, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, 0, 1));
 
         AddText(content, "METRO FLUENT  /  HOME", 12, _accent, true, 0, 18);
         AddText(content, "Your space.", 32, _primary, true, 0, 4);
         AddText(content, "A calm place for the things you use every day.", 14, _muted, false, 0, 22);
 
-        var search = new EditText(this)
+        _search = new EditText(this)
         {
             Hint = "Search installed apps",
             TextSize = 16,
             InputType = global::Android.Text.InputTypes.ClassText
         };
-        search.SetSingleLine(true);
-        search.SetTextColor(_primary);
-        search.SetHintTextColor(_muted);
-        search.SetPadding(Dp(16), Dp(8), Dp(16), Dp(8));
-        search.Background = RoundedSurface(_surface, 18);
-        content.AddView(search, new LinearLayout.LayoutParams(
+        _search.SetSingleLine(true);
+        _search.SetTextColor(_primary);
+        _search.SetHintTextColor(_muted);
+        _search.SetPadding(Dp(16), Dp(8), Dp(16), Dp(8));
+        _search.Background = RoundedSurface(_surface, 18);
+        content.AddView(_search, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, Dp(54)) { BottomMargin = Dp(14) });
 
         AddText(content, "YOUR APPS", 12, _muted, true, 0, 8);
         _appResults = new LinearLayout(this) { Orientation = Orientation.Vertical };
         content.AddView(_appResults, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        search.TextChanged += (_, _) =>
+        _search.TextChanged += (_, _) =>
         {
-            _searchQuery = search.Text ?? string.Empty;
+            _searchQuery = _search.Text ?? string.Empty;
             RenderAppResults(_searchQuery);
         };
         RenderAppResults(_searchQuery);
@@ -81,16 +89,94 @@ public sealed class MainActivity : Activity
         }
 
         AddText(content, "Native Android foundation · Preview build", 11, _muted, false, 20, 0);
-        SetContentView(scroll);
+        root.AddView(CreateDock(), new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(72)));
+        SetContentView(root);
     }
 
     protected override void OnResume()
     {
         base.OnResume();
-        // Returning from an app is a natural refresh boundary: packages may have
-        // been installed, removed, renamed, or updated while the launcher was away.
         _appCatalog?.Refresh();
         RenderAppResults(_searchQuery);
+    }
+
+    private LinearLayout CreateDock()
+    {
+        var dock = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        dock.SetGravity(GravityFlags.Center);
+        dock.SetPadding(Dp(8), Dp(6), Dp(8), Dp(8));
+        dock.SetBackgroundColor(_canvas);
+        dock.AddView(CreateDockButton("⌂", "Home", () =>
+        {
+            _showAllApps = false;
+            RenderAppResults(_searchQuery);
+            _scroll?.SmoothScrollTo(0, 0);
+        }));
+        dock.AddView(CreateDockButton("⌕", "Search", () =>
+        {
+            _search?.RequestFocus();
+            _search?.Post(() =>
+            {
+                var input = (InputMethodManager?)GetSystemService(InputMethodService);
+                input?.ShowSoftInput(_search, ShowFlags.Implicit);
+            });
+        }));
+        dock.AddView(CreateDockButton("▦", "Apps", () =>
+        {
+            _showAllApps = true;
+            RenderAppResults(_searchQuery);
+            _scroll?.SmoothScrollTo(0, 0);
+        }));
+        dock.AddView(CreateDockButton("◐", "Theme", ToggleTheme));
+        return dock;
+    }
+
+    private View CreateDockButton(string glyph, string label, Action action)
+    {
+        var button = new TextView(this)
+        {
+            Text = glyph + "\\n" + label,
+            TextSize = 12,
+            Gravity = GravityFlags.Center,
+            Clickable = true,
+            Focusable = true,
+            ContentDescription = label
+        };
+        button.SetTextColor(_primary);
+        button.SetPadding(Dp(8), Dp(5), Dp(8), Dp(5));
+        button.SetBackground(RoundedSurface(_surface, 14));
+        button.Click += (_, _) => action();
+        dockButtonLayout(button);
+        return button;
+
+        void dockButtonLayout(View view) => dock.AddView(view,
+            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1)
+            { LeftMargin = Dp(3), RightMargin = Dp(3) });
+    }
+
+    private void ToggleTheme()
+    {
+        _lightTheme = !_lightTheme;
+        var canvas = Color.ParseColor(_lightTheme ? "#EDF2F6" : "#101820");
+        var surface = Color.ParseColor(_lightTheme ? "#FFFFFF" : "#1B2A38");
+        var foreground = Color.ParseColor(_lightTheme ? "#17232D" : "#F4F7FA");
+        var muted = Color.ParseColor(_lightTheme ? "#526575" : "#A9BAC8");
+        Window?.SetStatusBarColor(canvas);
+        Window?.SetNavigationBarColor(canvas);
+        _scroll?.SetBackgroundColor(canvas);
+        if (_scroll?.GetChildAt(0) is View content) content.SetBackgroundColor(canvas);
+        _search?.SetTextColor(foreground);
+        _search?.SetHintTextColor(muted);
+        _search?.Background = RoundedSurface(surface, 18);
+        if (_appResults is not null)
+            for (var i = 0; i < _appResults.ChildCount; i++)
+                if (_appResults.GetChildAt(i) is TextView row)
+                {
+                    row.SetTextColor(foreground);
+                    row.Background = RoundedSurface(surface, 14);
+                }
+        Toast.MakeText(this, _lightTheme ? "Light theme preview" : "Dark theme preview", ToastLength.Short)?.Show();
     }
 
     private void RenderAppResults(string query)
@@ -98,13 +184,14 @@ public sealed class MainActivity : Activity
         if (_appResults is null || _appCatalog is null) return;
         _appResults.RemoveAllViews();
         var apps = _appCatalog.Search(query);
-        if (apps.Count == 0)
+        var visible = _showAllApps ? apps : apps.Take(8).ToArray();
+        if (visible.Count == 0)
         {
             AddText(_appResults, "No matching launchable apps.", 13, _muted, false, 4, 12);
             return;
         }
 
-        foreach (var app in apps.Take(8))
+        foreach (var app in visible)
         {
             var row = new TextView(this)
             {
@@ -147,6 +234,19 @@ public sealed class MainActivity : Activity
         }
     }
 
+    private void OpenTileDestination(string title)
+    {
+        var app = _appCatalog?.Search(string.Empty)
+            .FirstOrDefault(item => item.Label.Contains(title, StringComparison.OrdinalIgnoreCase));
+        if (app is not null)
+        {
+            LaunchApp(app.PackageName);
+            return;
+        }
+
+        Toast.MakeText(this, $"{title} is a preview tile; no matching installed app is available.", ToastLength.Short)?.Show();
+    }
+
     private void AddText(LinearLayout parent, string value, float size, Color color,
         bool bold, int topMargin, int bottomMargin)
     {
@@ -170,17 +270,13 @@ public sealed class MainActivity : Activity
             Background = RoundedSurface(_surface, 20),
             Clickable = true,
             Focusable = true,
-            ContentDescription = $"{title}. {detail}. Preview tile."
+            ContentDescription = $"{title}. {detail}. Open matching installed app if available."
         };
         tile.SetGravity(GravityFlags.CenterVertical);
         tile.SetPadding(Dp(18), Dp(16), Dp(18), Dp(16));
+        tile.Click += (_, _) => OpenTileDestination(title);
 
-        var symbol = new TextView(this)
-        {
-            Text = glyph,
-            TextSize = 25,
-            Gravity = GravityFlags.Center
-        };
+        var symbol = new TextView(this) { Text = glyph, TextSize = 25, Gravity = GravityFlags.Center };
         symbol.SetTextColor(_accent);
         tile.AddView(symbol, new LinearLayout.LayoutParams(Dp(42), Dp(48)));
 
@@ -194,10 +290,9 @@ public sealed class MainActivity : Activity
         labels.AddView(description);
         tile.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
 
-        var parameters = new LinearLayout.LayoutParams(
+        parent.AddView(tile, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-        { BottomMargin = Dp(10) };
-        parent.AddView(tile, parameters);
+        { BottomMargin = Dp(10) });
     }
 
     private GradientDrawable RoundedSurface(Color color, int radiusDp)
