@@ -168,7 +168,7 @@ public sealed class MainActivity : Activity
         if (_scroll?.GetChildAt(0) is View content) content.SetBackgroundColor(canvas);
         _search?.SetTextColor(foreground);
         _search?.SetHintTextColor(muted);
-        _search?.Background = RoundedSurface(surface, 18);
+        if (_search is not null) _search.Background = RoundedSurface(surface, 18);
         if (_appResults is not null)
             for (var i = 0; i < _appResults.ChildCount; i++)
                 if (_appResults.GetChildAt(i) is TextView row)
@@ -185,7 +185,7 @@ public sealed class MainActivity : Activity
         _appResults.RemoveAllViews();
         var apps = _appCatalog.Search(query);
         var visible = _showAllApps ? apps : apps.Take(8).ToArray();
-        if (visible.Count == 0)
+        if (!visible.Any())
         {
             AddText(_appResults, "No matching launchable apps.", 13, _muted, false, 4, 12);
             return;
