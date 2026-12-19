@@ -36,7 +36,7 @@ public sealed class MainActivity : Activity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        var preferences = GetSharedPreferences("launcher-preferences", FileCreationMode.Private);
+        var preferences = GetSharedPreferences("launcher-preferences", global::Android.Content.FileCreationMode.Private);
         _lightTheme = preferences?.GetBoolean("light-theme", false) ?? false;
         ApplyThemeColors();
         Window?.SetStatusBarColor(_canvas);
@@ -170,7 +170,7 @@ public sealed class MainActivity : Activity
     private void ToggleTheme()
     {
         _lightTheme = !_lightTheme;
-        GetSharedPreferences("launcher-preferences", FileCreationMode.Private)
+        GetSharedPreferences("launcher-preferences", global::Android.Content.FileCreationMode.Private)
             ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Apply();
         Recreate();
     }
