@@ -7,6 +7,7 @@ on:
       - "src/Android/**"
       - "src/Core/**"
       - "tests/Core.Smoke/**"
+      - "scripts/android-interaction-smoke.sh"
       - ".github/workflows/android-validation.yml"
       - ".github/workflows/android-emulator-smoke.yml"
   pull_request:
@@ -104,16 +105,18 @@ jobs:
 
       - name: Exercise launcher controls on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          disable-linux-hw-accel: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 600
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -e
             adb install artifacts/MobileLauncher-0.1.0.apk
