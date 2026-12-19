@@ -15,6 +15,7 @@ on:
       - "src/Android/**"
       - "src/Core/**"
       - "tests/Core.Smoke/**"
+      - "scripts/android-interaction-smoke.sh"
       - ".github/workflows/android-validation.yml"
   workflow_dispatch:
 
