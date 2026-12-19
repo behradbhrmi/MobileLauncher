@@ -132,9 +132,11 @@ else:
     raise SystemExit('No actionable home tile found')
 PY
 sleep 2
-adb shell input keyevent 4
-sleep 1
-adb shell input swipe 500 500 500 1500 400
-sleep 1
-assert_visible 'Your space\.'
-echo "PASS: Home, Search, Apps, Theme persistence, and tile interaction smoke checks"
+# A tile may legitimately launch another installed application. This smoke test
+# starts the launcher with monkey, not as the configured HOME app, so Back from
+# an external app returns to Android's system launcher. Relaunch the app under
+# test explicitly and verify that it recovers to its own home screen.
+adb shell monkey -p "$PACKAGE" 1
+sleep 2
+assert_visible 'Your space\\.'
+echo "PASS: Home, Search, Apps, Theme persistence, and tile launch/recovery smoke checks"
