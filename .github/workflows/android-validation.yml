@@ -95,6 +95,17 @@ jobs:
           name: MobileLauncher-Android-APK
           path: artifacts
 
+      - name: Download interaction test source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \\
+            --header "Authorization: Bearer ${GH_TOKEN}" \\
+            --header "Accept: application/vnd.github+json" \\
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" \\
+            | tar -xz --strip-components=1
+
       - name: Exercise launcher controls on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
