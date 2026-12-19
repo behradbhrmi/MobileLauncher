@@ -84,3 +84,38 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  android-interaction-smoke:
+    name: Android emulator interaction smoke
+    needs: android-build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download installable APK
+        uses: actions/download-artifact@v4
+        with:
+          name: MobileLauncher-Android-APK
+          path: artifacts
+
+      - name: Download interaction test source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --header "Authorization: Bearer ${GH_TOKEN}" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" | tar -xz --strip-components=1
+
+      - name: Exercise launcher controls on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: true
+          script: |
+            set -e
+            adb install artifacts/MobileLauncher-0.1.0.apk
+            adb shell monkey -p com.behradbhrmi.mobilelauncher 1
+            sleep 3
+            bash scripts/android-interaction-smoke.sh

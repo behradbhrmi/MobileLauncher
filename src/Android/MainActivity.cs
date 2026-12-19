@@ -144,7 +144,7 @@ public sealed class MainActivity : Activity
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true,
-            ContentDescription = label == "Theme" ? "Theme. Toggle light and dark appearance." : label
+            ContentDescription = label == "Theme" ? $"Theme. Current appearance: {(_lightTheme ? "light" : "dark")}. Toggle light and dark appearance." : label
         };
         button.SetTextColor(_primary);
         button.SetPadding(Dp(8), Dp(5), Dp(8), Dp(5));
