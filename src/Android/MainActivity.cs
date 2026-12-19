@@ -110,13 +110,13 @@ public sealed class MainActivity : Activity
         dock.SetGravity(GravityFlags.Center);
         dock.SetPadding(Dp(8), Dp(6), Dp(8), Dp(8));
         dock.SetBackgroundColor(_canvas);
-        dock.AddView(CreateDockButton("⌂", "Home", () =>
+        dock.AddView(CreateDockButton(dock, "⌂", "Home", () =>
         {
             _showAllApps = false;
             RenderAppResults(_searchQuery);
             _scroll?.SmoothScrollTo(0, 0);
         }));
-        dock.AddView(CreateDockButton("⌕", "Search", () =>
+        dock.AddView(CreateDockButton(dock, "⌕", "Search", () =>
         {
             _search?.RequestFocus();
             _search?.Post(() =>
@@ -125,17 +125,17 @@ public sealed class MainActivity : Activity
                 input?.ShowSoftInput(_search, ShowFlags.Implicit);
             });
         }));
-        dock.AddView(CreateDockButton("▦", "Apps", () =>
+        dock.AddView(CreateDockButton(dock, "▦", "Apps", () =>
         {
             _showAllApps = true;
             RenderAppResults(_searchQuery);
             _scroll?.SmoothScrollTo(0, 0);
         }));
-        dock.AddView(CreateDockButton("◐", "Theme", ToggleTheme));
+        dock.AddView(CreateDockButton(dock, "◐", "Theme", ToggleTheme));
         return dock;
     }
 
-    private View CreateDockButton(string glyph, string label, Action action)
+    private View CreateDockButton(LinearLayout dock, string glyph, string label, Action action)
     {
         var button = new TextView(this)
         {
@@ -148,14 +148,13 @@ public sealed class MainActivity : Activity
         };
         button.SetTextColor(_primary);
         button.SetPadding(Dp(8), Dp(5), Dp(8), Dp(5));
-        button.SetBackground(RoundedSurface(_surface, 14));
+        button.Background = RoundedSurface(_surface, 14);
         button.Click += (_, _) => action();
         dockButtonLayout(button);
+        dock.AddView(button, new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.MatchParent, 1)
+        { LeftMargin = Dp(3), RightMargin = Dp(3) });
         return button;
-
-        void dockButtonLayout(View view) => dock.AddView(view,
-            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1)
-            { LeftMargin = Dp(3), RightMargin = Dp(3) });
     }
 
     private void ApplyThemeColors()
