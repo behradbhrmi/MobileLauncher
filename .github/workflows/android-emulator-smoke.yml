@@ -42,7 +42,7 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: false
           script: |
-            set -euo pipefail
+            set -eu
             APK="artifacts/MobileLauncher-0.1.0.apk"
             PACKAGE="com.behradbhrmi.mobilelauncher"
             test -s "$APK"
