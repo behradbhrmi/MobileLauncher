@@ -23,6 +23,21 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
 
+      - name: Normalize downloaded release assets
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets/normalized
+          find release-assets -maxdepth 4 -type f -print
+          for name in MobileLauncher-0.2.0.apk SHA256SUMS.txt BUILD-INFO.txt; do
+            source_file="$(find release-assets -maxdepth 4 -type f -name "$name" -print -quit)"
+            if [ -z "$source_file" ]; then
+              echo "Missing release artifact: $name"
+              exit 1
+            fi
+            cp "$source_file" "release-assets/normalized/$name"
+          done
+          test -s release-assets/normalized/MobileLauncher-0.2.0.apk
+
       - name: Publish versioned GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -47,9 +62,9 @@ jobs:
 
             This is an early testing build, not a Play Store release. Emulator and device coverage is still evolving.
           files: |
-            release-assets/MobileLauncher-0.2.0.apk
-            release-assets/SHA256SUMS.txt
-            release-assets/BUILD-INFO.txt
+            release-assets/normalized/MobileLauncher-0.2.0.apk
+            release-assets/normalized/SHA256SUMS.txt
+            release-assets/normalized/BUILD-INFO.txt
           fail_on_unmatched_files: true
           overwrite_files: true
           draft: false
