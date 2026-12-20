@@ -7,6 +7,7 @@ on:
       - "src/Android/**"
       - "src/Core/**"
       - "tests/Core.Smoke/**"
+      - "scripts/android-interaction-smoke.sh"
       - ".github/workflows/android-validation.yml"
       - ".github/workflows/android-emulator-smoke.yml"
   pull_request:
@@ -14,6 +15,7 @@ on:
       - "src/Android/**"
       - "src/Core/**"
       - "tests/Core.Smoke/**"
+      - "scripts/android-interaction-smoke.sh"
       - ".github/workflows/android-validation.yml"
   workflow_dispatch:
 
@@ -68,19 +70,66 @@ jobs:
             find src/Android/bin/Release/net11.0-android -type f -name '*.apk' -print
             exit 1
           fi
-          cp "${apks[0]}" artifacts/MobileLauncher-0.1.0.apk
-          test -s artifacts/MobileLauncher-0.1.0.apk
-          sha256sum artifacts/MobileLauncher-0.1.0.apk | tee artifacts/SHA256SUMS.txt
-          printf 'Commit: %s\\nPackage: com.behradbhrmi.mobilelauncher\\nVersion: 0.1.0 (1)\\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
+          cp "${apks[0]}" artifacts/MobileLauncher-0.2.0.apk
+          test -s artifacts/MobileLauncher-0.2.0.apk
+          sha256sum artifacts/MobileLauncher-0.2.0.apk | tee artifacts/SHA256SUMS.txt
+          printf 'Commit: %s\\nPackage: com.behradbhrmi.mobilelauncher\\nVersion: 0.2.0 (2)\\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
           name: MobileLauncher-Android-APK
           path: |
-            artifacts/MobileLauncher-0.1.0.apk
+            artifacts/MobileLauncher-0.2.0.apk
             artifacts/SHA256SUMS.txt
             artifacts/BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 30
 
+  android-interaction-smoke:
+    name: Android emulator interaction smoke
+    needs: android-build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download installable APK
+        uses: actions/download-artifact@v4
+        with:
+          name: MobileLauncher-Android-APK
+          path: artifacts
+
+      - name: Download interaction test source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --header "Authorization: Bearer ${GH_TOKEN}" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" | tar -xz --strip-components=1
+
+      - name: Enable KVM for Android emulator
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
+      - name: Exercise launcher controls on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 600
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -e
+            adb install artifacts/MobileLauncher-0.2.0.apk
+            adb shell monkey -p com.behradbhrmi.mobilelauncher 1
+            sleep 3
+            bash scripts/android-interaction-smoke.sh
