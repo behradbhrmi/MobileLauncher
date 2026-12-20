@@ -2,11 +2,11 @@
 
 ## Current status
 
-The Metro Fluent Mobile design foundation, interactive browser prototype, typed state/migration foundation, safe structured DOM renderer, and first native Android vertical slice are committed to main.
+The Metro Fluent Mobile design foundation, interactive browser prototype, typed state/migration foundation, safe structured DOM renderer, and first native Android vertical slice are implemented.
 
-The Android Release build and APK artifact upload passed on commit d4b976cd. The installable APK is currently available as a workflow artifact; the next pipeline change publishes successful builds to GitHub Releases and runs an Android emulator install/launch smoke test. Browser CI has passed the responsive viewport, renderer safety, App Library/Search accessibility, and experience-pack content-preservation suites. See [Actions](https://github.com/behradbhrmi/MobileLauncher/actions).
+The [v0.1.0 Android APK](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.1.0) is published. Android Release build, browser validation, and the Android API 35 emulator install/launch smoke test have passed on main. The emulator test confirms package installation, HOME intent visibility, app launch, and the key Home/search UI labels. See [Actions](https://github.com/behradbhrmi/MobileLauncher/actions).
 
-The native Android app is an early shell, not a production launcher. Emulator runtime checks and physical-device testing are separate from compile-only validation.
+A user-reported interaction defect is being addressed in [PR #2](https://github.com/behradbhrmi/MobileLauncher/pull/2): the native Home had clickable-looking tiles without actions and lacked a working navigation dock. The PR wires Home/Search/Apps/Theme controls, tile launch/fallback behavior, and app-catalog refresh. Its Android CI is still pending. The native Android app remains an early shell, not a production launcher; emulator validation is not physical-device validation.
 
 ## Phase 0 — Design foundation
 
@@ -63,18 +63,18 @@ The native Android app is an early shell, not a production launcher. Emulator ru
 - [x] Select .NET for Android with native Android APIs/views; keep domain logic platform-neutral.
 - [x] Add initial Android HOME intent integration.
 - [x] Add installed-app discovery, search, and launch through Android package APIs.
-- [ ] Validate installation, HOME intent visibility, launch, and initial UI in Android emulator CI.
+- [x] Validate installation, HOME intent visibility, launch, and initial UI in Android emulator CI.
 - [ ] Add native persistent user layout and preferences.
 - [ ] Bring native Home tile rendering into parity with the approved prototype.
-- [ ] Add package-change refresh and app shortcuts.
+- [x] Refresh the installed-app catalog when the launcher resumes.\n- [ ] Add package-change broadcasts and app shortcuts.
 - [ ] Add permitted widget-host integration.
 - [ ] Explore Windows companion UI and shared design contracts.
 - [ ] Add tablet/landscape adaptation after phone validation.
 
 ## Immediate next milestone
 
-1. Publish the Android APK as a versioned GitHub Release asset after each successful main-branch Android validation.
-2. Run an Android emulator smoke test that installs the APK, confirms HOME intent registration, launches the app, and checks key Home UI labels.
-3. Use emulator results to guide native Home improvements and persistent settings.
-4. Preserve the browser prototype as the design/interaction reference; do not claim physical-device validation from emulator CI.
-5. Continue to distinguish compile, browser, emulator, and physical-device results in all status reports.
+1. Complete PR #2 interaction wiring and require Android CI to pass before merging.
+2. Extend emulator smoke coverage to exercise Home, Search, Apps, Theme, and tile interactions—not just install and initial rendering.
+3. Add native persistent Home layout and preferences, then bring tile rendering closer to the approved Metro Fluent Canvas.
+4. Preserve the browser prototype as the design/interaction reference.
+5. Continue to distinguish compile, browser, emulator, and physical-device results; physical-device validation remains outstanding.

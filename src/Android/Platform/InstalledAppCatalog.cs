@@ -17,6 +17,9 @@ public sealed class InstalledAppCatalog
     public InstalledAppCatalog(PackageManager packageManager) =>
         _packageManager = packageManager ?? throw new ArgumentNullException(nameof(packageManager));
 
+    /// <summary>Invalidates the cached package snapshot after returning to the launcher.</summary>
+    public void Refresh() => _snapshot = null;
+
     public IReadOnlyList<InstalledApp> Search(string? query)
     {
         var normalized = query?.Trim() ?? string.Empty;
