@@ -14,7 +14,7 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
 .top{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 14px}.date{font-size:13px;color:var(--muted)}h1{font-size:30px;letter-spacing:-1.1px;line-height:1.15;margin:3px 0 0;font-weight:650}.top-actions{display:flex;gap:8px}.round{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:var(--surface);display:grid;place-items:center}
 .search{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:17px;padding:14px 16px;display:flex;align-items:center;gap:12px;color:var(--muted);text-align:left;box-shadow:var(--shadow)}
 .search .key{margin-left:auto;border:1px solid var(--line);border-radius:7px;padding:2px 7px;font-size:11px}
-.group{margin-top:27px}.group-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}.group-head h2{font-size:12px;letter-spacing:1.6px;color:var(--muted);font-weight:700;margin:0}.group-head button{border:0;background:none;color:var(--accent);font-size:13px;padding:5px}
+.group{margin-top:27px}.group.collapsed .tiles{display:none}.group-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}.group-head h2{font-size:12px;letter-spacing:1.6px;color:var(--muted);font-weight:700;margin:0}.group-head button{border:0;background:none;color:var(--accent);font-size:13px;padding:5px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:116px;border:1px solid var(--line);border-radius:20px;padding:15px;background:var(--surface);position:relative;overflow:hidden;text-align:left;box-shadow:var(--shadow);transition:transform .18s,border-color .18s,background .18s;user-select:none}.tile:active{transform:scale(.985)}.tile.wide{grid-column:span 2;min-height:126px}.tile.large{grid-column:span 2;min-height:190px}.tile.compact{min-height:88px;padding:12px}.tile .glyph{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--tile-accent,var(--accent)) 18%,transparent);color:var(--tile-accent,var(--accent));font-size:19px;margin-bottom:12px}.tile .name{font-weight:650;font-size:15px}.tile .detail{font-size:12px;color:var(--muted);margin-top:3px}.tile .metric{font-size:30px;font-weight:650;letter-spacing:-1.2px;margin-top:3px}.tile .tile-foot{position:absolute;right:14px;bottom:13px;font-size:11px;color:var(--muted)}.tile.weather{--tile-accent:#80c8ff;background:linear-gradient(135deg,color-mix(in srgb,#287fbd 28%,var(--surface)),var(--surface))}.tile.calendar{--tile-accent:#e79b9b}.tile.music{--tile-accent:#c2a3ff}.tile.photos{--tile-accent:#e6bc74}.tile.notes{--tile-accent:#8dc9a1}.tile.editing{outline:2px dashed var(--accent);outline-offset:2px;cursor:grab;touch-action:none}.tile.editing:after{content:"⋮⋮";position:absolute;right:12px;top:10px;color:var(--muted);font-size:18px}.tile.dragging{opacity:.62;transform:scale(.97);z-index:3;box-shadow:0 18px 38px #0007}.tile.drop-target{outline:3px solid var(--accent);outline-offset:3px}
 .dock-wrap{position:fixed;z-index:5;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;pointer-events:none}.dock{pointer-events:auto;display:flex;gap:4px;padding:7px;background:var(--dock);border:1px solid var(--line);border-radius:23px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:var(--shadow);max-width:calc(100vw - 28px)}.nav{width:65px;height:54px;border:0;border-radius:17px;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px}.nav .ico{font-size:19px;line-height:1}.nav.active{background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--accent)}
 .editbar{display:none;flex-wrap:wrap;position:fixed;z-index:6;bottom:calc(91px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(580px,calc(100vw - 32px));padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--surface2);box-shadow:var(--shadow);gap:8px;align-items:center;justify-content:space-between}.editbar.show{display:flex}.editbar button,.primary{border:0;border-radius:12px;background:var(--surface3);padding:10px 13px;font-size:13px}.editbar .done,.primary{background:var(--accent);color:white;font-weight:650}
@@ -100,16 +100,16 @@ html[data-density="spacious"] .group{margin-top:36px}html[data-density="spacious
     <div class="top-actions"><button class="round" id="theme" aria-label="Toggle light and dark theme" title="Toggle theme">☼</button><button class="round" id="edit" aria-label="Edit Home" title="Edit Home">✎</button></div>
   </header>
   <button class="search" id="openSearch"><span>⌕</span><span>Search apps and content</span><span class="key">⌘ K</span></button>
-  <section class="group">
-    <div class="group-head"><h2>FAVORITES</h2><button class="group-toggle">Edit group</button></div>
+  <section class="group" data-group-id="favorites">
+    <div class="group-head"><h2>FAVORITES</h2><button class="group-toggle" type="button" aria-expanded="true" aria-controls="favorites">Hide group</button></div>
     <div class="tiles" id="favorites">
       <button class="tile weather wide" data-size="wide"><span class="glyph">☀</span><div class="name">Yazd</div><div class="metric">24°</div><div class="detail">Sunny · Feels like 25°</div><span class="tile-foot">Weather</span></button>
       <button class="tile calendar" data-size="standard"><span class="glyph">▦</span><div class="name">Calendar</div><div class="metric">18</div><div class="detail">December · No events today</div></button>
       <button class="tile music" data-size="standard"><span class="glyph">♫</span><div class="name">Now playing</div><div class="detail">Your music, one tap away</div><span class="tile-foot">Music</span></button>
     </div>
   </section>
-  <section class="group">
-    <div class="group-head"><h2>DAILY</h2><button class="group-toggle">Edit group</button></div>
+  <section class="group" data-group-id="daily">
+    <div class="group-head"><h2>DAILY</h2><button class="group-toggle" type="button" aria-expanded="true" aria-controls="daily">Hide group</button></div>
     <div class="tiles" id="daily">
       <button class="tile photos" data-size="standard"><span class="glyph">▧</span><div class="name">Photos</div><div class="detail">Memories and moments</div></button>
       <button class="tile notes" data-size="standard"><span class="glyph">✎</span><div class="name">Notes</div><div class="detail">Capture an idea</div></button>
@@ -289,6 +289,22 @@ const toast=t=>{const el=$("#toast");el.textContent=t;el.classList.add("show");c
 const announce=t=>{toast(t)};
 $("#date").textContent=new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(new Date()).toUpperCase();
 try{const theme=localStorage.getItem("metro-fluent-theme");if(theme==="light"||theme==="dark")document.documentElement.dataset.theme=theme}catch{}
+const GROUP_STORAGE_KEY="metro-fluent-collapsed-groups";
+let collapsedGroups=new Set();
+try{const stored=JSON.parse(localStorage.getItem(GROUP_STORAGE_KEY)||"[]");if(Array.isArray(stored))collapsedGroups=new Set(stored.filter(id=>["favorites","daily"].includes(id)))}catch{}
+$$(".group[data-group-id]").forEach(group=>{
+ const id=group.dataset.groupId,button=group.querySelector(".group-toggle");
+ if(!button)return;
+ const apply=collapsed=>{group.classList.toggle("collapsed",collapsed);button.setAttribute("aria-expanded",String(!collapsed));button.textContent=collapsed?"Show group":"Hide group"};
+ apply(collapsedGroups.has(id));
+ button.addEventListener("click",()=>{
+  const collapsed=!group.classList.contains("collapsed");
+  apply(collapsed);
+  if(collapsed)collapsedGroups.add(id);else collapsedGroups.delete(id);
+  try{localStorage.setItem(GROUP_STORAGE_KEY,JSON.stringify([...collapsedGroups]))}catch{}
+  toast((group.querySelector("h2")?.textContent||"Group")+(collapsed?" collapsed":" expanded"));
+ });
+});
 $("#theme").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem("metro-fluent-theme",root.dataset.theme)}catch{}toast(root.dataset.theme==="dark"?"Dark theme":"Light theme")});
 function normalizeTiles(){ $$(".tile").forEach((tile,i)=>{if(!tile.dataset.tileId)tile.dataset.tileId="tile-"+(i+1)+"-"+Math.random().toString(36).slice(2,7);tile.setAttribute("aria-label",(tile.querySelector(".name")?.textContent||"Tile")+(editing?", edit mode":", open demo tile"));tile.setAttribute("aria-roledescription","Home tile");tile.tabIndex=0;}); }
 function snapshot(){return groups.map(s=>$(s).innerHTML)}
