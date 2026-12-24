@@ -27,3 +27,13 @@ dotnet publish src/Android/Launcher.Android.csproj -c Release -f net11.0-android
 The Android validation workflow builds the APK, runs the platform-neutral core smoke test, and installs/launches the APK in an Android 35 emulator. Successful builds are automatically published to the repository's GitHub Releases page as the prerelease v0.1.0, with the APK, SHA-256 checksum, and build metadata attached. The Actions artifact remains as a short-term backup.
 
 The release is a development preview, not a Play Store-signed production release. See the platform adapter contract in docs/architecture/ANDROID_PLATFORM_ADAPTER.md for capability and privacy boundaries.
+
+## v0.3.1 device screenshot review follow-up
+
+The user-provided screenshots under `docs/test-results/v0.3.1` show the native Home, Search, Apps and Customize destinations. Follow-up native UI work is tracked in the root roadmap:
+- App Library: separate icon and label columns; safe long-label wrapping/ellipsizing.
+- Customize: scroll content must clear the floating dock and Android system navigation.
+- Home: tune tile density and clock prominence to use the viewport intentionally without synthetic data.
+- Search: validate actual result activation and permission/provider states, not only visible matching rows.
+
+Do not treat screenshot review as a substitute for Android build, emulator interaction, or physical-device accessibility validation.
