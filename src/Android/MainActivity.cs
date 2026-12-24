@@ -283,7 +283,7 @@ public sealed class MainActivity : Activity
                 matches = await (_searchCoordinator?.SearchAsync(query, 12, token)
                     ?? Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>()));
             }
-            catch (OperationCanceledException) { return; }
+            catch (System.OperationCanceledException) { return; }
             if (token.IsCancellationRequested || !StringComparer.Ordinal.Equals(query, _searchQuery.Trim())) return;
 
             results.RemoveAllViews();
