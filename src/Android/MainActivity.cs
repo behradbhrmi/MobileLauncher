@@ -102,9 +102,14 @@ public sealed class MainActivity : Activity
                 using var input = ContentResolver?.OpenInputStream(data.Data);
                 if (input is null) throw new IOException("The selected profile could not be opened.");
                 using var memory = new MemoryStream();
-                input.CopyTo(memory);
-                if (memory.Length > 5 * 1024 * 1024)
-                    throw new IOException("The profile file is larger than the supported 5 MB limit.");
+                var buffer = new byte[81920];
+                int read;
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    if (memory.Length + read > 5 * 1024 * 1024)
+                        throw new IOException("The profile file is larger than the supported 5 MB limit.");
+                    memory.Write(buffer, 0, read);
+                }
 
                 var imported = LauncherProfileArchiveCodec.Import(memory.ToArray());
                 if (!imported.Success || imported.Document is null)
