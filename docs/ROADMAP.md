@@ -2,7 +2,7 @@
 
 ## Current status
 
-The Metro Fluent Mobile design foundation, interactive browser prototype, typed state/migration foundation, safe structured DOM renderer, and first native Android vertical slice are implemented.
+The Metro Fluent Mobile design foundation, interactive browser prototype, typed state/migration foundation, safe structured DOM renderer, and first native Android vertical slice are implemented. The v0.3.0 redesign branch now replaces the app-list-first Home with a dedicated Metro tile canvas, App Library, Search and Customize destinations, plus native layout persistence and tile controls. CI validation is pending.
 
 The [v0.1.0 Android APK](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.1.0) is published. Android Release build, browser validation, and the Android API 35 emulator install/launch smoke test have passed on main. The emulator test confirms package installation, HOME intent visibility, app launch, and the key Home/search UI labels. See [Actions](https://github.com/behradbhrmi/MobileLauncher/actions).
 
