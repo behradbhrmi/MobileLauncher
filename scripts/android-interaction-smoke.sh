@@ -63,8 +63,8 @@ assert_visible() {
 }
 
 echo "Checking Metro Fluent Home canvas"
-assert_visible "Good day\\."
-assert_visible "Your world, at a glance"
+assert_visible "Start\\."
+assert_visible "Everything you need, one glance away"
 assert_visible "Pin your first app"
 assert_visible "Home"
 assert_visible "Search"
@@ -130,7 +130,7 @@ PY
 IFS='|' read -r app_label point <<< "$choice"
 adb shell input tap $point
 sleep 2
-assert_visible 'Good day[.]'
+assert_visible 'Start[.]'
 assert_visible "$app_label"
 
 echo "Checking tile resize and layout persistence across restart"
