@@ -264,3 +264,30 @@ The goal is to learn from Microsoft's mature Android launcher while preserving t
 - [ ] Test backup/restore and imported layout behavior.
 - [ ] Measure cold start, Home interaction smoothness, memory and battery behavior under comparable conditions.
 - [ ] Update this section with screenshots, reproducible observations, and adopt/adapt/differ/defer decisions.
+
+
+## 11. Product decisions — selected Microsoft Launcher inspirations (24 December 2026)
+
+The user reviewed the Microsoft Launcher-inspired feature ideas and selected **four** concepts as worthwhile. These are approved product-direction inputs, not a commitment to clone Microsoft Launcher or reproduce its UI.
+
+### Selected inspirations
+
+1. **Glance — adapt strongly.** Evolve this into the Metro live-tile canvas: glanceable, actionable information integrated into user-arranged tiles. It must not become a conventional feed that displaces the Start screen. Candidate content includes calendar, tasks, notes, weather, reminders, recent media, and device status, subject to opt-in data providers and Android permissions.
+2. **Universal Search — adapt strongly.** Treat Search as a system-wide discovery and action surface, not an app-only search box. Search permitted local content and launcher data (apps, files, photos, videos, audio, settings, Home tiles, and opt-in contacts/calendar/notifications), plus explicit web search. Support useful quick actions as the provider architecture matures.
+3. **Backup, Restore & Profiles — approved.** Treat launcher configuration as user-owned data. Prioritize reliable local backup and restore, export/import, validation, versioned migrations, and multiple named profiles. Optional cloud synchronization may be evaluated later, with explicit provider choice and consent; core backup must not require a Microsoft account or any cloud account.
+4. **Productivity Dashboard — approved as optional secondary surface.** Provide a separate, optional dashboard/page reachable by horizontal swipe or another discoverable navigation affordance. It may compose calendar, tasks, notes, weather, reminders, and other selected information. It must not replace or dilute the primary Metro Start/live-tile canvas, and users must be able to disable it.
+
+### Explicitly not selected for feature parity
+
+The user did not find the other Microsoft Launcher suggestions compelling enough to prioritize as standalone features. Do not add them merely to match Microsoft Launcher. In particular, do not elevate its gesture set, conventional app-organization model, or generic customization/backup-adjacent features solely because Microsoft offers them. Existing launcher requirements (Apps destination, Customize destination, Android navigation compatibility, and theme/experience-pack architecture) remain independently valid.
+
+### Priority and implementation guidance
+
+- **P0:** Continue building the real Metro live-tile Home and universal Search; these remain the two defining product pillars.
+- **P1:** Design the optional Productivity Dashboard as a separate page/surface sharing the same provider/data contracts as Glance and Search.
+- **P1/P2:** Promote backup/restore and named profiles ahead of generic automation: first implement local versioned backup/restore and export/import; then add multiple profiles; only later consider optional cloud sync.
+- Keep all four concepts modular and provider-based. Respect permissions, scoped storage, privacy, accessibility, battery use, and graceful degradation.
+
+### Decision summary
+
+The selected Microsoft Launcher inspirations are **Glance, Universal Search, Backup/Restore & Profiles, and an optional Productivity Dashboard**. The first two are the strongest/core inspirations. Backup/profiles and the secondary productivity surface are approved supporting capabilities. Metro Fluent Mobile must retain its own Windows Phone live-tile identity rather than becoming a Microsoft Launcher clone.
