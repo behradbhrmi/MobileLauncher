@@ -178,7 +178,7 @@ public sealed class MainActivity : Activity
         global::Android.Content.PM.Permission[] grantResults)
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode is 4102 or 4103 or 4104 && _screen == "search")
+        if ((requestCode is 4102 or 4103 or 4104) && _screen == "search")
             ShowScreen("search");
     }
 

@@ -76,6 +76,8 @@ assert_visible "Customize"
 echo "Checking dedicated Search destination and keyboard"
 tap_node 'Search' 'Search dock destination'
 assert_visible "Find anything"
+assert_visible "Enable contacts search"
+assert_visible "Enable calendar search"
 adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowRequested=true|isInputViewShown=true' || {
   echo "Search destination did not expose the software keyboard"
   adb shell dumpsys input_method
