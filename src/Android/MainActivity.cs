@@ -178,8 +178,7 @@ public sealed class MainActivity : Activity
             }
             else
             {
-                foreach (var tile in group.Tiles.OrderBy(x => x.Order))
-                    body.AddView(CreateTile(tile), MatchWrap(bottom: 10));
+                RenderTileGrid(body, group.Tiles);
             }
         }
 
@@ -194,6 +193,42 @@ public sealed class MainActivity : Activity
         else
         {
             AddText(body, "Long-press a tile to resize, move or remove it.", 12, _muted, false, 14, 0);
+        }
+    }
+
+    private void RenderTileGrid(LinearLayout body, IReadOnlyList<LauncherTile> source)
+    {
+        var tiles = source.OrderBy(x => x.Order).ToArray();
+        var index = 0;
+        while (index < tiles.Length)
+        {
+            var tile = tiles[index];
+            if (tile.Size is LauncherTileSize.Wide or LauncherTileSize.Large)
+            {
+                body.AddView(CreateTile(tile), MatchWrap(bottom: 10));
+                index++;
+                continue;
+            }
+
+            var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            row.SetGravity(GravityFlags.Top);
+            row.AddView(CreateTile(tile), new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WrapContent, 1));
+            index++;
+
+            if (index < tiles.Length && tiles[index].Size is not (LauncherTileSize.Wide or LauncherTileSize.Large))
+            {
+                row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(8), Dp(1)));
+                row.AddView(CreateTile(tiles[index]), new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WrapContent, 1));
+                index++;
+            }
+            else
+            {
+                row.AddView(new View(this), new LinearLayout.LayoutParams(0, Dp(1), 1));
+            }
+
+            body.AddView(row, MatchWrap(bottom: 10));
         }
     }
 
@@ -293,9 +328,22 @@ public sealed class MainActivity : Activity
             _ => 86
         };
         card.SetPadding(Dp(18), Dp(tileHeight / 5), Dp(14), Dp(tileHeight / 5));
-        var glyph = new TextView(this) { Text = tile.Glyph, TextSize = 28, Gravity = GravityFlags.Center };
-        glyph.SetTextColor(_accent);
-        card.AddView(glyph, new LinearLayout.LayoutParams(Dp(48), Dp(54)));
+        View symbol;
+        if (tile.Content.Provider == "android")
+        {
+            var appIcon = new ImageView(this) { ContentDescription = tile.Title };
+            try { appIcon.SetImageDrawable(PackageManager?.GetApplicationIcon(tile.Content.Key)); }
+            catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
+            appIcon.SetScaleType(ImageView.ScaleType.FitCenter);
+            symbol = appIcon;
+        }
+        else
+        {
+            var glyph = new TextView(this) { Text = tile.Glyph, TextSize = 28, Gravity = GravityFlags.Center };
+            glyph.SetTextColor(_accent);
+            symbol = glyph;
+        }
+        card.AddView(symbol, new LinearLayout.LayoutParams(Dp(42), Dp(46)));
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetPadding(Dp(12), 0, 0, 0);
         var title = new TextView(this) { Text = tile.Title, TextSize = 17, Typeface = Typeface.DefaultBold };
@@ -332,8 +380,10 @@ public sealed class MainActivity : Activity
         };
         row.SetGravity(GravityFlags.CenterVertical);
         row.SetPadding(Dp(14), Dp(10), Dp(10), Dp(10));
-        var icon = new TextView(this) { Text = "▣", TextSize = 22, Gravity = GravityFlags.Center };
-        icon.SetTextColor(_accent);
+        var icon = new ImageView(this) { ContentDescription = app.Label };
+        try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
+        catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
+        icon.SetScaleType(ImageView.ScaleType.FitCenter);
         row.AddView(icon, new LinearLayout.LayoutParams(Dp(40), Dp(42)));
         var label = new TextView(this) { Text = app.Label, TextSize = 15, Gravity = GravityFlags.CenterVertical };
         label.SetTextColor(_primary);
