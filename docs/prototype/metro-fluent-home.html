@@ -240,7 +240,7 @@ function showDashboard(){
   $("#appLibrary").classList.add("view-hidden");
   $("#customizeView").classList.add("view-hidden");
   $("#dashboardView").classList.remove("view-hidden");
-  $$$(".nav").forEach(button=>{const active=button.dataset.page==="Home";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current")});
+  $(".nav").forEach(button=>{const active=button.dataset.page==="Home";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current")});
   focusVisiblePageHeading("#dashboardTitle");
 }
 function showPage(page){
