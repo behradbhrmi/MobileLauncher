@@ -354,8 +354,84 @@ public sealed class MainActivity : Activity
         labels.AddView(detail);
         card.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         card.Click += (_, _) => OpenTile(tile);
-        card.LongClick += (_, _) => ShowTileOptions(tile);
+        card.LongClick += (_, args) =>
+        {
+            args.Handled = true;
+            if (!_editMode)
+            {
+                ShowTileOptions(tile);
+                return;
+            }
+
+            var payload = global::Android.Content.ClipData.NewPlainText("launcher-tile", tile.Id);
+            card.StartDragAndDrop(payload, new View.DragShadowBuilder(card), null, 0);
+        };
+        card.SetOnDragListener(new TileDropListener(this, tile));
         return card;
+    }
+
+    private sealed class TileDropListener : Java.Lang.Object, View.IOnDragListener
+    {
+        private readonly MainActivity _activity;
+        private readonly LauncherTile _target;
+
+        public TileDropListener(MainActivity activity, LauncherTile target)
+        {
+            _activity = activity;
+            _target = target;
+        }
+
+        public bool OnDrag(View? view, DragEvent? e)
+        {
+            if (e is null) return false;
+            switch (e.Action)
+            {
+                case DragEvent.ActionDragStarted:
+                    return e.ClipDescription?.HasMimeType("text/plain") ?? false;
+                case DragEvent.ActionDragEntered:
+                    if (view is not null) view.Alpha = 0.72f;
+                    return true;
+                case DragEvent.ActionDragExited:
+                    if (view is not null) view.Alpha = 1f;
+                    return true;
+                case DragEvent.ActionDrop:
+                    if (view is not null) view.Alpha = 1f;
+                    var draggedId = e.ClipData?.GetItemAt(0)?.Text?.ToString();
+                    if (!string.IsNullOrWhiteSpace(draggedId))
+                        _activity.MoveTileBefore(draggedId, _target.Id);
+                    return true;
+                case DragEvent.ActionDragEnded:
+                    if (view is not null) view.Alpha = 1f;
+                    return true;
+                default:
+                    return true;
+            }
+        }
+    }
+
+    private void MoveTileBefore(string draggedId, string targetId)
+    {
+        var group = _state.Groups.FirstOrDefault(x => x.Tiles.Any(t => t.Id == draggedId));
+        if (group is null || !group.Tiles.Any(t => t.Id == targetId) || draggedId == targetId)
+            return;
+
+        var ordered = group.Tiles.OrderBy(x => x.Order).ToList();
+        var sourceIndex = ordered.FindIndex(x => x.Id == draggedId);
+        var targetIndex = ordered.FindIndex(x => x.Id == targetId);
+        var dragged = ordered[sourceIndex];
+        ordered.RemoveAt(sourceIndex);
+        targetIndex = ordered.FindIndex(x => x.Id == targetId);
+        ordered.Insert(targetIndex, dragged);
+
+        var reordered = ordered.Select((tile, index) => tile with { Order = index }).ToArray();
+        _state = _state with
+        {
+            Groups = _state.Groups.Select(x => x.Id == group.Id
+                ? x with { Tiles = reordered }
+                : x).ToArray()
+        };
+        SaveState();
+        ShowScreen("home");
     }
 
     private void OpenTile(LauncherTile tile)
