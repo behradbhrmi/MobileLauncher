@@ -243,6 +243,28 @@ function showDashboard(){
   $$(".nav").forEach(button=>{const active=button.dataset.page==="Home";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current")});
   focusVisiblePageHeading("#dashboardTitle");
 }
+let dashboardSwipeStart=null;
+let suppressDashboardSwipeClick=false;
+$(".app").addEventListener("pointerdown",event=>{
+  if(!dashboardEnabled||editing)return;
+  if(event.clientX<24||event.clientX>window.innerWidth-24)return; // preserve Android edge navigation
+  const onHome=!$("#homeView").classList.contains("view-hidden");
+  const onDashboard=!$("#dashboardView").classList.contains("view-hidden");
+  if(!onHome&&!onDashboard)return;
+  const tile=event.target.closest(".tile");
+  if(event.target.closest("button,input,textarea")&&!tile)return;
+  dashboardSwipeStart={x:event.clientX,y:event.clientY,id:event.pointerId,onHome,onDashboard};
+});
+$(".app").addEventListener("pointerup",event=>{
+  const start=dashboardSwipeStart;dashboardSwipeStart=null;
+  if(!start||start.id!==event.pointerId)return;
+  const dx=event.clientX-start.x,dy=event.clientY-start.y;
+  if(Math.abs(dx)<72||Math.abs(dx)<Math.abs(dy)*1.25)return;
+  suppressDashboardSwipeClick=true;
+  if(start.onHome&&dx<0)showDashboard();
+  else if(start.onDashboard&&dx>0)showPage("Home");
+});
+$(".app").addEventListener("pointercancel",()=>{dashboardSwipeStart=null});
 function showPage(page){
   const home=page==="Home";
   $("#homeView").classList.toggle("view-hidden",!home);
@@ -371,7 +393,7 @@ document.addEventListener("pointerdown",e=>{const tile=e.target.closest(".tile")
 document.addEventListener("pointermove",e=>{if(!press||press.id!==e.pointerId)return;if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){press.moved=true;clearTimeout(longPressTimer)}if(!drag||drag.tile!==press.tile||!editing)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>8){drag.active=true;drag.tile.classList.add("dragging");drag.tile.style.transform="translate("+dx+"px,"+dy+"px) scale(.97)";const hit=document.elementFromPoint(e.clientX,e.clientY);const targetTile=hit?.closest(".tile");const targetGroup=hit?.closest(".tiles")||(targetTile?.parentElement);if(drag.target&&drag.target!==targetTile)drag.target.classList.remove("drop-target");drag.target=targetTile&&targetTile!==drag.tile?targetTile:null;drag.group=targetGroup&&groups.some(s=>$(s)===targetGroup)?targetGroup:null;if(drag.target)drag.target.classList.add("drop-target");else if(drag.group)drag.group.style.outline="2px dashed var(--accent)"}});
 function finishPointer(e){clearTimeout(longPressTimer);if(!press||press.id!==e.pointerId)return;const tile=press.tile;if(drag?.tile===tile){tile.classList.remove("dragging");tile.style.transform="";if(drag.target)drag.target.classList.remove("drop-target");groups.forEach(s=>$(s).style.outline="");if(drag.active&&drag.group){let before=true;if(drag.target){const r=drag.target.getBoundingClientRect();before=e.clientY<r.top+r.height/2}moveTile(tile,drag.group,drag.target,before)}else if(editing&&!press.moved)choose(tile)}press=null;drag=null}
 document.addEventListener("pointerup",finishPointer);document.addEventListener("pointercancel",finishPointer);
-document.addEventListener("click",e=>{const tile=e.target.closest(".tile");if(!tile)return;if(editing){choose(tile);e.preventDefault();return}toast((tile.querySelector(".name")?.textContent||"Tile")+" · demo tile")});
+document.addEventListener("click",e=>{if(suppressDashboardSwipeClick){suppressDashboardSwipeClick=false;e.preventDefault();return}const tile=e.target.closest(".tile");if(!tile)return;if(editing){choose(tile);e.preventDefault();return}toast((tile.querySelector(".name")?.textContent||"Tile")+" · demo tile")});
 document.addEventListener("keydown",e=>{const tile=e.target.closest(".tile");if(!editing||!tile||!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();const parent=tile.parentElement;const siblings=[...parent.querySelectorAll(".tile")];const index=siblings.indexOf(tile);let target=null;if(e.key==="ArrowLeft"||e.key==="ArrowUp")target=siblings[index-1]||null;else target=siblings[index+1]||null;if(target){recordChange();if(e.key==="ArrowLeft"||e.key==="ArrowUp")parent.insertBefore(tile,target);else parent.insertBefore(tile,target.nextSibling);choose(tile);persistLayout();announce("Tile reordered")}else if(e.altKey){const groupIndex=groups.findIndex(s=>$(s)===parent);const next=groupIndex+(e.key==="ArrowUp"?-1:1);if(next>=0&&next<groups.length){recordChange();$(groups[next]).append(tile);choose(tile);persistLayout();announce("Tile moved to "+$(groups[next]).closest(".group").querySelector("h2").textContent)}}});
 $("#resize").addEventListener("click",()=>{if(!selected){toast("Select a tile first");return}recordChange();const sizes=["compact","standard","wide","large"];const current=sizes.find(s=>selected.classList.contains(s))||"standard";const next=sizes[(sizes.indexOf(current)+1)%sizes.length];selected.classList.remove(...sizes);selected.classList.add(next);selected.dataset.size=next;persistLayout();toast("Tile size: "+next)});
 $("#undo").addEventListener("click",undo);$("#redo").addEventListener("click",redo);

@@ -57,6 +57,30 @@ try {
       }
     }
   }
+  // Optional secondary Dashboard: disabled by default, swipe navigation, and clean opt-out.
+  await page.evaluate(() => showPage("Customize"));
+  assert.equal(await page.locator("#toggleDashboard").textContent(), "Enable");
+  await page.locator("#toggleDashboard").click();
+  assert.equal(await page.locator("#toggleDashboard").textContent(), "Disable");
+  await page.evaluate(() => showPage("Home"));
+  await page.mouse.move(280, 390);
+  await page.mouse.down();
+  await page.mouse.move(90, 390, { steps: 8 });
+  await page.mouse.up();
+  await page.locator("#dashboardView").waitFor({ state: "visible" });
+  assert.match(await page.locator("#dashboardView").innerText(), /SAMPLE CONTENT/);
+  assert.equal(await page.locator("#homeView").isVisible(), false);
+  await page.mouse.move(90, 390);
+  await page.mouse.down();
+  await page.mouse.move(280, 390, { steps: 8 });
+  await page.mouse.up();
+  await page.locator("#homeView").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#dashboardView").isVisible(), false);
+  await page.evaluate(() => showPage("Customize"));
+  await page.locator("#toggleDashboard").click();
+  assert.equal(await page.locator("#toggleDashboard").textContent(), "Enable");
+  assert.deepEqual(errors, []);
+  console.log("Optional Dashboard checks passed: opt-in, Start-preserving swipe navigation, sample labeling and disable.");
   assert.deepEqual(errors, []);
   console.log("Home viewport matrix passed:", JSON.stringify({
     combinations: observations.length,
