@@ -53,3 +53,7 @@ Documents will be added and refined incrementally as the prototype is validated.
 - [Typed state and migration plan](../architecture/STATE_PERSISTENCE_AND_MIGRATIONS.md)
 - [JSON state schema](../schemas/launcher-state.schema.json)
 - [Typed reference interfaces](../architecture/launcher-model.ts)
+
+## Screenshot review follow-up
+
+The v0.3.1 device screenshots and their review findings are tracked in [the roadmap](../ROADMAP.md) and [validation matrix](../prototype/VALIDATION_MATRIX.md). Design contracts now include explicit requirements for App Library row geometry, Customize dock-safe scrolling, Home canvas density, theme-surface consistency, and actionable grouped Search results.
