@@ -313,7 +313,7 @@ public sealed class MainActivity : Activity
         AddText(body, "Find anything.", 30, _primary, true, 0, 16);
         _searchInput = new EditText(this)
         {
-            Hint = "Apps, media, settings, Home or web…",
+            Hint = "Apps, photos, videos, audio, settings, Home or web…",
             Text = _searchQuery,
             TextSize = 16,
             InputType = global::Android.Text.InputTypes.ClassText
