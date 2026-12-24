@@ -48,3 +48,9 @@ Experience packs change presentation while preserving user content and core beha
 ## Scope
 
 Android is the first implementation target; Windows is a companion/experimental target. This project does not attempt to install, port, or boot Windows OS on Android devices. The launcher will use supported platform APIs and clearly communicate platform limitations.
+
+## Latest device screenshot review (v0.3.1)
+
+Four user-provided Android screenshots are recorded in [docs/test-results/v0.3.1](docs/test-results/v0.3.1). They show Home, Search, Apps and Customize. The review confirms the intended four-destination structure and a real Home tile canvas, while identifying follow-up UI work: App Library icon/label spacing and long-name handling; Customize bottom-content clearance above the dock; Home vertical-space and tile-density tuning; and consistent light/dark surface treatment. Search already demonstrates local audio-file matches, but the full provider/action matrix still requires validation.
+
+These screenshots are visual evidence only. They do not prove every control, profile operation, search-result action, or permission flow works. See the [roadmap](docs/ROADMAP.md) and [validation matrix](docs/prototype/VALIDATION_MATRIX.md) for tracked follow-up work.
