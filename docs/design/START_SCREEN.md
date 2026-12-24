@@ -79,3 +79,15 @@ Do not use animation as the only indication of progress. Show timestamps or stal
 - Respect reduced-motion and low-power settings.
 - Use opaque fallbacks where blur/translucency is unavailable or expensive.
 - Keep tile updates bounded; avoid continuous background work solely for decorative animation.
+
+## v0.3.1 device-review findings and follow-up
+
+The 25 December 2026 screenshots show the Home canvas with a full-width clock tile, two smaller glance/app tiles, and substantial unused vertical space below the visible group. This is a useful baseline, not a final composition.
+
+- Add a content-aware vertical layout/density policy so short tile sets do not leave an unnecessarily large dead zone.
+- Preserve user-selected tile sizes; offer balanced/compact density and responsive placement rather than arbitrarily stretching tiles.
+- Evaluate clock tile height and prominence against the available viewport.
+- Keep the dock visually separate from scrollable Home content and ensure the last tile remains reachable above system navigation.
+- Verify compact, standard and tall phones, font scaling and landscape where supported.
+
+Do not fill unused space with fabricated widgets or sample data. Additional glance content must have a real provider or be explicitly user-entered.
