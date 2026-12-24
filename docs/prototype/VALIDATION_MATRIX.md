@@ -93,3 +93,29 @@ These are automated Chromium checks, not a claim of full manual interaction, cro
 - [ ] Verify package visibility, app-label search, and app launching on emulator.
 - [ ] Verify default Home selection and recovery to another launcher.
 - [ ] Physical-device touch, insets, font scaling, lifecycle, and accessibility checks.
+
+## Native Android device screenshot review — v0.3.1 (25 December 2026)
+
+Evidence: four user-provided screenshots in `docs/test-results/v0.3.1` (Home, Search, Apps, Customize). These were visually reviewed. They are not automated test evidence and do not prove that controls activate correctly.
+
+### Observed findings — reproduce and close
+
+- [ ] **P0 App Library:** verify icon/label collision risk; correct row spacing and long-label constraints.
+- [ ] **P0 Customize:** scroll to the very bottom; verify the final profile/export controls are not covered by the dock or Android navigation area.
+- [ ] **P1 Home:** assess unused vertical space and clock-tile height on compact, standard and tall phones; preserve tile-size preferences.
+- [ ] **P1 Theme:** verify the dark top bar in light mode is intentional and maintain coherent surface/contrast tokens across all destinations.
+- [ ] **P1 Search:** activate an audio result; verify destination behavior, grouped categories/counts, long filenames, empty/error states and permission transitions.
+- [ ] Verify all four dock destinations and Android Back/system gestures.
+- [ ] Verify profile create/switch/rename/delete/export/import actions and recovery behavior.
+- [ ] Run TalkBack, enlarged font, RTL label, contrast and touch-target checks.
+
+### Evidence classification
+
+| Evidence | Status | What it establishes |
+|---|---|---|
+| Four v0.3.1 screenshots | Reviewed visually | Visible layout and content at one device/session state |
+| Android build / CI | Must be recorded against exact run | Compilation and automated checks only |
+| Emulator interaction | Pending for these findings | Repeatable control/navigation behavior in emulator |
+| Physical-device interaction | Pending for these findings | Real touch, insets, font scale, lifecycle and accessibility behavior |
+
+Do not mark any checkbox complete from screenshot evidence alone. Record device model, Android version, build/version, steps and outcome when executing each check.

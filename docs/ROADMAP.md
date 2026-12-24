@@ -1,6 +1,6 @@
 # Windows Mobile Launcher — Roadmap
 
-Last reconciled: 24 December 2026
+Last reconciled: 25 December 2026
 
 ## Product direction
 
@@ -33,27 +33,35 @@ Important distinctions:
 - Profile backup/restore and named profile switching are distinct capabilities: both are present, but cloud sync is not part of this milestone.
 - A prototype or green build does not prove a feature is complete on a physical device.
 
-## Active integration board
+## Current release and implementation baseline
 
-| Workstream | Tracking | Current state | Next gate |
+- Latest published preview: [v0.3.1](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.3.1). It is a prerelease with an installable APK, SHA-256 file and build metadata.
+- Four user-provided device screenshots for v0.3.1 are present on current `main` under `docs/test-results/v0.3.1`. The screenshots were uploaded after the v0.3.1 tag was created, so they are review evidence on main, not necessarily contents of the tagged source.
+- The screenshots show Home, Search, Apps and Customize. They are visual evidence only; they do not prove all controls or workflows function.
+- The earlier PR #46 entry is no longer an active integration item. This documentation reconciliation is carried by [PR #50](https://github.com/behradbhrmi/MobileLauncher/pull/50).
+- Profile archive export/import and named profile management are recorded as implemented in the existing project baseline. Cloud sync remains optional/future.
+- Dashboard remains a prototype/secondary page; native Dashboard is not a release blocker for the current UI-hardening pass.
+
+## Screenshot review findings (25 December 2026)
+
+| Priority | Finding | Required outcome | Validation gate |
 |---|---|---|---|
-| Local backup/restore | [PR #38](https://github.com/behradbhrmi/MobileLauncher/pull/38) | Merged | Keep archive compatibility covered by tests |
-| Named profile domain and native UI | [PR #40](https://github.com/behradbhrmi/MobileLauncher/pull/40) | Merged; Android Release build and emulator interaction smoke passed | Continue hardening migration, recovery and profile backup behavior |
-| Optional Dashboard prototype | [PR #41](https://github.com/behradbhrmi/MobileLauncher/pull/41) | Merged as prototype work | Native implementation remains separate; keep optional and secondary |
-| Universal Search | [PR #46](https://github.com/behradbhrmi/MobileLauncher/pull/46) | Fresh integration branch based on current main; Android and prototype validation running | Pass emulator smoke, verify opt-in permission flows and SAF folder selection |
-| Glance / Live Tile Home | [Issue #18](https://github.com/behradbhrmi/MobileLauncher/issues/18) | Clock and battery tiles are live; broader provider surface outstanding | Add honest provider states, useful data sources, refresh behavior and accessibility |
-| Native Productivity Dashboard | [Issue #21](https://github.com/behradbhrmi/MobileLauncher/issues/21) | Prototype only | Define native provider contracts; add only real or explicitly user-entered data |
-| Release v0.3.1 | [Releases](https://github.com/behradbhrmi/MobileLauncher/releases) | Not published; latest is v0.3.0 | Validate integrated main APK, run guarded release workflow and verify GitHub Release assets |
+| P0 | App Library icon/label spacing is too tight and may overlap | Stable icon column, deliberate gap, constrained label width; wrap/ellipsize long names | Long labels, narrow viewport, large fonts, RTL, TalkBack |
+| P0 | Customize content is obscured by the floating dock | Scroll viewport includes dock/system-navigation clearance; final setting fully reachable | Scroll to bottom and activate last controls on device |
+| P1 | Home leaves substantial unused vertical space with the current tile set | Tune responsive density and clock prominence without fabricating content or overriding tile sizes | Compact/standard/tall device layouts |
+| P1 | Light theme uses a dark top app bar while content is light | Define coherent theme surface tokens and deliberate contrast hierarchy | Full light/dark screen review |
+| P1 | Search demonstrates audio matches but not complete Universal Search behavior | Validate provider coverage, grouped counts, result activation, errors and permission states | Per-provider tests and physical-device actions |
+| P1 | Large rounded cards and vertical spacing reduce information density | Tune Apps/Customize spacing while retaining accessible touch targets | Font scaling and touch-target checks |
 
 ## Immediate execution sequence
 
-1. Finish PR #46's Android Release build, prototype checks and emulator interaction smoke. Fix any failures; merge only after all required checks pass.
-2. Run integrated main validation after the Search merge. Verify APK build metadata and installable APK artifact.
-3. Publish v0.3.1 through the guarded manual release workflow. The release is complete only when the GitHub Releases page contains the APK, build information and checksum file.
-4. Continue Issue #18 in focused increments: typed provider contracts, clock refresh, battery refresh, and real calendar/media/weather sources with explicit opt-in and honest unavailable states.
-5. Turn the Dashboard prototype into a native secondary page only after shared provider contracts stabilize. It must remain optional, disabled by default, and must not replace the Metro Start canvas.
-6. Continue Apps and Customize quality work: app organization, preview-led customization, accessibility, responsive layouts and reliable persistence.
-7. Run integrated Android build, Core smoke, browser/prototype validation and emulator interaction tests before each release candidate.
+1. Fix the two P0 native layout defects: App Library row geometry and Customize bottom inset/scroll clearance.
+2. Run focused Android build and interaction checks for Apps, Customize, dock navigation and profile controls; record emulator and physical-device evidence separately.
+3. Tune Home tile density, clock prominence and theme surface consistency without inserting synthetic data.
+4. Validate Search result activation and provider behavior, including permission denial/revocation and unsupported-source states.
+5. Run accessibility checks: TalkBack, enlarged fonts, RTL labels, contrast, focus order and touch targets.
+6. Reconcile browser prototype and native behavior/specifications; keep the Dashboard optional and secondary.
+7. Only then prepare the next release candidate, with all checks and GitHub Release assets verified.
 
 ## Parallel work rules
 
@@ -68,10 +76,10 @@ Important distinctions:
 
 ## Release status
 
-- Latest published release: **v0.3.0**.
-- Project version is prepared for **v0.3.1** (`ApplicationDisplayVersion=0.3.1`, `ApplicationVersion=4`).
-- v0.3.1 is **not published** until a release page contains the installable APK and its build/checksum metadata.
-- Main Android validation creates the APK artifact; the separate guarded release workflow must publish it.
+- Latest published release: **v0.3.1** — [GitHub Release](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.3.1).
+- The release page contains `MobileLauncher-0.3.1.apk`, `SHA256SUMS.txt` and `BUILD-INFO.txt`.
+- It is a prerelease/development preview, not a Play Store production release.
+- The four screenshot files currently on main were uploaded after the v0.3.1 tag; do not imply they are part of the tagged release source.
 - Do not report an Actions artifact as a GitHub Release.
 
 ## Status vocabulary

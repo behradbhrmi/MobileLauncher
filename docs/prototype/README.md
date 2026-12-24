@@ -50,3 +50,9 @@ Run the documented browser viewport and interaction matrix, verify App Library /
 ## Browser migration smoke test
 
 Serve the repository root over HTTP (for example, run `py -m http.server 8000` from the repository root on Windows), then open `http://localhost:8000/docs/prototype/browser-migration-smoke.html` in a modern browser and run the checks. ES module imports are not expected to work from a `file://` URL. It exercises the real browser `DOMParser`, Web Crypto SHA-256, inert script parsing, backup preservation and migration idempotency using an in-memory storage adapter; it does not touch the page's actual `localStorage`.
+
+## Native v0.3.1 screenshot review
+
+Four Android screenshots are stored in [test-results/v0.3.1](../test-results/v0.3.1). They document Home, Search, Apps and Customize. The visual review found App Library icon/label spacing, Customize bottom-dock clearance, Home unused vertical space, and theme/surface consistency as follow-up areas. Search visibly returned local audio matches for the tested query.
+
+These are screenshots of a device session, not prototype-browser evidence and not proof of end-to-end control behavior. Track native fixes and manual interaction results separately in [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md).

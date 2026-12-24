@@ -26,3 +26,12 @@
 ## Remaining verification
 
 These are implementation intentions and baseline semantics, not a claim of completed assistive-technology testing. Verify with keyboard-only navigation, TalkBack / NVDA, zoom and text scaling, and real touch interaction. Check focus restoration when an opener becomes unavailable and test dialog behavior on mobile browsers.
+
+## v0.3.1 screenshot review — native UI checks
+
+The device screenshots identify two layout risks that must be included in manual accessibility checks:
+
+- App Library: icon and label separation must remain clear at default and enlarged font sizes; long labels must not overlap icons or adjacent controls.
+- Customize: the scroll viewport must include a bottom inset at least sufficient for the floating dock and Android navigation area, so the final setting can be fully scrolled into view and activated.
+
+Also verify focus order and screen-reader labels for the four dock destinations, tile context actions, profile actions and Search results. A screenshot cannot establish activation or accessibility behavior; record actual TalkBack/device results separately.

@@ -51,3 +51,15 @@ SearchCoordinator fans out to ISearchProvider implementations concurrently. Prov
 4. Add optional contacts provider and explicit permission flow.
 5. Add web search action and grouped native result UI.
 6. Add unit and emulator coverage for ranking, provider failure isolation, cancellation, permissions and result actions.
+
+## v0.3.1 device screenshot evidence and next checks
+
+A device screenshot shows a query for “matin” returning 12 audio results with filenames, MIME type and dates. This confirms that the visible Search surface can present local audio matches in this observed session; it does not prove complete device-wide indexing or all result actions.
+
+Next validation:
+- Verify audio result activation opens the correct supported Android destination/player.
+- Verify category headings/counts, sorting, duplicate handling, empty states and long filenames.
+- Validate app, launcher tile/group, settings, photos, videos and audio providers independently.
+- Verify permission-denied, permission-revoked and unavailable-provider states.
+- Keep Contacts, Calendar, Notifications and other sensitive sources opt-in; do not imply arbitrary filesystem crawling.
+- Ensure search results remain responsive and do not obscure the dock or system navigation.
