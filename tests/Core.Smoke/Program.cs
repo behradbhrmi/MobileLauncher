@@ -71,3 +71,17 @@ try { _ = LauncherProfileManager.Delete(catalog, "default"); }
 catch (InvalidOperationException) { lastDeleteRejected = true; }
 if (!lastDeleteRejected) throw new InvalidOperationException("The final profile could be deleted.");
 Console.WriteLine("Named profile catalog checks passed: create, switch, independent state, rename, duplicate rejection and safe delete.");
+
+var nullProfilesRejected = LauncherProfileManager.Validate(
+    new LauncherProfileCatalog(1, "default", null!));
+if (nullProfilesRejected.Count == 0)
+    throw new InvalidOperationException("A null profile collection was not rejected safely.");
+var nullEntryRejected = LauncherProfileManager.Validate(
+    new LauncherProfileCatalog(1, "default", [null!]));
+if (nullEntryRejected.Count == 0)
+    throw new InvalidOperationException("A null profile entry was not rejected safely.");
+bool emptyIdRejected = false;
+try { _ = LauncherProfileManager.Create(catalog, "", "Invalid", state); }
+catch (ArgumentException) { emptyIdRejected = true; }
+if (!emptyIdRejected) throw new InvalidOperationException("An empty profile ID was accepted.");
+Console.WriteLine("Corrupt catalog and empty profile ID checks passed.");

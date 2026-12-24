@@ -25,6 +25,8 @@ public sealed class MainActivity : Activity
 {
     private const string PreferencesName = "launcher-preferences";
     private const string StateKey = "launcher-state-v1";
+    private const string ProfileCatalogKey = "launcher-profile-catalog-v1";
+    private LauncherProfileCatalog? _profileCatalog;
     private Color _canvas = Color.ParseColor("#101820");
     private Color _surface = Color.ParseColor("#1B2A38");
     private Color _primary = Color.ParseColor("#F4F7FA");
@@ -97,7 +99,9 @@ public sealed class MainActivity : Activity
         {
             if (requestCode == 4201)
             {
-                var archive = LauncherProfileArchiveCodec.Export(_state, "default", "Default");
+                var activeProfile = _profileCatalog?.Profiles.FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, _profileCatalog.ActiveProfileId));
+                var archive = LauncherProfileArchiveCodec.Export(_state,
+                    activeProfile?.Id ?? "default", activeProfile?.Name ?? "Default");
                 using var output = ContentResolver?.OpenOutputStream(data.Data);
                 if (output is null) throw new IOException("The selected destination could not be opened.");
                 output.Write(archive, 0, archive.Length);
@@ -250,26 +254,177 @@ public sealed class MainActivity : Activity
 
     private void LoadState()
     {
-        var raw = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
-            ?.GetString(StateKey, null);
-        if (string.IsNullOrWhiteSpace(raw)) return;
-        try
+        var preferences = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private);
+        var raw = preferences?.GetString(StateKey, null);
+        if (!string.IsNullOrWhiteSpace(raw))
         {
-            var restored = JsonSerializer.Deserialize<LauncherState>(raw);
-            if (restored is not null && LauncherStateValidator.Validate(restored).Count == 0)
-                _state = restored;
+            try
+            {
+                var restored = JsonSerializer.Deserialize<LauncherState>(raw);
+                if (restored is not null && LauncherStateValidator.Validate(restored).Count == 0)
+                    _state = restored;
+            }
+            catch (JsonException)
+            {
+                Toast.MakeText(this, "Saved Home layout could not be read; your default layout is available.", ToastLength.Long)?.Show();
+            }
         }
-        catch (JsonException)
+
+        var catalogJson = preferences?.GetString(ProfileCatalogKey, null);
+        if (!string.IsNullOrWhiteSpace(catalogJson))
         {
-            Toast.MakeText(this, "Saved Home layout could not be read; your default layout is available.", ToastLength.Long)?.Show();
+            try
+            {
+                var catalog = JsonSerializer.Deserialize<LauncherProfileCatalog>(catalogJson);
+                if (catalog is not null && LauncherProfileManager.Validate(catalog).Count == 0)
+                {
+                    _profileCatalog = catalog;
+                    _state = LauncherProfileManager.GetActiveState(catalog);
+                    return;
+                }
+            }
+            catch (JsonException) { }
+            Toast.MakeText(this, "Saved profiles could not be read. Your current Home layout is preserved.", ToastLength.Long)?.Show();
         }
+
+        // One-time migration: preserve the existing single-profile state as Default.
+        _profileCatalog = LauncherProfileManager.CreateDefault(_state);
+        PersistProfileCatalog();
     }
 
     private void SaveState()
     {
-        var json = JsonSerializer.Serialize(_state);
-        GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
-            ?.Edit()?.PutString(StateKey, json)?.Apply();
+        if (_profileCatalog is null)
+            _profileCatalog = LauncherProfileManager.CreateDefault(_state);
+        else
+            _profileCatalog = LauncherProfileManager.UpdateActiveState(_profileCatalog, _state);
+        PersistProfileCatalog();
+    }
+
+    private void PersistProfileCatalog()
+    {
+        if (_profileCatalog is null) return;
+        var preferences = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private);
+        var editor = preferences?.Edit();
+        editor?.PutString(ProfileCatalogKey, JsonSerializer.Serialize(_profileCatalog));
+        editor?.PutString(StateKey, JsonSerializer.Serialize(_state));
+        editor?.Commit();
+    }
+
+    private void RenderProfiles(LinearLayout body)
+    {
+        AddText(body, "PROFILES", 12, _accent, true, 0, 8);
+        AddText(body, "Your launcher, your setups.", 27, _primary, true, 0, 10);
+        AddText(body, "Each profile keeps its own Home layout and appearance. Switching never merges or overwrites another profile.", 13, _muted, false, 0, 18);
+        var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        AddSmallButton(actions, "New profile", CreateProfileDialog);
+        AddSmallButton(actions, "Back", () => ShowScreen("customize"));
+        body.AddView(actions, MatchWrap(bottom: 14));
+
+        if (_profileCatalog is null) return;
+        foreach (var profile in _profileCatalog.Profiles)
+        {
+            var isActive = StringComparer.Ordinal.Equals(profile.Id, _profileCatalog.ActiveProfileId);
+            var row = new LinearLayout(this)
+            {
+                Orientation = Orientation.Vertical,
+                Background = RoundedSurface(_surface, 14)
+            };
+            row.SetPadding(Dp(14), Dp(12), Dp(14), Dp(12));
+            AddText(row, profile.Name + (isActive ? "  ·  ACTIVE" : ""), 16, isActive ? _accent : _primary, true, 0, 4);
+            AddText(row, $"{profile.State.Groups.Sum(x => x.Tiles.Count)} tiles · Updated {profile.UpdatedAtUtc.ToLocalTime():g}", 12, _muted, false, 0, 8);
+            var rowActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            if (!isActive) AddSmallButton(rowActions, "Switch", () => SwitchProfile(profile.Id));
+            AddSmallButton(rowActions, "Rename", () => RenameProfileDialog(profile.Id));
+            AddSmallButton(rowActions, "Delete", () => ConfirmDeleteProfile(profile.Id));
+            row.AddView(rowActions, MatchWrap());
+            body.AddView(row, MatchWrap(bottom: 10));
+        }
+    }
+
+    private void CreateProfileDialog()
+    {
+        var input = new EditText(this) { Hint = "Profile name", InputType = global::Android.Text.InputTypes.ClassText };
+        input.SetPadding(Dp(16), Dp(10), Dp(16), Dp(10));
+        new AlertDialog.Builder(this).SetTitle("Create profile")
+            .SetMessage("A copy of your current Home layout and preferences will be saved.")
+            .SetView(input)
+            .SetPositiveButton("Create", (_, _) =>
+            {
+                try
+                {
+                    var name = input.Text ?? "";
+                    var id = Guid.NewGuid().ToString("N");
+                    _profileCatalog = LauncherProfileManager.Create(_profileCatalog!, id, name, _state);
+                    PersistProfileCatalog();
+                    ShowScreen("profiles");
+                }
+                catch (Exception ex) { Toast.MakeText(this, ex.Message, ToastLength.Long)?.Show(); }
+            })
+            .SetNegativeButton("Cancel", (_, _) => { }).Show();
+    }
+
+    private void RenameProfileDialog(string profileId)
+    {
+        var current = _profileCatalog?.Profiles.FirstOrDefault(x => x.Id == profileId);
+        if (current is null) return;
+        var input = new EditText(this) { Text = current.Name, InputType = global::Android.Text.InputTypes.ClassText };
+        input.SetPadding(Dp(16), Dp(10), Dp(16), Dp(10));
+        new AlertDialog.Builder(this).SetTitle("Rename profile").SetView(input)
+            .SetPositiveButton("Save", (_, _) =>
+            {
+                try
+                {
+                    _profileCatalog = LauncherProfileManager.Rename(_profileCatalog!, profileId, input.Text ?? "");
+                    PersistProfileCatalog();
+                    ShowScreen("profiles");
+                }
+                catch (Exception ex) { Toast.MakeText(this, ex.Message, ToastLength.Long)?.Show(); }
+            })
+            .SetNegativeButton("Cancel", (_, _) => { }).Show();
+    }
+
+    private void SwitchProfile(string profileId)
+    {
+        try
+        {
+            _profileCatalog = LauncherProfileManager.Switch(_profileCatalog!, profileId);
+            _state = LauncherProfileManager.GetActiveState(_profileCatalog);
+            _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
+            GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Commit();
+            PersistProfileCatalog();
+            ApplyThemeColors();
+            ShowScreen("home");
+            Toast.MakeText(this, "Profile switched.", ToastLength.Short)?.Show();
+        }
+        catch (Exception ex) { Toast.MakeText(this, ex.Message, ToastLength.Long)?.Show(); }
+    }
+
+    private void ConfirmDeleteProfile(string profileId)
+    {
+        var profile = _profileCatalog?.Profiles.FirstOrDefault(x => x.Id == profileId);
+        if (profile is null) return;
+        new AlertDialog.Builder(this).SetTitle("Delete profile?")
+            .SetMessage($"Delete “{profile.Name}”? Its saved Home layout will be removed.")
+            .SetPositiveButton("Delete", (_, _) =>
+            {
+                try
+                {
+                    var wasActive = StringComparer.Ordinal.Equals(_profileCatalog!.ActiveProfileId, profileId);
+                    _profileCatalog = LauncherProfileManager.Delete(_profileCatalog, profileId);
+                    if (wasActive)
+                    {
+                        _state = LauncherProfileManager.GetActiveState(_profileCatalog);
+                        _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
+                        ApplyThemeColors();
+                    }
+                    PersistProfileCatalog();
+                    ShowScreen("profiles");
+                }
+                catch (Exception ex) { Toast.MakeText(this, ex.Message, ToastLength.Long)?.Show(); }
+            })
+            .SetNegativeButton("Cancel", (_, _) => { }).Show();
     }
 
     private void ApplyThemeColors()
@@ -313,6 +468,7 @@ public sealed class MainActivity : Activity
             case "search": RenderSearch(body); break;
             case "apps": RenderApps(body); break;
             case "customize": RenderCustomize(body); break;
+            case "profiles": RenderProfiles(body); break;
             default: RenderHome(body); break;
         }
     }
@@ -573,6 +729,7 @@ public sealed class MainActivity : Activity
         AddSetting(body, "Add apps to Home", "Choose installed apps to pin", () =>
             ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id));
         AddSetting(body, "Create group", "Organize your Start screen", CreateGroup);
+        AddSetting(body, "Profiles", _profileCatalog is null ? "Manage launcher configurations" : $"{_profileCatalog.Profiles.Count} saved profiles", () => ShowScreen("profiles"));
         AddSetting(body, "Export profile", "Save a local backup of your Home layout and preferences", ExportProfile);
         AddSetting(body, "Restore profile", "Import a validated launcher backup", RestoreProfile);
     }
