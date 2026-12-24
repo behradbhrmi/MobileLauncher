@@ -389,21 +389,21 @@ public sealed class MainActivity : Activity
             if (e is null) return false;
             switch (e.Action)
             {
-                case DragEvent.ActionDragStarted:
+                case DragAction.Started:
                     return e.ClipDescription?.HasMimeType("text/plain") ?? false;
-                case DragEvent.ActionDragEntered:
+                case DragAction.Entered:
                     if (view is not null) view.Alpha = 0.72f;
                     return true;
-                case DragEvent.ActionDragExited:
+                case DragAction.Exited:
                     if (view is not null) view.Alpha = 1f;
                     return true;
-                case DragEvent.ActionDrop:
+                case DragAction.Drop:
                     if (view is not null) view.Alpha = 1f;
                     var draggedId = e.ClipData?.GetItemAt(0)?.Text?.ToString();
                     if (!string.IsNullOrWhiteSpace(draggedId))
                         _activity.MoveTileBefore(draggedId, _target.Id);
                     return true;
-                case DragEvent.ActionDragEnded:
+                case DragAction.Ended:
                     if (view is not null) view.Alpha = 1f;
                     return true;
                 default:
