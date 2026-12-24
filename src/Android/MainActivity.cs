@@ -118,7 +118,7 @@ public sealed class MainActivity : Activity
 
     private void RequestMediaSearchPermissions()
     {
-        var permissions = Build.VERSION.SdkInt >= 33
+        var permissions = Build.VERSION.SdkInt >= 34
             ? new[]
             {
                 global::Android.Manifest.Permission.ReadMediaImages,
@@ -126,7 +126,14 @@ public sealed class MainActivity : Activity
                 global::Android.Manifest.Permission.ReadMediaAudio,
                 global::Android.Manifest.Permission.ReadMediaVisualUserSelected
             }
-            : new[] { global::Android.Manifest.Permission.ReadExternalStorage };
+            : Build.VERSION.SdkInt >= 33
+                ? new[]
+                {
+                    global::Android.Manifest.Permission.ReadMediaImages,
+                    global::Android.Manifest.Permission.ReadMediaVideo,
+                    global::Android.Manifest.Permission.ReadMediaAudio
+                }
+                : new[] { global::Android.Manifest.Permission.ReadExternalStorage };
         RequestPermissions(permissions, 4102);
     }
 
