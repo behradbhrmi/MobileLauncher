@@ -42,10 +42,10 @@ jobs:
           disable-animations: true
           disable-linux-hw-accel: false
           script: |
-            set -euo pipefail
-            mapfile -t APKS < <(find artifacts -type f -name 'MobileLauncher-*.apk' -print)
-            test "${#APKS[@]}" -eq 1
-            APK="${APKS[0]}"
+            set -eu
+            APK_COUNT="$(find artifacts -type f -name 'MobileLauncher-*.apk' -print | wc -l | tr -d ' ')"
+            test "$APK_COUNT" -eq 1
+            APK="$(find artifacts -type f -name 'MobileLauncher-*.apk' -print -quit)"
             test -s "$APK"
             adb install "$APK"
             adb shell pm path com.behradbhrmi.mobilelauncher | grep -F com.behradbhrmi.mobilelauncher
