@@ -17,6 +17,7 @@ on:
       - "tests/Core.Smoke/**"
       - "scripts/android-interaction-smoke.sh"
       - ".github/workflows/android-validation.yml"
+      - ".github/workflows/android-emulator-smoke.yml"
   workflow_dispatch:
 
 permissions:
