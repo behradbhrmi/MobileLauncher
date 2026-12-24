@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Android.App;
 using Android.Graphics;
 using Android.Graphics.Drawables;
@@ -20,140 +21,95 @@ namespace MobileLauncher.Android;
     Categories = new[] { global::Android.Content.Intent.CategoryHome, global::Android.Content.Intent.CategoryDefault })]
 public sealed class MainActivity : Activity
 {
+    private const string PreferencesName = "launcher-preferences";
+    private const string StateKey = "launcher-state-v1";
     private Color _canvas = Color.ParseColor("#101820");
     private Color _surface = Color.ParseColor("#1B2A38");
     private Color _primary = Color.ParseColor("#F4F7FA");
     private Color _muted = Color.ParseColor("#A9BAC8");
     private Color _accent = Color.ParseColor("#35B8B0");
     private InstalledAppCatalog? _appCatalog;
-    private LinearLayout? _appResults;
-    private ScrollView? _scroll;
-    private EditText? _search;
+    private LinearLayout? _root;
+    private LinearLayout? _contentHost;
+    private EditText? _searchInput;
+    private LauncherState _state = CreateInitialState();
+    private string _screen = "home";
     private string _searchQuery = string.Empty;
-    private bool _showAllApps;
     private bool _lightTheme;
+    private bool _editMode;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        var preferences = GetSharedPreferences("launcher-preferences", global::Android.Content.FileCreationMode.Private);
+        var preferences = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private);
         _lightTheme = preferences?.GetBoolean("light-theme", false) ?? false;
+        _appCatalog = new InstalledAppCatalog(PackageManager!);
+        LoadState();
         ApplyThemeColors();
         Window?.SetStatusBarColor(_canvas);
         Window?.SetNavigationBarColor(_canvas);
-        _appCatalog = new InstalledAppCatalog(PackageManager!);
 
-        var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        root.SetBackgroundColor(_canvas);
-        var content = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        content.SetPadding(Dp(22), Dp(28), Dp(22), Dp(28));
-        content.SetBackgroundColor(_canvas);
-        _scroll = new ScrollView(this) { FillViewport = true };
-        _scroll.AddView(content);
-        root.AddView(_scroll, new LinearLayout.LayoutParams(
+        _root = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        _root.SetBackgroundColor(_canvas);
+        _contentHost = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        _root.AddView(_contentHost, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1));
-
-        AddText(content, "METRO FLUENT  /  HOME", 12, _accent, true, 0, 18);
-        AddText(content, "Your space.", 32, _primary, true, 0, 4);
-        AddText(content, "A calm place for the things you use every day.", 14, _muted, false, 0, 22);
-
-        _search = new EditText(this)
-        {
-            Hint = "Search installed apps",
-            TextSize = 16,
-            InputType = global::Android.Text.InputTypes.ClassText
-        };
-        _search.SetSingleLine(true);
-        _search.SetTextColor(_primary);
-        _search.SetHintTextColor(_muted);
-        _search.SetPadding(Dp(16), Dp(8), Dp(16), Dp(8));
-        _search.Background = RoundedSurface(_surface, 18);
-        content.AddView(_search, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(54)) { BottomMargin = Dp(14) });
-
-        AddText(content, "YOUR APPS", 12, _muted, true, 0, 8);
-        _appResults = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        content.AddView(_appResults, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        _search.TextChanged += (_, _) =>
-        {
-            _searchQuery = _search.Text ?? string.Empty;
-            RenderAppResults(_searchQuery);
-        };
-        RenderAppResults(_searchQuery);
-
-        var state = LauncherDefaults.Create();
-        foreach (var group in state.Groups.OrderBy(group => group.Order))
-        {
-            AddText(content, group.Title.ToUpperInvariant(), 12, _muted, true,
-                group.Order == 0 ? 0 : 18, 12);
-            foreach (var tile in group.Tiles.OrderBy(tile => tile.Order))
-                AddTile(content, tile.Title, tile.Detail, tile.Glyph);
-        }
-
-        AddText(content, "Native Android foundation · Preview build", 11, _muted, false, 20, 0);
-        root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(72)));
-        SetContentView(root);
+        _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(76)));
+        SetContentView(_root);
+        ShowScreen("home");
     }
 
     protected override void OnResume()
     {
         base.OnResume();
         _appCatalog?.Refresh();
-        RenderAppResults(_searchQuery);
+        if (_screen == "apps" || _screen == "search") ShowScreen(_screen);
     }
 
-    private LinearLayout CreateDock()
+    public override void OnBackPressed()
     {
-        var dock = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        dock.SetGravity(GravityFlags.Center);
-        dock.SetPadding(Dp(8), Dp(6), Dp(8), Dp(8));
-        dock.SetBackgroundColor(_canvas);
-        CreateDockButton(dock, "⌂", "Home", () =>
+        if (_editMode)
         {
-            _showAllApps = false;
-            RenderAppResults(_searchQuery);
-            _scroll?.SmoothScrollTo(0, 0);
-        });
-        CreateDockButton(dock, "⌕", "Search", () =>
+            _editMode = false;
+            ShowScreen("home");
+            return;
+        }
+        if (_screen != "home")
         {
-            _search?.RequestFocus();
-            _search?.Post(() =>
-            {
-                var input = (InputMethodManager?)GetSystemService(global::Android.Content.Context.InputMethodService);
-                input?.ShowSoftInput(_search, ShowFlags.Implicit);
-            });
-        });
-        CreateDockButton(dock, "▦", "Apps", () =>
-        {
-            _showAllApps = true;
-            RenderAppResults(_searchQuery);
-            _scroll?.SmoothScrollTo(0, 0);
-        });
-        CreateDockButton(dock, "◐", "Theme", ToggleTheme);
-        return dock;
+            ShowScreen("home");
+            return;
+        }
+        base.OnBackPressed();
     }
 
-    private View CreateDockButton(LinearLayout dock, string glyph, string label, Action action)
+    private static LauncherState CreateInitialState() => new(
+        1,
+        [new LauncherGroup("favorites", "Favorites", 0, Array.Empty<LauncherTile>())],
+        new LauncherPreferences("metro-fluent", "dark", "balanced", "canvas"));
+
+    private void LoadState()
     {
-        var button = new TextView(this)
+        var raw = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+            ?.GetString(StateKey, null);
+        if (string.IsNullOrWhiteSpace(raw)) return;
+        try
         {
-            Text = glyph + "\n" + label,
-            TextSize = 12,
-            Gravity = GravityFlags.Center,
-            Clickable = true,
-            Focusable = true,
-            ContentDescription = label == "Theme" ? $"Theme. Current appearance: {(_lightTheme ? "light" : "dark")}. Toggle light and dark appearance." : label
-        };
-        button.SetTextColor(_primary);
-        button.SetPadding(Dp(8), Dp(5), Dp(8), Dp(5));
-        button.Background = RoundedSurface(_surface, 14);
-        button.Click += (_, _) => action();
-        dock.AddView(button, new LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MatchParent, 1)
-        { LeftMargin = Dp(3), RightMargin = Dp(3) });
-        return button;
+            var restored = JsonSerializer.Deserialize<LauncherState>(raw);
+            if (restored is not null && LauncherStateValidator.Validate(restored).Count == 0)
+                _state = restored;
+        }
+        catch (JsonException)
+        {
+            Toast.MakeText(this, "Saved Home layout could not be read; your default layout is available.", ToastLength.Long)?.Show();
+        }
+    }
+
+    private void SaveState()
+    {
+        var json = JsonSerializer.Serialize(_state);
+        GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+            ?.Edit()?.PutString(StateKey, json)?.Apply();
     }
 
     private void ApplyThemeColors()
@@ -165,58 +121,376 @@ public sealed class MainActivity : Activity
         _accent = Color.ParseColor(_lightTheme ? "#087F78" : "#35B8B0");
     }
 
+    private void ShowScreen(string screen)
+    {
+        _screen = screen;
+        _searchInput = null;
+        if (_contentHost is null) return;
+        _contentHost.RemoveAllViews();
+        _contentHost.SetBackgroundColor(_canvas);
+
+        var scroll = new ScrollView(this) { FillViewport = true };
+        var body = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        body.SetPadding(Dp(22), Dp(22), Dp(22), Dp(26));
+        body.SetBackgroundColor(_canvas);
+        scroll.AddView(body);
+        _contentHost.AddView(scroll, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+
+        switch (screen)
+        {
+            case "home": RenderHome(body); break;
+            case "search": RenderSearch(body); break;
+            case "apps": RenderApps(body); break;
+            case "customize": RenderCustomize(body); break;
+            default: RenderHome(body); break;
+        }
+    }
+
+    private void RenderHome(LinearLayout body)
+    {
+        AddText(body, DateTime.Now.ToString("dddd, MMMM d").ToUpperInvariant(), 12, _accent, true, 0, 10);
+        AddText(body, "Good day.", 34, _primary, true, 0, 2);
+        AddText(body, "Your world, at a glance.", 15, _muted, false, 0, 20);
+
+        var search = CreateActionSurface("⌕", "Search", "Find an app on your phone");
+        search.Click += (_, _) => ShowScreen("search");
+        body.AddView(search, MatchWrap(bottom: 24));
+
+        foreach (var group in _state.Groups.OrderBy(x => x.Order))
+        {
+            var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            header.SetGravity(GravityFlags.CenterVertical);
+            AddText(header, group.Title.ToUpperInvariant(), 12, _muted, true, 0, 0);
+            body.AddView(header, MatchWrap(top: 8, bottom: 10));
+
+            if (group.Tiles.Count == 0)
+            {
+                var empty = CreateActionSurface("+", "Pin your first app", "Build a Start screen that is yours");
+                empty.Click += (_, _) => ShowAppPicker(group.Id);
+                body.AddView(empty, MatchWrap(bottom: 10));
+            }
+            else
+            {
+                foreach (var tile in group.Tiles.OrderBy(x => x.Order))
+                    body.AddView(CreateTile(tile), MatchWrap(bottom: 10));
+            }
+        }
+
+        if (_editMode)
+        {
+            var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            AddSmallButton(actions, "Add apps", () => ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id));
+            AddSmallButton(actions, "New group", CreateGroup);
+            AddSmallButton(actions, "Done", () => { _editMode = false; ShowScreen("home"); });
+            body.AddView(actions, MatchWrap(top: 8));
+        }
+        else
+        {
+            AddText(body, "Long-press a tile to resize, move or remove it.", 12, _muted, false, 14, 0);
+        }
+    }
+
+    private void RenderSearch(LinearLayout body)
+    {
+        AddText(body, "SEARCH", 12, _accent, true, 0, 8);
+        AddText(body, "Find anything.", 30, _primary, true, 0, 16);
+        _searchInput = new EditText(this)
+        {
+            Hint = "Search apps",
+            Text = _searchQuery,
+            TextSize = 16,
+            InputType = global::Android.Text.InputTypes.ClassText
+        };
+        StyleInput(_searchInput);
+        body.AddView(_searchInput, MatchFixed(56, bottom: 16));
+        var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        body.AddView(results, MatchWrap());
+        void Update()
+        {
+            results.RemoveAllViews();
+            var matches = _appCatalog?.Search(_searchQuery) ?? Array.Empty<InstalledApp>();
+            AddText(results, $"{matches.Count} APPS", 11, _muted, true, 0, 8);
+            foreach (var app in matches.Take(40))
+                results.AddView(CreateAppRow(app, true), MatchWrap(bottom: 6));
+            if (matches.Count == 0)
+                AddText(results, "No matching apps found.", 14, _muted, false, 8, 8);
+        }
+        _searchInput.TextChanged += (_, _) => { _searchQuery = _searchInput.Text ?? ""; Update(); };
+        Update();
+        _searchInput.RequestFocus();
+        _searchInput.Post(() =>
+        {
+            var input = (InputMethodManager?)GetSystemService(global::Android.Content.Context.InputMethodService);
+            input?.ShowSoftInput(_searchInput, ShowFlags.Implicit);
+        });
+    }
+
+    private void RenderApps(LinearLayout body)
+    {
+        AddText(body, "APP LIBRARY", 12, _accent, true, 0, 8);
+        AddText(body, "All your apps.", 30, _primary, true, 0, 16);
+        var input = new EditText(this) { Hint = "Search installed apps", TextSize = 16 };
+        StyleInput(input);
+        body.AddView(input, MatchFixed(56, bottom: 16));
+        var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        body.AddView(results, MatchWrap());
+        void Update()
+        {
+            results.RemoveAllViews();
+            var apps = _appCatalog?.Search(input.Text) ?? Array.Empty<InstalledApp>();
+            AddText(results, $"{apps.Count} APPS", 11, _muted, true, 0, 8);
+            foreach (var app in apps)
+                results.AddView(CreateAppRow(app, false), MatchWrap(bottom: 6));
+            if (apps.Count == 0) AddText(results, "No launchable apps found.", 14, _muted, false, 8, 8);
+        }
+        input.TextChanged += (_, _) => Update();
+        Update();
+    }
+
+    private void RenderCustomize(LinearLayout body)
+    {
+        AddText(body, "CUSTOMIZE", 12, _accent, true, 0, 8);
+        AddText(body, "Make it yours.", 30, _primary, true, 0, 16);
+        AddText(body, "Your tiles and groups stay in place when you change the look.", 14, _muted, false, 0, 20);
+        AddSetting(body, "Appearance", _lightTheme ? "Light" : "Dark", ToggleTheme);
+        AddSetting(body, "Experience pack", "Metro Fluent · Default", () =>
+            Toast.MakeText(this, "More experience packs are coming; your Home content is preserved.", ToastLength.Short)?.Show());
+        AddSetting(body, "Manage Home", "Add apps, groups and tile layout", () =>
+        {
+            _editMode = true;
+            ShowScreen("home");
+        });
+        AddSetting(body, "Add apps to Home", "Choose installed apps to pin", () =>
+            ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id));
+        AddSetting(body, "Create group", "Organize your Start screen", CreateGroup);
+    }
+
+    private View CreateTile(LauncherTile tile)
+    {
+        var card = new LinearLayout(this)
+        {
+            Orientation = Orientation.Horizontal,
+            Background = RoundedSurface(_surface, 20),
+            Clickable = true,
+            Focusable = true,
+            LongClickable = true,
+            ContentDescription = $"{tile.Title}. {tile.Detail}. Long press for tile options."
+        };
+        card.SetGravity(GravityFlags.CenterVertical);
+        card.SetPadding(Dp(18), Dp(16), Dp(14), Dp(16));
+        var glyph = new TextView(this) { Text = tile.Glyph, TextSize = 28, Gravity = GravityFlags.Center };
+        glyph.SetTextColor(_accent);
+        card.AddView(glyph, new LinearLayout.LayoutParams(Dp(48), Dp(54)));
+        var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        labels.SetPadding(Dp(12), 0, 0, 0);
+        var title = new TextView(this) { Text = tile.Title, TextSize = 17, Typeface = Typeface.DefaultBold };
+        title.SetTextColor(_primary);
+        var detail = new TextView(this) { Text = tile.Detail, TextSize = 13 };
+        detail.SetTextColor(_muted);
+        labels.AddView(title);
+        labels.AddView(detail);
+        card.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        card.Click += (_, _) => OpenTile(tile);
+        card.LongClick += (_, _) => ShowTileOptions(tile);
+        return card;
+    }
+
+    private void OpenTile(LauncherTile tile)
+    {
+        if (tile.Content.Provider == "android")
+        {
+            LaunchApp(tile.Content.Key);
+            return;
+        }
+        Toast.MakeText(this, $"{tile.Title} is a local preview tile for now.", ToastLength.Short)?.Show();
+    }
+
+    private View CreateAppRow(InstalledApp app, bool showPin)
+    {
+        var row = new LinearLayout(this)
+        {
+            Orientation = Orientation.Horizontal,
+            Background = RoundedSurface(_surface, 14),
+            Clickable = true,
+            Focusable = true,
+            ContentDescription = "Launch " + app.Label
+        };
+        row.SetGravity(GravityFlags.CenterVertical);
+        row.SetPadding(Dp(14), Dp(10), Dp(10), Dp(10));
+        var icon = new TextView(this) { Text = "▣", TextSize = 22, Gravity = GravityFlags.Center };
+        icon.SetTextColor(_accent);
+        row.AddView(icon, new LinearLayout.LayoutParams(Dp(40), Dp(42)));
+        var label = new TextView(this) { Text = app.Label, TextSize = 15, Gravity = GravityFlags.CenterVertical };
+        label.SetTextColor(_primary);
+        row.AddView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
+        row.Click += (_, _) => LaunchApp(app.PackageName);
+        if (showPin)
+        {
+            var pin = new TextView(this) { Text = "+", TextSize = 24, Gravity = GravityFlags.Center, ContentDescription = "Pin " + app.Label };
+            pin.SetTextColor(_accent);
+            row.AddView(pin, new LinearLayout.LayoutParams(Dp(42), Dp(42)));
+            pin.Click += (_, _) => ShowAppPickerForSingle(app);
+        }
+        return row;
+    }
+
+    private void ShowAppPicker(string groupId)
+    {
+        var apps = _appCatalog?.Search("") ?? Array.Empty<InstalledApp>();
+        if (apps.Count == 0)
+        {
+            Toast.MakeText(this, "No launchable apps were found.", ToastLength.Short)?.Show();
+            return;
+        }
+        var names = apps.Select(x => x.Label).ToArray();
+        new AlertDialog.Builder(this)
+            .SetTitle("Pin an app")
+            .SetItems(names, (_, args) => PinApp(apps[args.Which], groupId))
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private void ShowAppPickerForSingle(InstalledApp app)
+    {
+        var group = _state.Groups.OrderBy(x => x.Order).First();
+        PinApp(app, group.Id);
+    }
+
+    private void PinApp(InstalledApp app, string groupId)
+    {
+        if (_state.Groups.SelectMany(x => x.Tiles).Any(x => x.Content.Provider == "android" && x.Content.Key == app.PackageName))
+        {
+            Toast.MakeText(this, "This app is already pinned.", ToastLength.Short)?.Show();
+            return;
+        }
+        var groups = _state.Groups.Select(group =>
+        {
+            if (group.Id != groupId) return group;
+            var tile = new LauncherTile(
+                Guid.NewGuid().ToString("N"), group.Id, group.Tiles.Count, LauncherTileSize.Standard,
+                app.Label, "Tap to open", "▣", new TileContentReference("android", app.PackageName));
+            return group with { Tiles = group.Tiles.Append(tile).ToArray() };
+        }).ToArray();
+        _state = _state with { Groups = groups };
+        SaveState();
+        ShowScreen("home");
+    }
+
+    private void ShowTileOptions(LauncherTile tile)
+    {
+        var options = new[] { "Resize", "Move up", "Move down", "Remove from Home" };
+        new AlertDialog.Builder(this)
+            .SetTitle(tile.Title)
+            .SetItems(options, (_, args) =>
+            {
+                switch (args.Which)
+                {
+                    case 0: ShowResizeOptions(tile); break;
+                    case 1: MoveTile(tile, -1); break;
+                    case 2: MoveTile(tile, 1); break;
+                    case 3: RemoveTile(tile); break;
+                }
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private void ShowResizeOptions(LauncherTile tile)
+    {
+        var sizes = new[] { "Compact", "Standard", "Wide", "Large" };
+        new AlertDialog.Builder(this)
+            .SetTitle("Tile size")
+            .SetItems(sizes, (_, args) =>
+            {
+                var size = (LauncherTileSize)args.Which;
+                UpdateTile(tile, tile with { Size = size });
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private void MoveTile(LauncherTile tile, int direction)
+    {
+        var group = _state.Groups.First(x => x.Id == tile.GroupId);
+        var ordered = group.Tiles.OrderBy(x => x.Order).ToList();
+        var index = ordered.FindIndex(x => x.Id == tile.Id);
+        var next = index + direction;
+        if (index < 0 || next < 0 || next >= ordered.Count) return;
+        (ordered[index], ordered[next]) = (ordered[next], ordered[index]);
+        var reordered = ordered.Select((x, i) => x with { Order = i }).ToArray();
+        _state = _state with { Groups = _state.Groups.Select(x => x.Id == group.Id ? x with { Tiles = reordered } : x).ToArray() };
+        SaveState();
+        ShowScreen("home");
+    }
+
+    private void RemoveTile(LauncherTile tile)
+    {
+        _state = _state with
+        {
+            Groups = _state.Groups.Select(group => group.Id == tile.GroupId
+                ? group with { Tiles = group.Tiles.Where(x => x.Id != tile.Id).Select((x, i) => x with { Order = i }).ToArray() }
+                : group).ToArray()
+        };
+        SaveState();
+        ShowScreen("home");
+    }
+
+    private void UpdateTile(LauncherTile oldTile, LauncherTile newTile)
+    {
+        _state = _state with
+        {
+            Groups = _state.Groups.Select(group => group.Id == oldTile.GroupId
+                ? group with { Tiles = group.Tiles.Select(x => x.Id == oldTile.Id ? newTile : x).ToArray() }
+                : group).ToArray()
+        };
+        SaveState();
+        ShowScreen("home");
+    }
+
+    private void CreateGroup()
+    {
+        var input = new EditText(this) { Hint = "Group name" };
+        new AlertDialog.Builder(this)
+            .SetTitle("New Home group")
+            .SetView(input)
+            .SetPositiveButton("Create", (_, _) =>
+            {
+                var name = input.Text?.Trim();
+                if (string.IsNullOrWhiteSpace(name)) return;
+                var group = new LauncherGroup(Guid.NewGuid().ToString("N"), name, _state.Groups.Count, Array.Empty<LauncherTile>());
+                _state = _state with { Groups = _state.Groups.Append(group).ToArray() };
+                SaveState();
+                ShowScreen("home");
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
     private void ToggleTheme()
     {
         _lightTheme = !_lightTheme;
-        GetSharedPreferences("launcher-preferences", global::Android.Content.FileCreationMode.Private)
+        GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
             ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Apply();
-        Recreate();
-    }
-
-    private void RenderAppResults(string query)
-    {
-        if (_appResults is null || _appCatalog is null) return;
-        _appResults.RemoveAllViews();
-        var apps = _appCatalog.Search(query);
-        var visible = _showAllApps ? apps : apps.Take(8).ToArray();
-        if (!visible.Any())
-        {
-            AddText(_appResults, "No matching launchable apps.", 13, _muted, false, 4, 12);
-            return;
-        }
-
-        foreach (var app in visible)
-        {
-            var row = new TextView(this)
-            {
-                Text = "▣   " + app.Label,
-                TextSize = 15,
-                Gravity = GravityFlags.CenterVertical,
-                Clickable = true,
-                Focusable = true,
-                ContentDescription = "Launch " + app.Label
-            };
-            row.SetTextColor(_primary);
-            row.SetPadding(Dp(14), Dp(12), Dp(14), Dp(12));
-            row.Background = RoundedSurface(_surface, 14);
-            row.Click += (_, _) => LaunchApp(app.PackageName);
-            _appResults.AddView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-            { BottomMargin = Dp(6) });
-        }
+        _state = _state with { Preferences = _state.Preferences with { ThemeMode = _lightTheme ? "light" : "dark" } };
+        SaveState();
+        ApplyThemeColors();
+        Window?.SetStatusBarColor(_canvas);
+        Window?.SetNavigationBarColor(_canvas);
+        ShowScreen(_screen);
     }
 
     private void LaunchApp(string packageName)
     {
         try
         {
-            var launchIntent = PackageManager?.GetLaunchIntentForPackage(packageName);
-            if (launchIntent is null)
+            var intent = PackageManager?.GetLaunchIntentForPackage(packageName);
+            if (intent is null)
             {
                 Toast.MakeText(this, "This app is not currently launchable.", ToastLength.Short)?.Show();
                 return;
             }
-            StartActivity(launchIntent);
+            StartActivity(intent);
         }
         catch (global::Android.Content.ActivityNotFoundException)
         {
@@ -228,17 +502,86 @@ public sealed class MainActivity : Activity
         }
     }
 
-    private void OpenTileDestination(string title)
+    private LinearLayout CreateDock()
     {
-        var app = _appCatalog?.Search(string.Empty)
-            .FirstOrDefault(item => item.Label.Contains(title, StringComparison.OrdinalIgnoreCase));
-        if (app is not null)
-        {
-            LaunchApp(app.PackageName);
-            return;
-        }
+        var dock = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        dock.SetGravity(GravityFlags.Center);
+        dock.SetPadding(Dp(8), Dp(6), Dp(8), Dp(8));
+        dock.SetBackgroundColor(_canvas);
+        AddDockButton(dock, "⌂", "Home", "home");
+        AddDockButton(dock, "⌕", "Search", "search");
+        AddDockButton(dock, "▦", "Apps", "apps");
+        AddDockButton(dock, "◐", "Customize", "customize");
+        return dock;
+    }
 
-        Toast.MakeText(this, $"{title} is a preview tile; no matching installed app is available.", ToastLength.Short)?.Show();
+    private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
+    {
+        var selected = _screen == destination;
+        var button = new TextView(this)
+        {
+            Text = glyph + "\n" + label,
+            TextSize = 11,
+            Gravity = GravityFlags.Center,
+            Clickable = true,
+            Focusable = true,
+            ContentDescription = label
+        };
+        button.SetTextColor(selected ? _accent : _muted);
+        button.SetPadding(Dp(4), Dp(4), Dp(4), Dp(4));
+        button.Background = RoundedSurface(selected ? _surface : _canvas, 16);
+        button.Click += (_, _) => ShowScreen(destination);
+        dock.AddView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1)
+        { LeftMargin = Dp(3), RightMargin = Dp(3) });
+    }
+
+    private View CreateActionSurface(string glyph, string title, string detail)
+    {
+        var surface = new LinearLayout(this)
+        {
+            Orientation = Orientation.Horizontal,
+            Background = RoundedSurface(_surface, 18),
+            Clickable = true,
+            Focusable = true
+        };
+        surface.SetGravity(GravityFlags.CenterVertical);
+        surface.SetPadding(Dp(16), Dp(14), Dp(16), Dp(14));
+        var icon = new TextView(this) { Text = glyph, TextSize = 25, Gravity = GravityFlags.Center };
+        icon.SetTextColor(_accent);
+        surface.AddView(icon, new LinearLayout.LayoutParams(Dp(42), Dp(44)));
+        var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        labels.SetPadding(Dp(10), 0, 0, 0);
+        AddText(labels, title, 15, _primary, true, 0, 2);
+        AddText(labels, detail, 12, _muted, false, 0, 0);
+        surface.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        return surface;
+    }
+
+    private void AddSetting(LinearLayout parent, string title, string detail, Action action)
+    {
+        var setting = CreateActionSurface("›", title, detail);
+        setting.Click += (_, _) => action();
+        parent.AddView(setting, MatchWrap(bottom: 10));
+    }
+
+    private void AddSmallButton(LinearLayout parent, string label, Action action)
+    {
+        var button = new TextView(this) { Text = label, TextSize = 12, Gravity = GravityFlags.Center, Clickable = true, Focusable = true };
+        button.SetTextColor(_primary);
+        button.SetPadding(Dp(10), Dp(12), Dp(10), Dp(12));
+        button.Background = RoundedSurface(_surface, 12);
+        button.Click += (_, _) => action();
+        parent.AddView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1)
+        { LeftMargin = Dp(3), RightMargin = Dp(3) });
+    }
+
+    private void StyleInput(EditText input)
+    {
+        input.SetSingleLine(true);
+        input.SetTextColor(_primary);
+        input.SetHintTextColor(_muted);
+        input.SetPadding(Dp(16), Dp(8), Dp(16), Dp(8));
+        input.Background = RoundedSurface(_surface, 16);
     }
 
     private void AddText(LinearLayout parent, string value, float size, Color color,
@@ -256,38 +599,12 @@ public sealed class MainActivity : Activity
             ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
     }
 
-    private void AddTile(LinearLayout parent, string title, string detail, string glyph)
-    {
-        var tile = new LinearLayout(this)
-        {
-            Orientation = Orientation.Horizontal,
-            Background = RoundedSurface(_surface, 20),
-            Clickable = true,
-            Focusable = true,
-            ContentDescription = $"{title}. {detail}. Open matching installed app if available."
-        };
-        tile.SetGravity(GravityFlags.CenterVertical);
-        tile.SetPadding(Dp(18), Dp(16), Dp(18), Dp(16));
-        tile.Click += (_, _) => OpenTileDestination(title);
+    private LinearLayout.LayoutParams MatchWrap(int top = 0, int bottom = 0) =>
+        new(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+        { TopMargin = Dp(top), BottomMargin = Dp(bottom) };
 
-        var symbol = new TextView(this) { Text = glyph, TextSize = 25, Gravity = GravityFlags.Center };
-        symbol.SetTextColor(_accent);
-        tile.AddView(symbol, new LinearLayout.LayoutParams(Dp(42), Dp(48)));
-
-        var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        labels.SetPadding(Dp(14), 0, 0, 0);
-        var heading = new TextView(this) { Text = title, TextSize = 17, Typeface = Typeface.DefaultBold };
-        heading.SetTextColor(_primary);
-        var description = new TextView(this) { Text = detail, TextSize = 13 };
-        description.SetTextColor(_muted);
-        labels.AddView(heading);
-        labels.AddView(description);
-        tile.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
-
-        parent.AddView(tile, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-        { BottomMargin = Dp(10) });
-    }
+    private LinearLayout.LayoutParams MatchFixed(int height, int bottom = 0) =>
+        new(ViewGroup.LayoutParams.MatchParent, Dp(height)) { BottomMargin = Dp(bottom) };
 
     private GradientDrawable RoundedSurface(Color color, int radiusDp)
     {
