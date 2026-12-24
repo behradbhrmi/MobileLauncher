@@ -54,7 +54,7 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
         using var cursor = _resolver.Query(
             _collection,
             Projection,
-            "_display_name LIKE ? ESCAPE '\\\\'",
+            "_display_name LIKE ?",
             [pattern],
             "date_modified DESC");
 
