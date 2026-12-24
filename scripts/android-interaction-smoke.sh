@@ -108,6 +108,19 @@ echo "Pinning an installed app to Home"
 tap_node 'Add apps to Home' 'Add apps to Home setting'
 assert_visible 'Pin an app'
 dump_ui
+app_label="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+for node in root.iter('node'):
+    text=node.attrib.get('text','').strip()
+    bounds=node.attrib.get('bounds','')
+    if text and text.lower() not in {'pin an app','cancel'} and re.fullmatch(r'\[\d+,\d+\]\[\d+,\d+\]',bounds):
+        print(text)
+        break
+else:
+    raise SystemExit('No app choice appeared in the pin dialog')
+PY
+)"
 point="$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
@@ -127,39 +140,16 @@ PY
 adb shell input tap $point
 sleep 2
 assert_visible 'Good day\\.'
-dump_ui
-python3 - <<'PY'
-import xml.etree.ElementTree as ET
-root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
-tiles=[n.attrib.get('text','') for n in root.iter('node') if n.attrib.get('text','').strip()]
-if not any(t for t in tiles if t not in {'Good day.','Home','Search','Apps','Customize'}):
-    raise SystemExit('Pinned app tile label was not rendered on Home')
-PY
+assert_visible "$app_label"
 
 echo "Checking tile resize and layout persistence across restart"
-dump_ui
-tile_text="$(python3 - <<'PY'
-import xml.etree.ElementTree as ET
-root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
-excluded={'Good day.','Home','Search','Apps','Customize','Your world, at a glance.','Search','Pin your first app','Build a Start screen that is yours'}
-for node in root.iter('node'):
-    value=node.attrib.get('text','').strip()
-    if value and value not in excluded and len(value)<80:
-        print(value)
-        break
-PY
-)"
-if [ -z "$tile_text" ]; then
-  echo "Could not identify pinned tile label"
-  exit 1
-fi
-long_press_node "$tile_text" "pinned app tile"
+long_press_node 'Long press for tile options' "pinned app tile"
 tap_node 'Resize' 'Resize tile action'
 tap_node 'Large' 'Large tile size'
-assert_visible "$tile_text"
+assert_visible "$app_label"
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 sleep 3
-assert_visible "$tile_text"
+assert_visible "$app_label"
 
 echo "PASS: Home canvas, Search, App Library, Customize, pinning, resize and persistent layout smoke checks"
