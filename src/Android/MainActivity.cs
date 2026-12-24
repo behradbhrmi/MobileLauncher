@@ -188,6 +188,7 @@ public sealed class MainActivity : Activity
             AddSmallButton(actions, "Add apps", () => ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id));
             AddSmallButton(actions, "New group", CreateGroup);
             AddSmallButton(actions, "Done", () => { _editMode = false; ShowScreen("home"); });
+            AddText(body, "Long-press a tile, then drag it onto another tile to change its position.", 12, _muted, false, 12, 0);
             body.AddView(actions, MatchWrap(top: 8));
         }
         else
@@ -316,7 +317,9 @@ public sealed class MainActivity : Activity
             Clickable = true,
             Focusable = true,
             LongClickable = true,
-            ContentDescription = $"{tile.Title}. {tile.Detail}. Long press for tile options."
+            ContentDescription = _editMode
+                ? $"{tile.Title}. {tile.Detail}. Long press and drag to reorder."
+                : $"{tile.Title}. {tile.Detail}. Long press for tile options."
         };
         card.SetGravity(GravityFlags.CenterVertical);
         var tileHeight = tile.Size switch
@@ -354,8 +357,84 @@ public sealed class MainActivity : Activity
         labels.AddView(detail);
         card.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         card.Click += (_, _) => OpenTile(tile);
-        card.LongClick += (_, _) => ShowTileOptions(tile);
+        card.LongClick += (_, args) =>
+        {
+            args.Handled = true;
+            if (!_editMode)
+            {
+                ShowTileOptions(tile);
+                return;
+            }
+
+            var payload = global::Android.Content.ClipData.NewPlainText("launcher-tile", tile.Id);
+            card.StartDragAndDrop(payload, new View.DragShadowBuilder(card), null, 0);
+        };
+        card.SetOnDragListener(new TileDropListener(this, tile));
         return card;
+    }
+
+    private sealed class TileDropListener : Java.Lang.Object, View.IOnDragListener
+    {
+        private readonly MainActivity _activity;
+        private readonly LauncherTile _target;
+
+        public TileDropListener(MainActivity activity, LauncherTile target)
+        {
+            _activity = activity;
+            _target = target;
+        }
+
+        public bool OnDrag(View? view, DragEvent? e)
+        {
+            if (e is null) return false;
+            switch (e.Action)
+            {
+                case DragAction.Started:
+                    return e.ClipDescription?.HasMimeType("text/plain") ?? false;
+                case DragAction.Entered:
+                    if (view is not null) view.Alpha = 0.72f;
+                    return true;
+                case DragAction.Exited:
+                    if (view is not null) view.Alpha = 1f;
+                    return true;
+                case DragAction.Drop:
+                    if (view is not null) view.Alpha = 1f;
+                    var draggedId = e.ClipData?.GetItemAt(0)?.Text?.ToString();
+                    if (!string.IsNullOrWhiteSpace(draggedId))
+                        _activity.MoveTileBefore(draggedId, _target.Id);
+                    return true;
+                case DragAction.Ended:
+                    if (view is not null) view.Alpha = 1f;
+                    return true;
+                default:
+                    return true;
+            }
+        }
+    }
+
+    private void MoveTileBefore(string draggedId, string targetId)
+    {
+        var group = _state.Groups.FirstOrDefault(x => x.Tiles.Any(t => t.Id == draggedId));
+        if (group is null || !group.Tiles.Any(t => t.Id == targetId) || draggedId == targetId)
+            return;
+
+        var ordered = group.Tiles.OrderBy(x => x.Order).ToList();
+        var sourceIndex = ordered.FindIndex(x => x.Id == draggedId);
+        var targetIndex = ordered.FindIndex(x => x.Id == targetId);
+        var dragged = ordered[sourceIndex];
+        ordered.RemoveAt(sourceIndex);
+        targetIndex = ordered.FindIndex(x => x.Id == targetId);
+        ordered.Insert(targetIndex, dragged);
+
+        var reordered = ordered.Select((tile, index) => tile with { Order = index }).ToArray();
+        _state = _state with
+        {
+            Groups = _state.Groups.Select(x => x.Id == group.Id
+                ? x with { Tiles = reordered }
+                : x).ToArray()
+        };
+        SaveState();
+        ShowScreen("home");
     }
 
     private void OpenTile(LauncherTile tile)
