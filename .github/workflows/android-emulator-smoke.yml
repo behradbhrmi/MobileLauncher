@@ -23,7 +23,23 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
 
+      - name: Verify downloaded APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Workspace: $GITHUB_WORKSPACE"
+          echo "Downloaded artifact contents:"
+          ls -la "$GITHUB_WORKSPACE/artifacts"
+          APK="$GITHUB_WORKSPACE/artifacts/MobileLauncher-0.3.1.apk"
+          if [[ ! -s "$APK" ]]; then
+            echo "::error::Expected APK is missing or empty: $APK"
+            find "$GITHUB_WORKSPACE/artifacts" -maxdepth 4 -type f -print || true
+            exit 1
+          fi
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+
       - name: Enable KVM for Android emulator
+        shell: bash
         run: |
           set -euo pipefail
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -41,13 +57,15 @@ jobs:
           profile: pixel_2
           disable-animations: true
           disable-linux-hw-accel: false
+          emulator-boot-timeout: 600
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            set -eu
-            APK_COUNT="$(find artifacts -type f -name 'MobileLauncher-*.apk' -print | wc -l | tr -d ' ')"
-            test "$APK_COUNT" -eq 1
-            APK="$(find artifacts -type f -name 'MobileLauncher-*.apk' -print -quit)"
-            test -s "$APK"
-            adb install "$APK"
+            set -euo pipefail
+            test -s "$APK_PATH"
+            adb install "$APK_PATH"
             adb shell pm path com.behradbhrmi.mobilelauncher | grep -F com.behradbhrmi.mobilelauncher
             adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME -c android.intent.category.DEFAULT | grep -F com.behradbhrmi.mobilelauncher
             adb shell monkey -p com.behradbhrmi.mobilelauncher 1
