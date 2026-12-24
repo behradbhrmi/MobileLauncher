@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           mkdir -p release-assets/normalized
           find release-assets -maxdepth 4 -type f -print
-          version="$(sed -n 's/^Version: \\([^ ]*\\).*/\\1/p' "$(find release-assets -maxdepth 4 -type f -name BUILD-INFO.txt -print -quit)")"
+          version="$(awk '/^Version:/{print $2; exit}' "$(find release-assets -maxdepth 4 -type f -name BUILD-INFO.txt -print -quit)")"
           if [ -z "$version" ]; then
             echo "Could not determine application version from BUILD-INFO.txt"
             exit 1
