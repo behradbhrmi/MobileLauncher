@@ -13,12 +13,14 @@ public sealed class SearchCoordinator
         var normalized = query?.Trim() ?? string.Empty;
         if (normalized.Length < 2) return Array.Empty<SearchResult>();
         var request = new SearchRequest(normalized, Math.Clamp(limitPerCategory, 1, 50));
-        var tasks = _providers.Select(async provider =>
+        // Providers may call synchronous Android ContentResolver APIs. Run each source
+        // away from the UI thread so a large local document tree cannot freeze Search.
+        var tasks = _providers.Select(provider => Task.Run(async () =>
         {
             try { return await provider.SearchAsync(request, cancellationToken).ConfigureAwait(false); }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch { return Array.Empty<SearchResult>(); }
-        });
+        }, cancellationToken));
         var results = await Task.WhenAll(tasks).ConfigureAwait(false);
         return results.SelectMany(x => x)
             .Where(x => !string.IsNullOrWhiteSpace(x.Title))
