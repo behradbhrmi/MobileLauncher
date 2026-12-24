@@ -313,7 +313,7 @@ public sealed class MainActivity : Activity
         AddText(body, "Find anything.", 30, _primary, true, 0, 16);
         _searchInput = new EditText(this)
         {
-            Hint = "Apps, settings, Home or web…",
+            Hint = "Apps, media, settings, Home or web…",
             Text = _searchQuery,
             TextSize = 16,
             InputType = global::Android.Text.InputTypes.ClassText
@@ -343,7 +343,7 @@ public sealed class MainActivity : Activity
             var query = _searchQuery.Trim();
             if (query.Length < 2)
             {
-                AddText(results, "Search across apps, Home tiles and Android settings. You can also send a query to your browser.", 14, _muted, false, 4, 8);
+                AddText(results, "Search across apps, photos, videos, audio, Home tiles and Android settings. You can also send a query to your browser.", 14, _muted, false, 4, 8);
                 return;
             }
 
