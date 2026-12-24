@@ -73,7 +73,7 @@ jobs:
           cp "${apks[0]}" artifacts/MobileLauncher-0.3.0.apk
           test -s artifacts/MobileLauncher-0.3.0.apk
           sha256sum artifacts/MobileLauncher-0.3.0.apk | tee artifacts/SHA256SUMS.txt
-          printf 'Commit: %s\\nPackage: com.behradbhrmi.mobilelauncher\\nVersion: 0.3.0 (2)\\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
+          printf 'Commit: %s\\nPackage: com.behradbhrmi.mobilelauncher\\nVersion: 0.3.0 (3)\\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
