@@ -62,6 +62,7 @@ public sealed class MainActivity : Activity
                 () => HasMediaPermission(SearchCategory.Audio)),
             new ContactsSearchProvider(ContentResolver!, HasContactsPermission),
             new CalendarSearchProvider(ContentResolver!, HasCalendarPermission),
+            new DocumentsTreeSearchProvider(ContentResolver!, GetSelectedDocumentTree),
             new AndroidSettingsSearchProvider(),
             new ExplicitWebSearchProvider()
         ]);
@@ -99,7 +100,16 @@ public sealed class MainActivity : Activity
 
         try
         {
-            if (requestCode == 4201)
+            if (requestCode == 4203)
+            {
+                var flags = data.Flags & (global::Android.Content.ActivityFlags.GrantReadUriPermission | global::Android.Content.ActivityFlags.GrantWriteUriPermission);
+                ContentResolver?.TakePersistableUriPermission(data.Data, flags);
+                GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                    ?.Edit()?.PutString("search-document-tree-uri", data.Data.ToString())?.Commit();
+                Toast.MakeText(this, "Document folder added to Search.", ToastLength.Short)?.Show();
+                ShowScreen("search");
+            }
+            else if (requestCode == 4201)
             {
                 var activeProfile = _profileCatalog?.Profiles.FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, _profileCatalog.ActiveProfileId));
                 var archive = LauncherProfileArchiveCodec.Export(_state,
@@ -202,6 +212,21 @@ public sealed class MainActivity : Activity
             && (int)Build.VERSION.SdkInt >= 34
             && CheckSelfPermission(global::Android.Manifest.Permission.ReadMediaVisualUserSelected)
                 == global::Android.Content.PM.Permission.Granted;
+    }
+
+    private global::Android.Net.Uri? GetSelectedDocumentTree()
+    {
+        var value = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+            ?.GetString("search-document-tree-uri", null);
+        return string.IsNullOrWhiteSpace(value) ? null : global::Android.Net.Uri.Parse(value);
+    }
+
+    private void ChooseDocumentFolder()
+    {
+        var intent = new global::Android.Content.Intent(global::Android.Content.Intent.ActionOpenDocumentTree);
+        intent.AddFlags(global::Android.Content.ActivityFlags.GrantReadUriPermission |
+            global::Android.Content.ActivityFlags.GrantPersistableUriPermission);
+        StartActivityForResult(intent, 4203);
     }
 
     private bool HasContactsPermission() =>
@@ -593,6 +618,13 @@ public sealed class MainActivity : Activity
             AddSmallButton(permissionActions, "Enable media search", RequestMediaSearchPermissions);
             body.AddView(permissionActions, MatchWrap(bottom: 12));
         }
+        if (GetSelectedDocumentTree() is null)
+        {
+            AddText(body, "Search documents in a folder you choose. Access stays limited to that folder.", 12, _muted, false, 0, 4);
+            var documentActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            AddSmallButton(documentActions, "Choose document folder", ChooseDocumentFolder);
+            body.AddView(documentActions, MatchWrap(bottom: 8));
+        }
         if (!HasContactsPermission())
         {
             AddText(body, "Contacts search is optional and stays on this device.", 12, _muted, false, 0, 4);
@@ -709,6 +741,7 @@ public sealed class MainActivity : Activity
                     }
                 }
                 break;
+            case SearchCategory.Files:
             case SearchCategory.Photos:
             case SearchCategory.Videos:
             case SearchCategory.Audio:
