@@ -291,3 +291,15 @@ The user did not find the other Microsoft Launcher suggestions compelling enough
 ### Decision summary
 
 The selected Microsoft Launcher inspirations are **Glance, Universal Search, Backup/Restore & Profiles, and an optional Productivity Dashboard**. The first two are the strongest/core inspirations. Backup/profiles and the secondary productivity surface are approved supporting capabilities. Metro Fluent Mobile must retain its own Windows Phone live-tile identity rather than becoming a Microsoft Launcher clone.
+
+## Native UI hardening from v0.3.1 device review (25 December 2026)
+
+Treat the following as P0/P1 quality work within the existing P0 core-experience scope:
+
+- **P0 — App Library row geometry:** enforce a dedicated icon column and text gap; constrain long labels to the remaining width; test narrow screens, large font scale, RTL and TalkBack.
+- **P0 — Customize dock-safe scrolling:** ensure the final setting is not covered by the floating dock or Android navigation area and can be fully reached and activated.
+- **P1 — Home composition:** improve short-content vertical balance and clock-tile prominence while preserving user tile sizes and avoiding fabricated glance data.
+- **P1 — Theme coherence:** define consistent top-bar, background, card and dock surface tokens for both light and dark themes.
+- **P1 — Universal Search validation:** verify audio result activation and provider-specific result actions, categories, counts, empty/error states, and permission-denied/revoked behavior.
+
+The evidence is four user-provided v0.3.1 screenshots. These establish visible layout observations only, not functional correctness. Track execution and device evidence in [the roadmap](ROADMAP.md) and [validation matrix](prototype/VALIDATION_MATRIX.md).
