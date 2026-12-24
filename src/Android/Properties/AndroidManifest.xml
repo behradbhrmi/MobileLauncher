@@ -11,4 +11,6 @@
       <category android:name="android.intent.category.LAUNCHER" />
     </intent>
   </queries>
+  <uses-permission android:name="android.permission.READ_CONTACTS" />
+  <uses-permission android:name="android.permission.READ_CALENDAR" />
 </manifest>
