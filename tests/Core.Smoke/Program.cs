@@ -40,3 +40,34 @@ if (corruptImport.Success || corruptImport.Errors.Count == 0)
     throw new InvalidOperationException("A corrupt profile archive was not rejected safely.");
 
 Console.WriteLine("Profile archive smoke checks passed: round-trip, metadata, future-version rejection and corrupt-input recovery.");
+
+
+// Named-profile catalog checks: independent snapshots, switching, renaming and safe deletion.
+var catalog = LauncherProfileManager.CreateDefault(state, DateTimeOffset.UnixEpoch);
+var alternateState = state with { Preferences = state.Preferences with { ThemeMode = "light" } };
+catalog = LauncherProfileManager.Create(catalog, "work", "Work", alternateState, DateTimeOffset.UnixEpoch);
+if (LauncherProfileManager.Validate(catalog).Count != 0)
+    throw new InvalidOperationException("A valid two-profile catalog was rejected.");
+if (catalog.Profiles.Count != 2 || catalog.ActiveProfileId != "default")
+    throw new InvalidOperationException("Creating a profile changed the active profile unexpectedly.");
+catalog = LauncherProfileManager.Switch(catalog, "work");
+if (LauncherProfileManager.GetActiveState(catalog).Preferences.ThemeMode != "light")
+    throw new InvalidOperationException("Switching profiles did not load the selected profile state.");
+catalog = LauncherProfileManager.UpdateActiveState(catalog, state);
+if (catalog.Profiles.Single(x => x.Id == "default").State.Preferences.ThemeMode != "dark")
+    throw new InvalidOperationException("Updating the active profile contaminated another profile.");
+catalog = LauncherProfileManager.Rename(catalog, "work", "Work phone");
+if (catalog.Profiles.Single(x => x.Id == "work").Name != "Work phone")
+    throw new InvalidOperationException("Profile rename was not persisted in the catalog.");
+bool duplicateRejected = false;
+try { _ = LauncherProfileManager.Create(catalog, "work2", "work phone", state); }
+catch (InvalidOperationException) { duplicateRejected = true; }
+if (!duplicateRejected) throw new InvalidOperationException("Case-insensitive duplicate profile names were accepted.");
+catalog = LauncherProfileManager.Delete(catalog, "work");
+if (catalog.ActiveProfileId != "default" || catalog.Profiles.Count != 1)
+    throw new InvalidOperationException("Deleting the active profile did not recover to a remaining profile.");
+bool lastDeleteRejected = false;
+try { _ = LauncherProfileManager.Delete(catalog, "default"); }
+catch (InvalidOperationException) { lastDeleteRejected = true; }
+if (!lastDeleteRejected) throw new InvalidOperationException("The final profile could be deleted.");
+Console.WriteLine("Named profile catalog checks passed: create, switch, independent state, rename, duplicate rejection and safe delete.");
