@@ -16,6 +16,8 @@ button,input{font:inherit}button{color:inherit;cursor:pointer}.app{max-width:620
 .search .key{margin-left:auto;border:1px solid var(--line);border-radius:7px;padding:2px 7px;font-size:11px}
 .group{margin-top:27px}.group.collapsed .tiles{display:none}.group-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}.group-head h2{font-size:12px;letter-spacing:1.6px;color:var(--muted);font-weight:700;margin:0}.group-head button{border:0;background:none;color:var(--accent);font-size:13px;padding:5px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{min-height:116px;border:1px solid var(--line);border-radius:20px;padding:15px;background:var(--surface);position:relative;overflow:hidden;text-align:left;box-shadow:var(--shadow);transition:transform .18s,border-color .18s,background .18s;user-select:none}.tile:active{transform:scale(.985)}.tile.wide{grid-column:span 2;min-height:126px}.tile.large{grid-column:span 2;min-height:190px}.tile.compact{min-height:88px;padding:12px}.tile .glyph{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--tile-accent,var(--accent)) 18%,transparent);color:var(--tile-accent,var(--accent));font-size:19px;margin-bottom:12px}.tile .name{font-weight:650;font-size:15px}.tile .detail{font-size:12px;color:var(--muted);margin-top:3px}.tile .metric{font-size:30px;font-weight:650;letter-spacing:-1.2px;margin-top:3px}.tile .tile-foot{position:absolute;right:14px;bottom:13px;font-size:11px;color:var(--muted)}.tile.weather{--tile-accent:#80c8ff;background:linear-gradient(135deg,color-mix(in srgb,#287fbd 28%,var(--surface)),var(--surface))}.tile.calendar{--tile-accent:#e79b9b}.tile.music{--tile-accent:#c2a3ff}.tile.photos{--tile-accent:#e6bc74}.tile.notes{--tile-accent:#8dc9a1}.tile.editing{outline:2px dashed var(--accent);outline-offset:2px;cursor:grab;touch-action:none}.tile.editing:after{content:"⋮⋮";position:absolute;right:12px;top:10px;color:var(--muted);font-size:18px}.tile.dragging{opacity:.62;transform:scale(.97);z-index:3;box-shadow:0 18px 38px #0007}.tile.drop-target{outline:3px solid var(--accent);outline-offset:3px}
+.page-switch{display:flex;gap:8px;justify-content:center;margin:20px 0 4px}.page-switch button{border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:8px 14px;font-size:12px;color:var(--muted)}.page-switch button[aria-current="page"]{background:color-mix(in srgb,var(--accent) 18%,var(--surface));border-color:var(--accent);color:var(--accent)}
+.dashboard-head{padding:18px 2px 14px}.dashboard-head h2{font-size:29px;letter-spacing:-.8px;margin:3px 0 0}.dashboard-intro{font-size:13px;color:var(--muted);margin:7px 0 18px}.dashboard-sample{font-size:10px;letter-spacing:1px;color:var(--accent);font-weight:700;margin-bottom:12px}.dashboard-grid{display:grid;grid-template-columns:1fr;gap:12px}.dashboard-card{border:1px solid var(--line);border-radius:19px;background:var(--surface);padding:16px;box-shadow:var(--shadow)}.dashboard-card h3{font-size:14px;margin:0 0 9px}.dashboard-card p{font-size:13px;color:var(--muted);margin:4px 0}.dashboard-card .metric{font-size:23px;font-weight:650;letter-spacing:-.5px}.dashboard-card .card-foot{font-size:10px;color:var(--muted);margin-top:12px}.dashboard-disabled{border:1px dashed var(--line);border-radius:16px;padding:14px;color:var(--muted);font-size:13px}.dashboard-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:15px;background:var(--surface);padding:14px;margin:14px 0}.dashboard-toggle button{border:0;border-radius:11px;background:var(--accent);color:white;padding:9px 13px;font-weight:650}
 .dock-wrap{position:fixed;z-index:5;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;pointer-events:none}.dock{pointer-events:auto;display:flex;gap:4px;padding:7px;background:var(--dock);border:1px solid var(--line);border-radius:23px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:var(--shadow);max-width:calc(100vw - 28px)}.nav{width:65px;height:54px;border:0;border-radius:17px;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px}.nav .ico{font-size:19px;line-height:1}.nav.active{background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--accent)}
 .editbar{display:none;flex-wrap:wrap;position:fixed;z-index:6;bottom:calc(91px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(580px,calc(100vw - 32px));padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--surface2);box-shadow:var(--shadow);gap:8px;align-items:center;justify-content:space-between}.editbar.show{display:flex}.editbar button,.primary{border:0;border-radius:12px;background:var(--surface3);padding:10px 13px;font-size:13px}.editbar .done,.primary{background:var(--accent);color:white;font-weight:650}
 .toast{position:fixed;z-index:9;left:50%;bottom:calc(166px + env(safe-area-inset-bottom));transform:translate(-50%,10px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:13px;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
@@ -116,7 +118,19 @@ html[data-density="spacious"] .group{margin-top:36px}html[data-density="spacious
       <button class="tile compact wide" data-size="wide"><span class="glyph">◷</span><div class="name">Screen time</div><div class="detail">A little more room for what matters.</div></button>
     </div>
   </section>
+    <div class="page-switch" id="homePageSwitch" hidden><button type="button" aria-current="page" data-home-page="start">Start</button><button type="button" data-home-page="dashboard">Dashboard</button></div>
   </div>
+  <section id="dashboardView" class="view-hidden" aria-labelledby="dashboardTitle">
+    <header class="dashboard-head"><div class="date">YOUR DAY · SECONDARY HOME</div><h2 id="dashboardTitle" tabindex="-1">A little more focus.</h2><p class="dashboard-intro">A calm overview you choose to keep. Your Metro Start canvas remains your primary Home.</p></header>
+    <div class="dashboard-sample">SAMPLE CONTENT · NOT LIVE DEVICE DATA</div>
+    <div class="dashboard-grid" id="dashboardCards">
+      <article class="dashboard-card"><h3>▦ &nbsp; Coming up</h3><div class="metric">10:30</div><p>Project planning · Sample calendar event</p><p>Today · Meeting room 2</p><div class="card-foot">Calendar card · Sample data</div></article>
+      <article class="dashboard-card"><h3>✓ &nbsp; Tasks</h3><p>Finish launcher review</p><p>Prepare release checklist</p><p>Plan next Home layout iteration</p><div class="card-foot">Tasks card · Sample data</div></article>
+      <article class="dashboard-card"><h3>✎ &nbsp; Quick note</h3><p>Keep Start personal, useful and fast. Every card should earn its space.</p><div class="card-foot">Notes card · Sample data</div></article>
+      <article class="dashboard-card"><h3>☀ &nbsp; Weather</h3><div class="metric">24°</div><p>Clear skies · Sample forecast</p><div class="card-foot">Weather card · Sample data</div></article>
+    </div>
+    <div class="page-switch"><button type="button" data-home-page="start">← Back to Start</button><button type="button" aria-current="page" data-home-page="dashboard">Dashboard</button></div>
+  </section>
   <section id="appLibrary" class="view-hidden" aria-labelledby="libraryTitle">
     <div class="library-head"><div><div class="date">APPLICATIONS</div><h2 id="libraryTitle" tabindex="-1">App Library</h2><p>Your apps, in one place.</p></div></div>
     <div class="library-tools"><div class="library-filter" id="categoryFilters" aria-label="Filter applications"></div><span class="library-count" id="appCount"></span></div>
@@ -125,6 +139,7 @@ html[data-density="spacious"] .group{margin-top:36px}html[data-density="spacious
   </section>
   <section id="customizeView" class="view-hidden" aria-labelledby="customizeTitle">
     <div class="library-head"><div><div class="date">PERSONALIZATION</div><h2 id="customizeTitle" tabindex="-1">Customize</h2><p>Choose the visual language for your launcher.</p></div></div>
+    <div class="result-heading">SECONDARY HOME</div><div class="dashboard-toggle"><div><strong>Productivity Dashboard</strong><p class="pack-note" style="margin:4px 0 0">Optional page for agenda, tasks, notes and selected glance cards.</p></div><button type="button" id="toggleDashboard">Enable</button></div>
     <div class="result-heading">HOME COMPOSITION</div><p class="pack-note">Choose how tightly Home content is arranged. This changes spacing and tile scale only.</p><div class="home-layout-grid" id="homeLayoutOptions" aria-label="Home layout"><button class="home-layout-option" data-home-layout-choice="canvas" aria-pressed="true"><strong>Canvas</strong><span>Metro tiles</span></button><button class="home-layout-option" data-home-layout-choice="list" aria-pressed="false"><strong>List</strong><span>Single column</span></button><button class="home-layout-option" data-home-layout-choice="wide" aria-pressed="false"><strong>Wide</strong><span>Adaptive grid</span></button></div><p class="pack-note">Layout style changes composition only; it does not move, resize, or delete your tiles.</p><div class="density-grid" id="densityOptions" aria-label="Home density"><button class="density-option" data-density-choice="spacious" aria-pressed="false"><strong>Spacious</strong><span>Airy, larger tiles</span></button><button class="density-option" data-density-choice="balanced" aria-pressed="true"><strong>Balanced</strong><span>Default rhythm</span></button><button class="density-option" data-density-choice="compact" aria-pressed="false"><strong>Compact</strong><span>More at a glance</span></button></div><div class="result-heading">EXPERIENCE PACKS</div>
     <div class="pack-grid" id="packOptions" aria-label="Experience packs"></div>
     <p class="pack-note">Changing an experience pack changes presentation only. Your Home tiles, groups, ordering and sizes remain intact. These are prototype-level visual treatments, not separate launcher implementations.</p>
@@ -209,9 +224,29 @@ function focusVisiblePageHeading(selector){
     if(heading&&!heading.closest(".view-hidden"))heading.focus();
   });
 }
+const DASHBOARD_ENABLED_KEY="metro-fluent-dashboard-enabled-v1";
+let dashboardEnabled=false;
+try{dashboardEnabled=localStorage.getItem(DASHBOARD_ENABLED_KEY)==="true"}catch{}
+function applyDashboardEnabled(){
+  $("#homePageSwitch").hidden=!dashboardEnabled;
+  $("#toggleDashboard").textContent=dashboardEnabled?"Disable":"Enable";
+  $("#dashboardView").classList.add("view-hidden");
+  $("#homeView").classList.remove("view-hidden");
+}
+function showDashboard(){
+  if(!dashboardEnabled){toast("Enable the optional Dashboard in Customize first");return}
+  setEditing(false);
+  $("#homeView").classList.add("view-hidden");
+  $("#appLibrary").classList.add("view-hidden");
+  $("#customizeView").classList.add("view-hidden");
+  $("#dashboardView").classList.remove("view-hidden");
+  $$(".nav").forEach(button=>{const active=button.dataset.page==="Home";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current")});
+  focusVisiblePageHeading("#dashboardTitle");
+}
 function showPage(page){
   const home=page==="Home";
   $("#homeView").classList.toggle("view-hidden",!home);
+  $("#dashboardView").classList.add("view-hidden");
   $("#appLibrary").classList.toggle("view-hidden",page!=="Apps");
   $("#customizeView").classList.toggle("view-hidden",page!=="Customize");
   $$(".nav").forEach(button=>{
@@ -315,6 +350,16 @@ function recordChange(){undoStack.push(snapshot());if(undoStack.length>HISTORY_L
 function updateHistoryButtons(){$("#undo").disabled=!undoStack.length;$("#redo").disabled=!redoStack.length;$("#undo").title=undoStack.length?"Undo last layout change":"Nothing to undo";$("#redo").title=redoStack.length?"Redo layout change":"Nothing to redo"}
 function undo(){if(!undoStack.length){toast("Nothing to undo");return}redoStack.push(snapshot());applySnapshot(undoStack.pop());updateHistoryButtons();toast("Layout change undone")}
 function redo(){if(!redoStack.length){toast("Nothing to redo");return}undoStack.push(snapshot());applySnapshot(redoStack.pop());updateHistoryButtons();toast("Layout change restored")}
+$("#toggleDashboard").addEventListener("click",()=>{
+  dashboardEnabled=!dashboardEnabled;
+  try{localStorage.setItem(DASHBOARD_ENABLED_KEY,String(dashboardEnabled))}catch{}
+  applyDashboardEnabled();
+  toast(dashboardEnabled?"Dashboard enabled · open it from Start":"Dashboard disabled");
+});
+$$("[data-home-page]").forEach(button=>button.addEventListener("click",()=>{
+  if(button.dataset.homePage==="dashboard")showDashboard();else showPage("Home");
+}));
+applyDashboardEnabled();
 loadLayout();normalizeTiles();updateHistoryButtons();renderAppLibrary();
 function setEditing(value){editing=value;$("#editbar").classList.toggle("show",value);$$(".tile").forEach(t=>{t.classList.toggle("editing",value);t.setAttribute("aria-label",(t.querySelector(".name")?.textContent||"Tile")+(value?", edit mode. Use arrow keys to reorder.":""))});$("#edit").textContent=value?"×":"✎";$("#edit").setAttribute("aria-label",value?"Exit edit mode":"Edit Home");if(!value){selected=null;$$(".tile").forEach(t=>t.style.borderColor="");clearTimeout(longPressTimer);persistLayout()} }
 $("#edit").addEventListener("click",()=>setEditing(!editing));
