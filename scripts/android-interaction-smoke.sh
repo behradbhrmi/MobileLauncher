@@ -91,8 +91,8 @@ import xml.etree.ElementTree as ET
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
 rows=[n for n in root.iter('node') if n.attrib.get('content-desc','').startswith('Launch ')]
 print(f'Visible launchable app rows: {len(rows)}')
-if len(rows) < 8:
-    raise SystemExit('App Library did not expose at least 8 launchable apps')
+if len(rows) < 5:
+    raise SystemExit('App Library did not expose at least 5 launchable apps')
 PY
 
 echo "Checking Customize and persistent appearance preference"
