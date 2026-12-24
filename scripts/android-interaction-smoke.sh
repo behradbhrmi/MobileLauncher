@@ -130,7 +130,7 @@ PY
 IFS='|' read -r app_label point <<< "$choice"
 adb shell input tap $point
 sleep 2
-assert_visible 'Good day\\.'
+assert_visible 'Good day[.]'
 assert_visible "$app_label"
 
 echo "Checking tile resize and layout persistence across restart"
