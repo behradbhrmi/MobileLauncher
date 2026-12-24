@@ -49,9 +49,11 @@ jobs:
 
             This is an installable development preview of the native Android launcher shell.
 
-            - Metro Fluent Home tile canvas with persistent pinned apps and separate destinations with separate Search, Apps and Customize destinations.
+            - Metro Fluent Home tile canvas with persistent pinned apps and separate Home, Search, Apps and Customize destinations.
             - Android HOME intent integration.
-            - Installed-app discovery, dedicated App Library and app pinning/launching.\n            - Persistent Home groups and tile sizing, reordering and removal.\n            - Light/dark appearance controls.
+            - Installed-app discovery, dedicated App Library and app pinning/launching.
+            - Persistent Home groups and tile sizing, reordering and removal.
+            - Light/dark appearance controls.
             - Minimum supported Android version: Android 7.0 (API 24).
 
             ### Download
