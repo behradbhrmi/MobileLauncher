@@ -210,3 +210,57 @@ The goal is to learn from Microsoft's mature Android launcher while preserving t
 - [ ] Translate P0 items into focused implementation issues/PRs.
 - [ ] Track each feature as planned, in progress, implemented, and validated separately.
 - [ ] Keep this document updated when priorities or product decisions change.
+
+
+## 10. Microsoft Launcher — initial desk research (24 December 2026)
+
+> Review status: **initial public-source review completed; hands-on device audit still outstanding.** Feature availability can vary by app version, region, account, and Android version. Recheck before implementation.
+
+### Verified capabilities and observations
+
+| Area | Publicly documented behavior | Product implication |
+|---|---|---|
+| Glance/feed | Personalized feed can surface Outlook calendar, To Do, Sticky Notes, recent Microsoft 365 documents, and recent activity. | Treat Home as a useful personal dashboard, not merely a grid of app shortcuts. Keep our live-tile canvas visually distinct and provider-based. |
+| Setup/migration | Users can start fresh or import an existing home-screen layout. | Provide a safe import/onboarding path and explain what will and will not migrate. |
+| Personalization | Custom icon packs/adaptive icons, wallpapers including daily Bing imagery, and dark theme are listed. | Our Customize Studio should offer coherent theme, icon, wallpaper, tile and layout previews. |
+| Backup/restore | Backups can be stored locally or in OneDrive for transfer between phones or trying layouts. | Prioritize reliable local backup/restore first; evaluate optional cloud export later with explicit user choice. |
+| Gestures | Swipe, pinch, double-tap and other Home-surface gestures are advertised. Some optional actions use Accessibility Service permission. | Build configurable gestures, but preserve Android system navigation and explain sensitive permissions. |
+| Permission model | Public listing identifies optional microphone, photos/video, notifications, contacts, location, phone, camera and calendar permissions for particular functions. Microsoft says the launcher remains usable without them, with some feature limitations. | Use granular opt-in permissions and graceful feature fallbacks; never request all permissions at first launch. |
+| Feed/account/privacy | Microsoft's privacy statement says Glance data can sync across signed-in devices; News Feed can be personalized and include advertisements; weather can use location or a supplied postal code. | Make cloud sync and external content integrations optional and transparent. Keep local-first launcher functionality independent of account sign-in. |
+| Work profile | Microsoft describes support for Android work-profile separation. | Consider profile-aware app presentation only after core launcher behavior is stable and Android's profile boundaries are respected. |
+| Frequently used apps | Microsoft Support says the Frequently Used Apps order is automatically generated from usage and cannot be manually reordered or populated directly. | Preserve explicit user control: pinning, manual sorting, favorites and groups should not be overridden by usage ranking. |
+
+### Strengths worth learning from
+
+- A productivity-oriented feed brings together tasks, calendar, notes and recent work.
+- Setup supports both a fresh start and importing a previous launcher layout.
+- Backup/restore treats the Home layout as user data worth protecting.
+- Broad personalization and gesture support make the launcher adaptable.
+- Optional permissions and feature degradation are documented rather than making every permission a hard prerequisite.
+
+### Differentiation opportunities for Metro Fluent Mobile
+
+- Make the Home canvas genuinely tile-first, with meaningful live content and user-arranged tile sizes/groups; don't simply reproduce a feed page.
+- Keep the four-destination Home / Search / Apps / Customize navigation model.
+- Give users direct control over app ordering and tile composition.
+- Build universal Search across permitted local sources, not only around a vendor account/ecosystem.
+- Make experience packs switchable without changing content or behavior.
+- Keep Microsoft-account/cloud integrations optional; prioritize local functionality and privacy.
+- Preserve Android system gestures and avoid relying on Accessibility Service for core navigation.
+
+### Evidence and references
+
+- [Microsoft Support — Using Microsoft Launcher on Android](https://support.microsoft.com/en-us/office/using-microsoft-launcher-on-android) — setup, importing layouts, launcher behavior and frequently used apps.
+- [Google Play — Microsoft Launcher](https://play.google.com/store/apps/details?id=com.microsoft.launcher) — current public feature description, gestures, backup/restore and optional permissions. Listing observed 24 December 2026; recheck current version before relying on details.
+- [Microsoft Privacy Statement — Microsoft Launcher](https://www.microsoft.com/en-gb/privacyoobe/oobeprivacystatementblue) — Glance, News Feed, weather, backup and work-profile data practices.
+
+### Remaining hands-on audit
+
+- [ ] Install the current Google Play version on a test Android device and record the exact version/build.
+- [ ] Capture Home, Glance/feed, app drawer, search, folders, widgets, dock and Customize screens.
+- [ ] Exercise gestures and note any conflicts with Android system navigation.
+- [ ] Test onboarding with and without Microsoft account sign-in.
+- [ ] Decline optional permissions one by one and record which features degrade.
+- [ ] Test backup/restore and imported layout behavior.
+- [ ] Measure cold start, Home interaction smoothness, memory and battery behavior under comparable conditions.
+- [ ] Update this section with screenshots, reproducible observations, and adopt/adapt/differ/defer decisions.
