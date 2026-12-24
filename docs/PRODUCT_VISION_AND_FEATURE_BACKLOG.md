@@ -1,0 +1,212 @@
+# Product Vision and Future Feature Backlog
+
+> Status: planning baseline. This document records product direction and candidate capabilities for future implementation. Items are not commitments to ship every feature; scope is selected by priority, feasibility, Android platform constraints, privacy, and user feedback.
+
+## 1. Product vision
+
+Build a touch-first Android launcher with the character of Windows Phone / Windows 10 Mobile and the refinement of Windows 11 Fluent design. It should feel like a native mobile experience, not a desktop shell squeezed onto a phone.
+
+The product's approved direction is **Metro Fluent Mobile**:
+- Windows Phone live-tile identity, strong Metro typography, glanceable information, and direct manipulation.
+- Windows 11-inspired Fluent refinement: depth, subtle translucency/materials, rounded geometry, motion, and a polished dark Mica-inspired default.
+- A complete light theme as a first-class alternative.
+- Android is the primary platform. A Windows companion is a secondary/experimental direction.
+- Preserve Android system navigation and expected platform behavior.
+
+## 2. Experience architecture
+
+One shared launcher core, with replaceable visual experience packs. Switching packs must not change the user's content, tile data, app organization, or core behavior.
+
+Approved/default packs:
+1. Metro Fluent Mobile (default)
+2. Fluent Mobile
+3. Modern Metro
+4. Classic Mobile
+5. XP Nostalgia
+
+Future optional visual directions to evaluate:
+- Windows Aero nostalgia
+- Minimal Fluent
+
+Packs should be token- and component-driven (palette, typography, spacing, shape, materials, motion, tile treatments), not separate implementations of launcher behavior.
+
+## 3. Core navigation and information architecture
+
+The primary floating mobile dock has four destinations:
+- **Home** — personal, configurable live-tile canvas; not an app catalog.
+- **Search** — universal search across permitted local content and explicit web search.
+- **Apps** — complete installed-app library and organization.
+- **Customize** — preview-led personalization and experience-pack editor.
+
+The full app list belongs in Apps. Home should be a personal dashboard with pinned, glanceable, actionable tiles and widgets.
+
+Android Back, edge navigation, system gesture navigation, and accessibility expectations take priority over custom launcher gestures.
+
+## 4. Feature backlog
+
+### P0 — Core experience and release quality
+
+#### Home / live-tile canvas
+- Replace the sparse placeholder/app-list-like Home with a substantial, customizable Metro live-tile canvas.
+- Support tile sizes (compact, standard, wide, large), grouping, drag-and-drop ordering, and persistent layout.
+- Add meaningful tile types and content providers rather than decorative static blocks.
+- Add tile folders/groups and user-defined sections.
+- Support multiple Home pages or profiles, with a clear page-switching model.
+- Add tile context actions and an edit mode with obvious affordances.
+- Provide responsive layouts for compact, standard, and tall phones.
+- Define useful empty, loading, error, and offline states.
+- Add subtle, configurable tile animations; respect reduced-motion settings.
+- Explore native Android widget integration without compromising stability or battery life.
+
+#### Universal Search
+Search should go beyond installed apps. Implement a provider-based architecture with grouped, ranked results and explicit permission boundaries.
+
+Candidate searchable sources:
+- Installed apps and launcher shortcuts
+- Home tiles, groups, and launcher settings
+- Files and folders that Android makes available under scoped-storage rules
+- Photos and videos through MediaStore
+- Audio and other media through MediaStore
+- Contacts only after a clear user opt-in and runtime permission
+- Calendar items only with explicit opt-in and appropriate permission
+- Device settings and supported settings destinations
+- Notifications only where platform access is explicitly enabled by the user
+- Web search, initiated explicitly by the user
+- User-created shortcuts and launcher actions
+
+Search quality and interaction:
+- Debounced input, cancellation, stale-result protection, deterministic ranking, and provider-level failure isolation.
+- Clear category filters, grouped results, useful icons/metadata, and actionable result rows.
+- Quick actions, calculator/unit conversions, and command-like shortcuts as later enhancements.
+- Optional voice input, spelling tolerance, and on-device semantic search only after privacy, latency, and resource costs are assessed.
+- Do not silently upload local content or queries to external services.
+
+#### Apps / App Library
+- Complete alphabetical list and optional grid layouts.
+- Search, category/group organization, favorites, recently used, and hidden-app controls.
+- Long-press/context actions, multi-select, and shortcuts where Android supports them.
+- Reliable app refresh after install, update, uninstall, and package changes.
+
+#### Customize Studio
+- Build a visual, preview-led customization experience.
+- Experience-pack selection with clear previews.
+- Theme, accent, wallpaper, icon, tile color, tile size, density, layout, and dock options.
+- Preview changes before applying; support reset and safe defaults.
+- Keep personalization controls discoverable and usable on phone screens.
+
+#### Quality and release readiness
+- Test every dock destination, tile action, app launch, settings route, and customization control.
+- Validate persistence, migration, process recreation, permissions, and package-change behavior.
+- Add accessibility labels, touch-target checks, contrast checks, and reduced-motion behavior.
+- Keep browser prototype, native Android behavior, and documented specs aligned.
+- Distinguish build, unit, browser, emulator, and physical-device validation.
+- Publish installable APKs through GitHub Releases; Actions artifacts alone are not a user-facing release.
+
+### P1 — System surfaces and deeper interaction
+
+#### Notification Center and Quick Settings
+- Explore a launcher-owned notification overview and quick controls.
+- Use only Android-supported APIs and explicit user-granted notification access where required.
+- Do not imply that a third-party launcher can freely replace privileged system UI.
+- Provide clear permission education, graceful fallback, and revocation handling.
+
+#### Fluent Control Center
+- Design a touch-friendly panel for launcher-level controls and supported Android settings shortcuts.
+- Avoid duplicating or fighting the device's native Quick Settings gestures.
+
+#### Gesture system
+- Make supported launcher gestures configurable (for example: swipe actions, double tap, or tile-specific gestures).
+- Preserve Android Back, Home, Recents, and edge-navigation gestures.
+- Provide conflict detection, discoverable hints, and an easy reset.
+
+#### Widgets and dashboard
+- Add a dedicated widget/dashboard composition option.
+- Investigate Android AppWidgetHost integration, resize behavior, widget configuration, and lifecycle/battery implications.
+
+#### Tile Studio
+- Let users create and edit tiles with icon, label, color, size, action, and supported data source.
+- Provide safe action choices and clear permission boundaries.
+
+### P2 — Personalization and automation
+
+- Multiple launcher profiles and backup/restore.
+- Advanced icon/tile studio and user-defined tile templates.
+- Tile badges and glanceable status where data is legitimately available.
+- Wallpaper effects such as parallax, with performance and accessibility controls.
+- Optional automation rules and contextual layouts, always transparent and user-controlled.
+- Theme/experience-pack sharing or a curated theme catalog, subject to security and review.
+- A lightweight file-browsing surface only if it adds value beyond Android's existing file tools.
+
+### P3 — Exploratory directions
+
+#### External display / Continuum-inspired mode
+- Evaluate an optional external-display experience for keyboard, mouse, and larger screens.
+- This is secondary to the phone-first launcher and must not drive the primary UI architecture.
+
+#### Windows companion
+- Explore shared design contracts, settings synchronization, and companion workflows.
+- Do not let companion requirements compromise Android-first delivery.
+
+#### Advanced search
+- Evaluate local semantic indexing, natural-language commands, and cross-source ranking after the privacy and resource model is proven.
+
+## 5. Design and engineering principles
+
+- **Phone-first:** optimize for one-handed reach, touch targets, portrait use, and mobile performance.
+- **Metro clarity:** strong hierarchy, typography, purposeful color, glanceable information, and direct interaction.
+- **Fluent restraint:** materials and effects support content; they do not obscure it.
+- **One core, many skins:** experience packs change presentation, not user data or business logic.
+- **Composable modules:** Home, Search, Apps, Customize, widgets, and system surfaces use clear contracts and shared state/providers.
+- **Privacy by default:** local-first indexing; ask before accessing contacts, calendar, notifications, or other sensitive sources.
+- **Platform honesty:** respect Android permission, scoped-storage, background-execution, and system-UI limitations.
+- **Accessibility and performance:** contrast, semantics, reduced motion, battery, memory, and older-device behavior are release criteria.
+- **No cosmetic-only completion:** a screen is not complete until its controls, navigation, persistence, and error states work.
+
+## 6. Suggested delivery sequence
+
+1. **Stabilize the release pipeline and current native shell.** Keep installable GitHub Releases as the user testing gate.
+2. **Rebuild Home as the real live-tile canvas.** Make the Home/App distinction unmistakable.
+3. **Expand Search in parallel.** Prioritize MediaStore files/photos/videos/audio, then opt-in Contacts and other sources.
+4. **Complete Apps and Customize.** Deliver the full app library and preview-led experience-pack editor.
+5. **Raise quality.** Navigation, gestures, persistence, accessibility, migration, emulator and physical-device validation.
+6. **Add P1 system surfaces and widgets.**
+7. **Add P2 personalization/automation.**
+8. **Evaluate P3 external-display and Windows companion directions.**
+
+Work may proceed in parallel when modules are independent, but merge only focused changes with validation. Keep release blockers visible and do not treat a green build as proof that the product vision is complete.
+
+## 7. Competitive review — Microsoft Launcher for Android
+
+A structured review is a planned research task, not yet a completed product audit. Use the current Google Play listing, Microsoft's official support/documentation, and hands-on testing of the current app version where available.
+
+Review these areas:
+- Home/feed composition, app grid, folders, widgets, and personalization
+- Search scope, result presentation, and integration with Microsoft services
+- Dock, gestures, app drawer, notification badges, and contextual actions
+- Wallpaper, icon packs, themes, and layout backup/restore
+- Performance, onboarding, permission requests, privacy disclosures, and accessibility
+- Strengths, friction points, and gaps relative to Metro Fluent Mobile
+
+For each observed feature, record: behavior, evidence/source, user benefit, limitations, and decision (adopt the idea, adapt it, deliberately differ, or defer). Do not copy Microsoft's branding or assume a feature is available without verifying the current app version.
+
+The goal is to learn from Microsoft's mature Android launcher while preserving this project's distinct Windows Phone live-tile identity and touch-first Metro Fluent direction.
+
+## 8. Decision log
+
+- Approved product direction: Metro Fluent Mobile.
+- Android is primary; Windows companion is secondary/experimental.
+- Default Home: Metro Fluent Canvas with Windows Phone-inspired live tiles and Windows 11 Fluent refinement.
+- Default theme: dark Mica-inspired; full light theme required.
+- Primary dock: Home / Search / Apps / Customize.
+- Home is a customizable dashboard; Apps is the full app catalog.
+- Search must cover more than installed apps, subject to Android APIs and explicit permissions.
+- Preserve Android system navigation gestures.
+- Experience packs must preserve user content and core behavior.
+- Fresh installable APK must be published through GitHub Releases before user device testing.
+
+## 9. Working checklist
+
+- [ ] Complete the Microsoft Launcher competitive review and add evidence-based findings here.
+- [ ] Translate P0 items into focused implementation issues/PRs.
+- [ ] Track each feature as planned, in progress, implemented, and validated separately.
+- [ ] Keep this document updated when priorities or product decisions change.
