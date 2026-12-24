@@ -356,7 +356,7 @@ $("#toggleDashboard").addEventListener("click",()=>{
   applyDashboardEnabled();
   toast(dashboardEnabled?"Dashboard enabled · open it from Start":"Dashboard disabled");
 });
-$$($"[data-home-page]").forEach(button=>button.addEventListener("click",()=>{
+$$("[data-home-page]").forEach(button=>button.addEventListener("click",()=>{
   if(button.dataset.homePage==="dashboard")showDashboard();else showPage("Home");
 }));
 applyDashboardEnabled();
