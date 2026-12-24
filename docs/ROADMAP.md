@@ -78,3 +78,46 @@ A user-reported interaction defect is being addressed in [PR #2](https://github.
 3. Add native persistent Home layout and preferences, then bring tile rendering closer to the approved Metro Fluent Canvas.
 4. Preserve the browser prototype as the design/interaction reference.
 5. Continue to distinguish compile, browser, emulator, and physical-device results; physical-device validation remains outstanding.
+
+
+## Current execution board — 24 December 2026
+
+The product direction and approved Microsoft Launcher inspirations are recorded in [PRODUCT_VISION_AND_FEATURE_BACKLOG.md](PRODUCT_VISION_AND_FEATURE_BACKLOG.md). Four workstreams have been opened so they can proceed independently:
+
+| Workstream | Tracking | Priority | Dependency / gate |
+|---|---|---|---|
+| Metro Live Tile Home + Glance providers | [#18](https://github.com/behradbhrmi/MobileLauncher/issues/18) | P0 | Shared tile/provider contracts; native interaction and visual validation |
+| Universal Search + Android MediaStore | [#19](https://github.com/behradbhrmi/MobileLauncher/issues/19) | P0 | Scoped-storage and runtime-permission behavior; provider/action tests |
+| Local-first backup, restore + profiles | [#20](https://github.com/behradbhrmi/MobileLauncher/issues/20) | P1 | Versioned state schema, atomic persistence and migration tests |
+| Optional Productivity Dashboard | [#21](https://github.com/behradbhrmi/MobileLauncher/issues/21) | P1 | Reuse Glance/provider contracts; remain separate from primary Start canvas |
+
+### Parallel delivery rules
+
+- Home/Glance, Search/MediaStore, and state backup/profile work may proceed on isolated branches in parallel. Dashboard design and provider contracts can proceed in parallel, but its final integration should reuse the Home/Search contracts rather than inventing a second data system.
+- Keep PRs small and focused. Merge only after Android build, prototype/state tests, and relevant emulator coverage pass.
+- Do not let a new feature branch change release versioning or the release workflow unless required and reviewed separately.
+- Treat a green build as compile evidence, not proof of correct device behavior. Capture emulator evidence for supported flows; physical-device testing remains the user's final acceptance step.
+- Keep optional contacts/calendar/notification access opt-in. Media search must use scoped Android APIs and work gracefully when permission is denied.
+- Productivity Dashboard is optional and secondary; it must never replace the Metro Start/live-tile Home.
+- Backup/restore starts local-first. Cloud synchronization is a later optional capability, not a dependency.
+
+### Release gate
+
+- PR #16 (emulator smoke assertions) was merged to main as `b6702f9b` on 24 December 2026. Its Android validation and prototype validation checks had passed before merge.
+- PR #17 (product vision and feature backlog) was merged to main as `679c04eb` on 24 December 2026. Its prototype validation passed before merge.
+- Post-merge Android validation run #90 (`51630736710`) and prototype validation run #219 (`51630761867`) were still running at the time this board was updated.
+- The last downstream Android emulator smoke run (#14, `51627769811`) failed on stale Home/Search UI assertions. The corrected workflow has merged; the next downstream run must confirm the fix before the release gate is considered green.
+- v0.3.0 remains the latest published release in the recorded state. v0.3.1 must not be announced as available until the Android validation artifact has been verified and the manual release workflow has successfully published the APK to GitHub Releases.
+
+### Immediate execution sequence (parallel where safe)
+
+1. Watch post-merge Android and prototype validation; diagnose and fix any failures immediately.
+2. Confirm the corrected downstream emulator smoke workflow completes successfully.
+3. Publish v0.3.1 through the existing guarded manual workflow only after a successful main Android validation run; verify the APK asset on the Release page.
+4. In parallel, deliver the P0 Home/Glance and Search/MediaStore workstreams, with tests and updated screenshots.
+5. In parallel, implement the local-first profile/backup repository and design the optional secondary Productivity Dashboard against shared provider contracts.
+6. Integrate and validate all four streams, then proceed through remaining P1/P2/P3 roadmap items without sacrificing phone-first quality or release stability.
+
+### Status vocabulary
+
+Track each stream independently as **planned**, **in progress**, **implemented**, **validated**, and **released**. Do not mark an item complete merely because its issue exists, a branch was created, or a build passed.
