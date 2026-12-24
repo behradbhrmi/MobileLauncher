@@ -517,20 +517,20 @@ public sealed class MainActivity : Activity
 
     private void RenderHome(LinearLayout body)
     {
-        AddText(body, DateTime.Now.ToString("dddd, MMMM d").ToUpperInvariant(), 12, _accent, true, 0, 10);
+        AddText(body, DateTime.Now.ToString("dddd, MMMM d").ToUpperInvariant(), 11, _accent, true, 0, 6);
         AddText(body, "Start.", _experiencePack.DisplayTitleSp, _primary, true, 0, 2);
-        AddText(body, "Everything you need, one glance away.", _experiencePack.BodySp, _muted, false, 0, 18);
+        AddText(body, "Everything you need, one glance away.", _experiencePack.BodySp, _muted, false, 0, 12);
 
         var search = CreateActionSurface("⌕", "Search", "Find an app on your phone");
         search.Click += (_, _) => ShowScreen("search");
-        body.AddView(search, MatchWrap(bottom: 24));
+        body.AddView(search, MatchWrap(bottom: 14));
 
         foreach (var group in _state.Groups.OrderBy(x => x.Order))
         {
             var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             header.SetGravity(GravityFlags.CenterVertical);
             AddText(header, group.Title.ToUpperInvariant(), 12, _muted, true, 0, 0);
-            body.AddView(header, MatchWrap(top: 8, bottom: 10));
+            body.AddView(header, MatchWrap(top: 4, bottom: 7));
 
             if (group.Tiles.Count == 0)
             {
@@ -853,9 +853,9 @@ public sealed class MainActivity : Activity
         card.AddView(symbol, new LinearLayout.LayoutParams(Dp(42), Dp(46)));
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetPadding(Dp(12), 0, 0, 0);
-        var title = new TextView(this) { Text = displayTitle, TextSize = tile.Content.Provider == "system" && tile.Content.Key == "clock" ? 27 : _experiencePack.BodySp + 2, Typeface = Typeface.DefaultBold };
+        var title = new TextView(this) { Text = displayTitle, TextSize = tile.Content.Provider == "system" && tile.Content.Key == "clock" ? 23 : _experiencePack.BodySp + 2, Typeface = Typeface.DefaultBold };
         title.SetTextColor(tileForeground);
-        var detail = new TextView(this) { Text = displayDetail, TextSize = 13 };
+        var detail = new TextView(this) { Text = displayDetail, TextSize = 12 };
         detail.SetTextColor(_experiencePack.UseStrongTileColor ? Color.Argb(220, 255, 255, 255) : _muted);
         labels.AddView(title);
         labels.AddView(detail);
