@@ -28,7 +28,7 @@ Open [Metro Fluent Home prototype](docs/prototype/metro-fluent-home.html) in a b
 
 ## Native Android implementation
 
-The .NET 11 native Android project now builds in GitHub Actions and declares Android HOME intent handling. The current native work adds installed-app discovery, name search, and app launching through Android's package manager; that newest change is awaiting CI validation. This is an early implementation, not yet device-validated.
+The .NET 11 native Android project declares Android HOME intent handling. The v0.3.0 redesign branch introduces a dedicated Metro tile Home canvas, App Library, Search and Customize destinations, plus pinned-app tiles and persistent Home layout. The branch is awaiting Android CI/emulator validation; physical-device validation remains outstanding.
 
 - [Native Android source](src/Android/README.md)
 - [Android technology decision](docs/architecture/ANDROID_TECH_STACK_DECISION.md)

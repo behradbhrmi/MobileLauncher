@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           mkdir -p release-assets/normalized
           find release-assets -maxdepth 4 -type f -print
-          for name in MobileLauncher-0.2.0.apk SHA256SUMS.txt BUILD-INFO.txt; do
+          for name in MobileLauncher-0.3.0.apk SHA256SUMS.txt BUILD-INFO.txt; do
             source_file="$(find release-assets -maxdepth 4 -type f -name "$name" -print -quit)"
             if [ -z "$source_file" ]; then
               echo "Missing release artifact: $name"
@@ -36,33 +36,35 @@ jobs:
             fi
             cp "$source_file" "release-assets/normalized/$name"
           done
-          test -s release-assets/normalized/MobileLauncher-0.2.0.apk
+          test -s release-assets/normalized/MobileLauncher-0.3.0.apk
 
       - name: Publish versioned GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.0
-          name: Mobile Launcher v0.2.0
+          tag_name: v0.3.0
+          name: Mobile Launcher v0.3.0
           target_commitish: ${{ github.event.workflow_run.head_sha }}
           body: |
-            ## Mobile Launcher 0.2.0 — early Android preview
+            ## Mobile Launcher 0.3.0 — early Android preview
 
             This is an installable development preview of the native Android launcher shell.
 
-            - Metro Fluent-inspired native Home surface.
+            - Metro Fluent Home tile canvas with persistent pinned apps and separate Home, Search, Apps and Customize destinations.
             - Android HOME intent integration.
-            - Installed-app discovery, search, and app launching.
+            - Installed-app discovery, dedicated App Library and app pinning/launching.
+            - Persistent Home groups and tile sizing, reordering and removal.
+            - Light/dark appearance controls.
             - Minimum supported Android version: Android 7.0 (API 24).
 
             ### Download
 
-            - MobileLauncher-0.2.0.apk — installable APK.
+            - MobileLauncher-0.3.0.apk — installable APK.
             - SHA256SUMS.txt — SHA-256 checksum.
             - BUILD-INFO.txt — source commit and package metadata.
 
-            This is an early testing build, not a Play Store release. Emulator and device coverage is still evolving.
+            Live data providers/widgets and drag-and-drop tile placement are not included yet. This is an early testing build, not a Play Store release; emulator and physical-device coverage is still evolving.
           files: |
-            release-assets/normalized/MobileLauncher-0.2.0.apk
+            release-assets/normalized/MobileLauncher-0.3.0.apk
             release-assets/normalized/SHA256SUMS.txt
             release-assets/normalized/BUILD-INFO.txt
           fail_on_unmatched_files: true

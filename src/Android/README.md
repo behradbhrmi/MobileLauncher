@@ -6,14 +6,14 @@ This is the first native vertical slice, built with .NET for Android and platfor
 
 - Installable Android application targeting .NET 11 / Android API 24+.
 - Declares the supported HOME intent filter so Android can offer it as a Home app.
-- Renders an initial touch-friendly Metro Fluent-inspired Home surface from the platform-neutral core defaults.
-- Discovers activities that opt into the standard MAIN / LAUNCHER intent.
+- Renders a dedicated Metro Fluent Home tile canvas, separate App Library, Search and Customize destinations.
+- Discovers activities that opt into the standard MAIN / LAUNCHER intent, with alphabetical search.
 - Filters the discovered app catalog by app label and launches selected apps through Android's package manager.
 - Declares narrow package visibility for launcher activities rather than requesting broad package inventory access.
 
 ## Current limitations
 
-This is an early shell, not yet a production launcher. App catalog results are cached for the Activity lifetime; package install/uninstall broadcasts and refresh are not wired yet. The initial Home tiles remain preview content. Persistent user layout, experience-pack switching, shortcuts, widgets, full App Library navigation, default-launcher onboarding, and physical-device validation remain outstanding.
+This is an early shell, not yet a production launcher. The current v0.3.0 branch implements basic app pinning, tile resize, move up/down, removal, group creation and layout persistence. Drag-and-drop placement, adaptive multi-column tile packing, real app icons on tiles, group-specific app pinning, full experience-pack switching, shortcuts, widgets, default-launcher onboarding and physical-device validation remain outstanding. Android emulator validation is pending for this branch.
 
 ## Build
 
