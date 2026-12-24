@@ -24,7 +24,7 @@ dotnet workload install android
 dotnet publish src/Android/Launcher.Android.csproj -c Release -f net11.0-android -p:AndroidPackageFormat=apk
 ```
 
-The Android validation workflow builds the APK, runs the platform-neutral core smoke test, and installs/launches the APK in an Android 35 emulator. Successful builds are automatically published to the repository's GitHub Releases page as the prerelease v0.1.0, with the APK, SHA-256 checksum, and build metadata attached. The Actions artifact remains as a short-term backup.
+The Android validation workflow builds the APK, runs the platform-neutral core smoke test, and installs/launches the APK in an Android 35 emulator. The latest published development preview is [v0.3.1](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.3.1), with `MobileLauncher-0.3.1.apk`, `SHA256SUMS.txt`, and `BUILD-INFO.txt` attached. The Actions artifact remains a short-term backup; it is not a substitute for the GitHub Release.
 
 The release is a development preview, not a Play Store-signed production release. See the platform adapter contract in docs/architecture/ANDROID_PLATFORM_ADAPTER.md for capability and privacy boundaries.
 
