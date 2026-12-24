@@ -497,7 +497,8 @@ public sealed class MainActivity : Activity
 
         var scroll = new ScrollView(this) { FillViewport = true };
         var body = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        body.SetPadding(Dp(22), Dp(22), Dp(22), Dp(26));
+        // Keep the last setting/tile scrollable clear of the floating dock and Android navigation area.
+        body.SetPadding(Dp(22), Dp(22), Dp(22), Dp(112));
         body.SetBackgroundColor(_canvas);
         scroll.AddView(body);
         _contentHost.AddView(scroll, new LinearLayout.LayoutParams(
@@ -1010,8 +1011,17 @@ public sealed class MainActivity : Activity
         try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
         catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
-        row.AddView(icon, new LinearLayout.LayoutParams(Dp(40), Dp(42)));
-        var label = new TextView(this) { Text = app.Label, TextSize = 15, Gravity = GravityFlags.CenterVertical };
+        // Reserve a fixed icon column and explicit gap so labels never begin beneath the icon.
+        row.AddView(icon, new LinearLayout.LayoutParams(Dp(40), Dp(42))
+        { RightMargin = Dp(14) });
+        var label = new TextView(this)
+        {
+            Text = app.Label,
+            TextSize = 15,
+            Gravity = GravityFlags.CenterVertical,
+            MaxLines = 2,
+            Ellipsize = Android.Text.TextUtils.TruncateAt.End
+        };
         label.SetTextColor(_primary);
         row.AddView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
         row.Click += (_, _) => LaunchApp(app.PackageName);
