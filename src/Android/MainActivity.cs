@@ -99,7 +99,9 @@ public sealed class MainActivity : Activity
         {
             if (requestCode == 4201)
             {
-                var archive = LauncherProfileArchiveCodec.Export(_state, "default", "Default");
+                var activeProfile = _profileCatalog?.Profiles.FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, _profileCatalog.ActiveProfileId));
+                var archive = LauncherProfileArchiveCodec.Export(_state,
+                    activeProfile?.Id ?? "default", activeProfile?.Name ?? "Default");
                 using var output = ContentResolver?.OpenOutputStream(data.Data);
                 if (output is null) throw new IOException("The selected destination could not be opened.");
                 output.Write(archive, 0, archive.Length);
