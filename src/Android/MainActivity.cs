@@ -278,7 +278,15 @@ public sealed class MainActivity : Activity
             ContentDescription = $"{tile.Title}. {tile.Detail}. Long press for tile options."
         };
         card.SetGravity(GravityFlags.CenterVertical);
-        card.SetPadding(Dp(18), Dp(16), Dp(14), Dp(16));
+        var tileHeight = tile.Size switch
+        {
+            LauncherTileSize.Compact => 68,
+            LauncherTileSize.Standard => 86,
+            LauncherTileSize.Wide => 108,
+            LauncherTileSize.Large => 132,
+            _ => 86
+        };
+        card.SetPadding(Dp(18), Dp(tileHeight / 5), Dp(14), Dp(tileHeight / 5));
         var glyph = new TextView(this) { Text = tile.Glyph, TextSize = 28, Gravity = GravityFlags.Center };
         glyph.SetTextColor(_accent);
         card.AddView(glyph, new LinearLayout.LayoutParams(Dp(48), Dp(54)));
