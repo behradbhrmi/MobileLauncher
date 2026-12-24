@@ -8,6 +8,7 @@ using Android.Views.InputMethods;
 using Android.Widget;
 using MobileLauncher.Core;
 using MobileLauncher.Android.Platform;
+using MobileLauncher.Android.Platform.Search;
 
 namespace MobileLauncher.Android;
 
@@ -29,6 +30,8 @@ public sealed class MainActivity : Activity
     private Color _muted = Color.ParseColor("#A9BAC8");
     private Color _accent = Color.ParseColor("#35B8B0");
     private InstalledAppCatalog? _appCatalog;
+    private SearchCoordinator? _searchCoordinator;
+    private CancellationTokenSource? _searchCancellation;
     private LinearLayout? _root;
     private LinearLayout? _contentHost;
     private EditText? _searchInput;
@@ -44,6 +47,12 @@ public sealed class MainActivity : Activity
         var preferences = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private);
         _lightTheme = preferences?.GetBoolean("light-theme", false) ?? false;
         _appCatalog = new InstalledAppCatalog(PackageManager!);
+        _searchCoordinator = new SearchCoordinator([
+            new InstalledAppsSearchProvider(_appCatalog),
+            new LauncherHomeSearchProvider(() => _state),
+            new AndroidSettingsSearchProvider(),
+            new ExplicitWebSearchProvider()
+        ]);
         LoadState();
         ApplyThemeColors();
         Window?.SetStatusBarColor(_canvas);
@@ -124,6 +133,9 @@ public sealed class MainActivity : Activity
     private void ShowScreen(string screen)
     {
         _screen = screen;
+        _searchCancellation?.Cancel();
+        _searchCancellation?.Dispose();
+        _searchCancellation = null;
         _searchInput = null;
         if (_contentHost is null) return;
         if (_root is not null && _root.ChildCount > 1)
@@ -238,7 +250,7 @@ public sealed class MainActivity : Activity
         AddText(body, "Find anything.", 30, _primary, true, 0, 16);
         _searchInput = new EditText(this)
         {
-            Hint = "Search apps",
+            Hint = "Apps, settings, Home or web…",
             Text = _searchQuery,
             TextSize = 16,
             InputType = global::Android.Text.InputTypes.ClassText
@@ -247,15 +259,43 @@ public sealed class MainActivity : Activity
         body.AddView(_searchInput, MatchFixed(56, bottom: 16));
         var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
         body.AddView(results, MatchWrap());
-        void Update()
+        async void Update()
         {
+            _searchCancellation?.Cancel();
+            _searchCancellation?.Dispose();
+            _searchCancellation = new CancellationTokenSource();
+            var token = _searchCancellation.Token;
             results.RemoveAllViews();
-            var matches = _appCatalog?.Search(_searchQuery) ?? Array.Empty<InstalledApp>();
-            AddText(results, $"{matches.Count} APPS", 11, _muted, true, 0, 8);
-            foreach (var app in matches.Take(40))
-                results.AddView(CreateAppRow(app, true), MatchWrap(bottom: 6));
+            var query = _searchQuery.Trim();
+            if (query.Length < 2)
+            {
+                AddText(results, "Search across apps, Home tiles and Android settings. You can also send a query to your browser.", 14, _muted, false, 4, 8);
+                return;
+            }
+
+            AddText(results, "SEARCHING YOUR PHONE…", 11, _muted, true, 0, 8);
+            IReadOnlyList<SearchResult> matches;
+            try
+            {
+                matches = await (_searchCoordinator?.SearchAsync(query, 12, token)
+                    ?? Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>()));
+            }
+            catch (OperationCanceledException) { return; }
+            if (token.IsCancellationRequested || !StringComparer.Ordinal.Equals(query, _searchQuery.Trim())) return;
+
+            results.RemoveAllViews();
             if (matches.Count == 0)
-                AddText(results, "No matching apps found.", 14, _muted, false, 8, 8);
+            {
+                AddText(results, "No matches found. Try another word or search the web.", 14, _muted, false, 8, 8);
+                return;
+            }
+
+            foreach (var group in matches.GroupBy(x => x.Category))
+            {
+                AddText(results, $"{group.Key.ToString().ToUpperInvariant()} · {group.Count()}", 11, _muted, true, 10, 8);
+                foreach (var result in group)
+                    results.AddView(CreateSearchResultRow(result), MatchWrap(bottom: 6));
+            }
         }
         _searchInput.TextChanged += (_, _) => { _searchQuery = _searchInput.Text ?? ""; Update(); };
         Update();
@@ -265,6 +305,53 @@ public sealed class MainActivity : Activity
             var input = (InputMethodManager?)GetSystemService(global::Android.Content.Context.InputMethodService);
             input?.ShowSoftInput(_searchInput, ShowFlags.Implicit);
         });
+    }
+
+    private View CreateSearchResultRow(SearchResult result)
+    {
+        var row = new LinearLayout(this)
+        {
+            Orientation = Orientation.Vertical,
+            Background = RoundedSurface(_surface, 14),
+            Clickable = true,
+            Focusable = true,
+            ContentDescription = result.Title + ". " + result.Description
+        };
+        row.SetPadding(Dp(16), Dp(12), Dp(16), Dp(12));
+        var title = new TextView(this) { Text = result.Title, TextSize = 15, Typeface = Typeface.DefaultBold };
+        title.SetTextColor(_primary);
+        var description = new TextView(this) { Text = result.Description, TextSize = 12 };
+        description.SetTextColor(_muted);
+        row.AddView(title);
+        row.AddView(description);
+        row.Click += (_, _) => OpenSearchResult(result);
+        return row;
+    }
+
+    private void OpenSearchResult(SearchResult result)
+    {
+        switch (result.Category)
+        {
+            case SearchCategory.Apps:
+                if (!string.IsNullOrWhiteSpace(result.ActionKey)) LaunchApp(result.ActionKey);
+                break;
+            case SearchCategory.Home:
+                var tile = _state.Groups.SelectMany(x => x.Tiles)
+                    .FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, result.ActionKey));
+                if (tile is not null) OpenTile(tile);
+                break;
+            case SearchCategory.Settings:
+                if (!AndroidSettingsSearchProvider.TryOpen(this, result))
+                    Toast.MakeText(this, "This Android setting is not available on this device.", ToastLength.Short)?.Show();
+                break;
+            case SearchCategory.Web:
+                if (!ExplicitWebSearchProvider.TryOpen(this, result))
+                    Toast.MakeText(this, "No browser search activity is available.", ToastLength.Short)?.Show();
+                break;
+            default:
+                Toast.MakeText(this, "This search result is not available yet.", ToastLength.Short)?.Show();
+                break;
+        }
     }
 
     private void RenderApps(LinearLayout body)
