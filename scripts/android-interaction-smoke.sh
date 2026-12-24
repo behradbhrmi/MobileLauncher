@@ -108,35 +108,26 @@ echo "Pinning an installed app to Home"
 tap_node 'Add apps to Home' 'Add apps to Home setting'
 assert_visible 'Pin an app'
 dump_ui
-app_label="$(python3 - <<'PY'
+choice="$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
-for node in root.iter('node'):
+nodes=list(root.iter('node'))
+choices=[n for n in nodes if n.attrib.get('resource-id','').endswith('/text1') and n.attrib.get('text','').strip()]
+if not choices:
+    choices=[n for n in nodes if n.attrib.get('text','').strip() and n.attrib.get('text','').strip().lower() not in {'pin an app','cancel'}]
+for node in choices:
     text=node.attrib.get('text','').strip()
     bounds=node.attrib.get('bounds','')
-    if text and text.lower() not in {'pin an app','cancel'} and re.fullmatch(r'\[\d+,\d+\]\[\d+,\d+\]',bounds):
-        print(text)
+    m=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',bounds)
+    if m:
+        a,b,c,d=map(int,m.groups())
+        print(text + '|' + str((a+c)//2) + ' ' + str((b+d)//2))
         break
 else:
     raise SystemExit('No app choice appeared in the pin dialog')
 PY
 )"
-point="$(python3 - <<'PY'
-import re, xml.etree.ElementTree as ET
-root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
-for node in root.iter('node'):
-    text=node.attrib.get('text','').strip()
-    bounds=node.attrib.get('bounds','')
-    if text and text.lower() not in {'pin an app','cancel'}:
-        m=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',bounds)
-        if m:
-            a,b,c,d=map(int,m.groups())
-            print((a+c)//2,(b+d)//2)
-            break
-else:
-    raise SystemExit('No app choice appeared in the pin dialog')
-PY
-)"
+IFS='|' read -r app_label point <<< "$choice"
 adb shell input tap $point
 sleep 2
 assert_visible 'Good day\\.'
@@ -147,6 +138,7 @@ long_press_node 'Long press for tile options' "pinned app tile"
 tap_node 'Resize' 'Resize tile action'
 tap_node 'Large' 'Large tile size'
 assert_visible "$app_label"
+sleep 2
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 sleep 3
