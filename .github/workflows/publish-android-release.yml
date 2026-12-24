@@ -16,6 +16,20 @@ jobs:
   publish-release:
     runs-on: ubuntu-24.04
     steps:
+      - name: Verify selected Android validation run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run_json="$(gh run view "$RUN_ID" --json conclusion,status,headBranch,workflowName)"
+          echo "$run_json"
+          test "$(jq -r '.conclusion' <<< "$run_json")" = "success"
+          test "$(jq -r '.status' <<< "$run_json")" = "completed"
+          test "$(jq -r '.headBranch' <<< "$run_json")" = "main"
+          test "$(jq -r '.workflowName' <<< "$run_json")" = "Android validation"
+
       - name: Download APK from selected Android validation run
         uses: actions/download-artifact@v4
         with:
