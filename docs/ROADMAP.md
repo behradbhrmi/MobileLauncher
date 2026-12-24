@@ -38,7 +38,7 @@ Important distinctions:
 - Latest published preview: [v0.3.1](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.3.1). It is a prerelease with an installable APK, SHA-256 file and build metadata.
 - Four user-provided device screenshots for v0.3.1 are present on current `main` under `docs/test-results/v0.3.1`. The screenshots were uploaded after the v0.3.1 tag was created, so they are review evidence on main, not necessarily contents of the tagged source.
 - The screenshots show Home, Search, Apps and Customize. They are visual evidence only; they do not prove all controls or workflows function.
-- Current main has no open pull requests at the time this roadmap was reconciled. The earlier PR #46 entry is therefore no longer an active integration item.
+- The earlier PR #46 entry is no longer an active integration item. This documentation reconciliation is carried by [PR #50](https://github.com/behradbhrmi/MobileLauncher/pull/50).
 - Profile archive export/import and named profile management are recorded as implemented in the existing project baseline. Cloud sync remains optional/future.
 - Dashboard remains a prototype/secondary page; native Dashboard is not a release blocker for the current UI-hardening pass.
 
