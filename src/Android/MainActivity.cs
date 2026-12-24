@@ -188,6 +188,7 @@ public sealed class MainActivity : Activity
             AddSmallButton(actions, "Add apps", () => ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id));
             AddSmallButton(actions, "New group", CreateGroup);
             AddSmallButton(actions, "Done", () => { _editMode = false; ShowScreen("home"); });
+            AddText(body, "Long-press a tile, then drag it onto another tile to change its position.", 12, _muted, false, 12, 0);
             body.AddView(actions, MatchWrap(top: 8));
         }
         else
@@ -316,7 +317,9 @@ public sealed class MainActivity : Activity
             Clickable = true,
             Focusable = true,
             LongClickable = true,
-            ContentDescription = $"{tile.Title}. {tile.Detail}. Long press for tile options."
+            ContentDescription = _editMode
+                ? $"{tile.Title}. {tile.Detail}. Long press and drag to reorder."
+                : $"{tile.Title}. {tile.Detail}. Long press for tile options."
         };
         card.SetGravity(GravityFlags.CenterVertical);
         var tileHeight = tile.Size switch
