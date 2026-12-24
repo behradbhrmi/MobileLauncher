@@ -63,7 +63,7 @@ jobs:
           heap-size: 512M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            set -euo pipefail
+            set -eu
             test -s "$APK_PATH"
             adb install "$APK_PATH"
             adb shell pm path com.behradbhrmi.mobilelauncher | grep -F com.behradbhrmi.mobilelauncher
