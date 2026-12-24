@@ -126,6 +126,12 @@ public sealed class MainActivity : Activity
         _screen = screen;
         _searchInput = null;
         if (_contentHost is null) return;
+        if (_root is not null && _root.ChildCount > 1)
+        {
+            _root.RemoveViewAt(1);
+            _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, Dp(76)));
+        }
         _contentHost.RemoveAllViews();
         _contentHost.SetBackgroundColor(_canvas);
 
