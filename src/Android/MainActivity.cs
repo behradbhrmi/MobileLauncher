@@ -395,6 +395,8 @@ public sealed class MainActivity : Activity
         AddSetting(body, "Add apps to Home", "Choose installed apps to pin", () =>
             ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id));
         AddSetting(body, "Create group", "Organize your Start screen", CreateGroup);
+        AddSetting(body, "Export profile", "Save a local backup of your Home layout and preferences", ExportProfile);
+        AddSetting(body, "Restore profile", "Import a validated launcher backup", RestoreProfile);
     }
 
     private View CreateTile(LauncherTile tile)
