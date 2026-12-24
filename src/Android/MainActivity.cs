@@ -75,7 +75,7 @@ public sealed class MainActivity : Activity
     {
         base.OnResume();
         _appCatalog?.Refresh();
-        if (_screen == "apps" || _screen == "search") ShowScreen(_screen);
+        if (_screen is "home" or "apps" or "search") ShowScreen(_screen);
     }
 
     public override void OnBackPressed()
@@ -96,7 +96,15 @@ public sealed class MainActivity : Activity
 
     private static LauncherState CreateInitialState() => new(
         1,
-        [new LauncherGroup("favorites", "Favorites", 0, Array.Empty<LauncherTile>())],
+        [
+            new LauncherGroup("favorites", "At a glance", 0,
+            [
+                new LauncherTile("clock", "favorites", 0, LauncherTileSize.Wide,
+                    "Time", "Local time and date", "◷", new TileContentReference("system", "clock")),
+                new LauncherTile("battery", "favorites", 1, LauncherTileSize.Standard,
+                    "Battery", "Device charge level", "▰", new TileContentReference("system", "battery"))
+            ])
+        ],
         new LauncherPreferences("metro-fluent", "dark", "balanced", "canvas"));
 
     private void LoadState()
@@ -401,6 +409,7 @@ public sealed class MainActivity : Activity
     {
         var tileColor = GetTileSurfaceColor(tile);
         var tileForeground = _experiencePack.UseStrongTileColor ? Color.White : _primary;
+        var (displayTitle, displayDetail) = GetTilePresentation(tile);
         var card = new LinearLayout(this)
         {
             Orientation = Orientation.Horizontal,
@@ -409,8 +418,8 @@ public sealed class MainActivity : Activity
             Focusable = true,
             LongClickable = true,
             ContentDescription = _editMode
-                ? $"{tile.Title}. {tile.Detail}. Long press and drag to reorder."
-                : $"{tile.Title}. {tile.Detail}. Long press for tile options."
+                ? $"{displayTitle}. {displayDetail}. Long press and drag to reorder."
+                : $"{displayTitle}. {displayDetail}. Long press for tile options."
         };
         card.SetGravity(GravityFlags.CenterVertical);
         var tileHeight = tile.Size switch
@@ -440,9 +449,9 @@ public sealed class MainActivity : Activity
         card.AddView(symbol, new LinearLayout.LayoutParams(Dp(42), Dp(46)));
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetPadding(Dp(12), 0, 0, 0);
-        var title = new TextView(this) { Text = tile.Title, TextSize = _experiencePack.BodySp + 2, Typeface = Typeface.DefaultBold };
+        var title = new TextView(this) { Text = displayTitle, TextSize = tile.Content.Provider == "system" && tile.Content.Key == "clock" ? 27 : _experiencePack.BodySp + 2, Typeface = Typeface.DefaultBold };
         title.SetTextColor(tileForeground);
-        var detail = new TextView(this) { Text = tile.Detail, TextSize = 13 };
+        var detail = new TextView(this) { Text = displayDetail, TextSize = 13 };
         detail.SetTextColor(_experiencePack.UseStrongTileColor ? Color.Argb(220, 255, 255, 255) : _muted);
         labels.AddView(title);
         labels.AddView(detail);
@@ -528,6 +537,30 @@ public sealed class MainActivity : Activity
         ShowScreen("home");
     }
 
+    private (string Title, string Detail) GetTilePresentation(LauncherTile tile)
+    {
+        if (tile.Content.Provider != "system")
+            return (tile.Title, tile.Detail);
+
+        if (tile.Content.Key == "clock")
+        {
+            var now = DateTime.Now;
+            return (now.ToString("HH:mm"), now.ToString("dddd, MMMM d"));
+        }
+
+        if (tile.Content.Key == "battery")
+        {
+            // Android BATTERY_PROPERTY_CAPACITY; available without a runtime permission.
+            var manager = GetSystemService(BatteryService) as BatteryManager;
+            var level = manager?.GetIntProperty(4) ?? -1;
+            return level is >= 0 and <= 100
+                ? ($"{level}%", "Current device battery")
+                : ("Battery", "Battery status unavailable");
+        }
+
+        return (tile.Title, tile.Detail);
+    }
+
     private void OpenTile(LauncherTile tile)
     {
         if (tile.Content.Provider == "android")
@@ -535,7 +568,27 @@ public sealed class MainActivity : Activity
             LaunchApp(tile.Content.Key);
             return;
         }
-        Toast.MakeText(this, $"{tile.Title} is a local preview tile for now.", ToastLength.Short)?.Show();
+
+        if (tile.Content.Provider == "system")
+        {
+            var action = tile.Content.Key switch
+            {
+                "clock" => "android.intent.action.SHOW_ALARMS",
+                "battery" => "android.settings.BATTERY_SAVER_SETTINGS",
+                _ => null
+            };
+            if (action is not null)
+            {
+                try { StartActivity(new global::Android.Content.Intent(action)); }
+                catch (global::Android.Content.ActivityNotFoundException)
+                {
+                    Toast.MakeText(this, "This device does not expose that destination.", ToastLength.Short)?.Show();
+                }
+            }
+            return;
+        }
+
+        Toast.MakeText(this, $"{tile.Title} is not available yet.", ToastLength.Short)?.Show();
     }
 
     private View CreateAppRow(InstalledApp app, bool showPin)
