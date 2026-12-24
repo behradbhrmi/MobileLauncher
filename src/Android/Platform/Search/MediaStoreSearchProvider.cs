@@ -18,7 +18,7 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
     ];
 
     private readonly ContentResolver _resolver;
-    private readonly Android.Net.Uri _collection;
+    private readonly global::Android.Net.Uri _collection;
     private readonly Func<bool> _hasPermission;
 
     public MediaStoreSearchProvider(
