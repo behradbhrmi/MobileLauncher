@@ -1,10 +1,12 @@
 name: Publish Android release
 
 on:
-  workflow_run:
-    workflows: ["Android validation"]
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Android validation workflow run ID containing the APK artifact
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -12,63 +14,73 @@ permissions:
 
 jobs:
   publish-release:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Download APK from successful Android validation
+      - name: Verify selected Android validation run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run_json="$(gh run view "$RUN_ID" --json conclusion,status,headBranch,workflowName)"
+          echo "$run_json"
+          test "$(jq -r '.conclusion' <<< "$run_json")" = "success"
+          test "$(jq -r '.status' <<< "$run_json")" = "completed"
+          test "$(jq -r '.headBranch' <<< "$run_json")" = "main"
+          test "$(jq -r '.workflowName' <<< "$run_json")" = "Android validation"
+
+      - name: Download APK from selected Android validation run
         uses: actions/download-artifact@v4
         with:
           name: MobileLauncher-Android-APK
           path: release-assets
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
 
-      - name: Normalize downloaded release assets
+      - name: Normalize assets and derive release version
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p release-assets/normalized
           find release-assets -maxdepth 4 -type f -print
-          for name in MobileLauncher-0.3.0.apk SHA256SUMS.txt BUILD-INFO.txt; do
-            source_file="$(find release-assets -maxdepth 4 -type f -name "$name" -print -quit)"
-            if [ -z "$source_file" ]; then
-              echo "Missing release artifact: $name"
-              exit 1
-            fi
-            cp "$source_file" "release-assets/normalized/$name"
-          done
-          test -s release-assets/normalized/MobileLauncher-0.3.0.apk
+          version="$(awk '/^Version:/{print $2; exit}' "$(find release-assets -maxdepth 4 -type f -name BUILD-INFO.txt -print -quit)")"
+          if [ -z "$version" ]; then
+            echo "Could not determine application version from BUILD-INFO.txt"
+            exit 1
+          fi
+          apk="$(find release-assets -maxdepth 4 -type f -name 'MobileLauncher-*.apk' -print -quit)"
+          sums="$(find release-assets -maxdepth 4 -type f -name SHA256SUMS.txt -print -quit)"
+          info="$(find release-assets -maxdepth 4 -type f -name BUILD-INFO.txt -print -quit)"
+          test -s "$apk" && test -s "$sums" && test -s "$info"
+          cp "$apk" "release-assets/normalized/MobileLauncher-$version.apk"
+          cp "$sums" release-assets/normalized/SHA256SUMS.txt
+          cp "$info" release-assets/normalized/BUILD-INFO.txt
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to overwrite it."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: Publish versioned GitHub Release
+      - name: Publish a new, non-overwriting GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.0
-          name: Mobile Launcher v0.3.0
-          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: Mobile Launcher v${{ steps.release.outputs.version }}
           body: |
-            ## Mobile Launcher 0.3.0 — early Android preview
+            Installable Android development preview.
 
-            This is an installable development preview of the native Android launcher shell.
-
-            - Metro Fluent Home tile canvas with persistent pinned apps and separate Home, Search, Apps and Customize destinations.
-            - Android HOME intent integration.
-            - Installed-app discovery, dedicated App Library and app pinning/launching.
-            - Persistent Home groups and tile sizing, reordering and removal.
-            - Light/dark appearance controls.
-            - Minimum supported Android version: Android 7.0 (API 24).
-
-            ### Download
-
-            - MobileLauncher-0.3.0.apk — installable APK.
-            - SHA256SUMS.txt — SHA-256 checksum.
-            - BUILD-INFO.txt — source commit and package metadata.
-
-            Live data providers/widgets and drag-and-drop tile placement are not included yet. This is an early testing build, not a Play Store release; emulator and physical-device coverage is still evolving.
+            This release is created only when explicitly requested for a successful Android validation run. Existing releases are never overwritten.
           files: |
-            release-assets/normalized/MobileLauncher-0.3.0.apk
+            release-assets/normalized/MobileLauncher-${{ steps.release.outputs.version }}.apk
             release-assets/normalized/SHA256SUMS.txt
             release-assets/normalized/BUILD-INFO.txt
           fail_on_unmatched_files: true
-          overwrite_files: true
+          overwrite_files: false
           draft: false
           prerelease: true
           make_latest: false
