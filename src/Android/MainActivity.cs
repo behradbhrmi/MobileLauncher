@@ -408,11 +408,11 @@ public sealed class MainActivity : Activity
             return;
         }
         var names = apps.Select(x => x.Label).ToArray();
-        new AlertDialog.Builder(this)
-            .SetTitle("Pin an app")
-            .SetItems(names, (_, args) => PinApp(apps[args.Which], groupId))
-            .SetNegativeButton("Cancel", (_, _) => { })
-            .Show();
+        var dialog = new AlertDialog.Builder(this);
+        dialog.SetTitle("Pin an app");
+        dialog.SetItems(names, (_, args) => PinApp(apps[args.Which], groupId));
+        dialog.SetNegativeButton("Cancel", (_, _) => { });
+        dialog.Show();
     }
 
     private void ShowAppPickerForSingle(InstalledApp app)
@@ -444,34 +444,34 @@ public sealed class MainActivity : Activity
     private void ShowTileOptions(LauncherTile tile)
     {
         var options = new[] { "Resize", "Move up", "Move down", "Remove from Home" };
-        new AlertDialog.Builder(this)
-            .SetTitle(tile.Title)
-            .SetItems(options, (_, args) =>
+        var dialog = new AlertDialog.Builder(this);
+        dialog.SetTitle(tile.Title);
+        dialog.SetItems(options, (_, args) =>
+        {
+            switch (args.Which)
             {
-                switch (args.Which)
-                {
-                    case 0: ShowResizeOptions(tile); break;
-                    case 1: MoveTile(tile, -1); break;
-                    case 2: MoveTile(tile, 1); break;
-                    case 3: RemoveTile(tile); break;
-                }
-            })
-            .SetNegativeButton("Cancel", (_, _) => { })
-            .Show();
+                case 0: ShowResizeOptions(tile); break;
+                case 1: MoveTile(tile, -1); break;
+                case 2: MoveTile(tile, 1); break;
+                case 3: RemoveTile(tile); break;
+            }
+        });
+        dialog.SetNegativeButton("Cancel", (_, _) => { });
+        dialog.Show();
     }
 
     private void ShowResizeOptions(LauncherTile tile)
     {
         var sizes = new[] { "Compact", "Standard", "Wide", "Large" };
-        new AlertDialog.Builder(this)
-            .SetTitle("Tile size")
-            .SetItems(sizes, (_, args) =>
-            {
-                var size = (LauncherTileSize)args.Which;
-                UpdateTile(tile, tile with { Size = size });
-            })
-            .SetNegativeButton("Cancel", (_, _) => { })
-            .Show();
+        var dialog = new AlertDialog.Builder(this);
+        dialog.SetTitle("Tile size");
+        dialog.SetItems(sizes, (_, args) =>
+        {
+            var size = (LauncherTileSize)args.Which;
+            UpdateTile(tile, tile with { Size = size });
+        });
+        dialog.SetNegativeButton("Cancel", (_, _) => { });
+        dialog.Show();
     }
 
     private void MoveTile(LauncherTile tile, int direction)
@@ -515,20 +515,20 @@ public sealed class MainActivity : Activity
     private void CreateGroup()
     {
         var input = new EditText(this) { Hint = "Group name" };
-        new AlertDialog.Builder(this)
-            .SetTitle("New Home group")
-            .SetView(input)
-            .SetPositiveButton("Create", (_, _) =>
-            {
-                var name = input.Text?.Trim();
-                if (string.IsNullOrWhiteSpace(name)) return;
-                var group = new LauncherGroup(Guid.NewGuid().ToString("N"), name, _state.Groups.Count, Array.Empty<LauncherTile>());
-                _state = _state with { Groups = _state.Groups.Append(group).ToArray() };
-                SaveState();
-                ShowScreen("home");
-            })
-            .SetNegativeButton("Cancel", (_, _) => { })
-            .Show();
+        var dialog = new AlertDialog.Builder(this);
+        dialog.SetTitle("New Home group");
+        dialog.SetView(input);
+        dialog.SetPositiveButton("Create", (_, _) =>
+        {
+            var name = input.Text?.Trim();
+            if (string.IsNullOrWhiteSpace(name)) return;
+            var group = new LauncherGroup(Guid.NewGuid().ToString("N"), name, _state.Groups.Count, Array.Empty<LauncherTile>());
+            _state = _state with { Groups = _state.Groups.Append(group).ToArray() };
+            SaveState();
+            ShowScreen("home");
+        });
+        dialog.SetNegativeButton("Cancel", (_, _) => { });
+        dialog.Show();
     }
 
     private void ToggleTheme()
