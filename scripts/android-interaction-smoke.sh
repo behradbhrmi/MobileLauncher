@@ -149,6 +149,7 @@ assert_visible 'Work.*ACTIVE'
 tap_node 'Delete' 'Delete active Work profile'
 tap_node 'Delete' 'Confirm profile deletion'
 assert_visible 'Default.*ACTIVE'
+tap_node 'Back' 'Return to Customize after profile deletion'
 
 echo "Pinning an installed app to Home"
 tap_node 'Add apps to Home' 'Add apps to Home setting'
