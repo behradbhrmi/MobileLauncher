@@ -344,7 +344,7 @@ public sealed class MainActivity : Activity
 
     private void CreateProfileDialog()
     {
-        var input = new EditText(this) { Hint = "Profile name", SingleLine = true };
+        var input = new EditText(this) { Hint = "Profile name", InputType = global::Android.Text.InputTypes.ClassText };
         input.SetPadding(Dp(16), Dp(10), Dp(16), Dp(10));
         new AlertDialog.Builder(this).SetTitle("Create profile")
             .SetMessage("A copy of your current Home layout and preferences will be saved.")
@@ -368,7 +368,7 @@ public sealed class MainActivity : Activity
     {
         var current = _profileCatalog?.Profiles.FirstOrDefault(x => x.Id == profileId);
         if (current is null) return;
-        var input = new EditText(this) { Text = current.Name, SingleLine = true };
+        var input = new EditText(this) { Text = current.Name, InputType = global::Android.Text.InputTypes.ClassText };
         input.SetPadding(Dp(16), Dp(10), Dp(16), Dp(10));
         new AlertDialog.Builder(this).SetTitle("Rename profile").SetView(input)
             .SetPositiveButton("Save", (_, _) =>
