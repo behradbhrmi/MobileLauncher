@@ -44,6 +44,8 @@ Important distinctions:
 
 ## Screenshot review findings (25 December 2026)
 
+**P0 disposition:** App Library row spacing/label constraints and Customize bottom scroll clearance were implemented in PR #51. The Android Release build and emulator interaction smoke passed on commit `bf68db8`; PR #51, including the version-independent APK discovery workflow adjustment, was squash-merged as `ca0117c`. Physical-device re-verification remains pending.
+
 | Priority | Finding | Required outcome | Validation gate |
 |---|---|---|---|
 | P0 | App Library icon/label spacing is too tight and may overlap | Stable icon column, deliberate gap, constrained label width; wrap/ellipsize long names | Long labels, narrow viewport, large fonts, RTL, TalkBack |
@@ -55,9 +57,9 @@ Important distinctions:
 
 ## Immediate execution sequence
 
-1. Fix the two P0 native layout defects: App Library row geometry and Customize bottom inset/scroll clearance.
-2. Run focused Android build and interaction checks for Apps, Customize, dock navigation and profile controls; record emulator and physical-device evidence separately.
-3. Tune Home tile density, clock prominence and theme surface consistency without inserting synthetic data.
+1. P0 native layout fixes are implemented in PR #51; Android build and emulator interaction smoke passed on the source-fix commit. PR #51 is merged as `ca0117c`.
+2. Home density refinement is in progress: reduce nonessential vertical gaps and clock prominence while preserving user-selected tile sizes and avoiding synthetic content.
+3. Complete coherent light/dark surface-token review across all four destinations; verify status/navigation bars and card contrast.
 4. Validate Search result activation and provider behavior, including permission denial/revocation and unsupported-source states.
 5. Run accessibility checks: TalkBack, enlarged fonts, RTL labels, contrast, focus order and touch targets.
 6. Reconcile browser prototype and native behavior/specifications; keep the Dashboard optional and secondary.
