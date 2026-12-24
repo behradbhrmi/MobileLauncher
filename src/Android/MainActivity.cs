@@ -60,6 +60,9 @@ public sealed class MainActivity : Activity
                 () => HasMediaPermission(SearchCategory.Videos)),
             new MediaStoreSearchProvider(ContentResolver!, SearchCategory.Audio,
                 () => HasMediaPermission(SearchCategory.Audio)),
+            new ContactsSearchProvider(ContentResolver!, HasContactsPermission),
+            new CalendarSearchProvider(ContentResolver!, HasCalendarPermission),
+            new DocumentsTreeSearchProvider(ContentResolver!, GetSelectedDocumentTree),
             new AndroidSettingsSearchProvider(),
             new ExplicitWebSearchProvider()
         ]);
@@ -97,7 +100,16 @@ public sealed class MainActivity : Activity
 
         try
         {
-            if (requestCode == 4201)
+            if (requestCode == 4203)
+            {
+                var flags = data.Flags & (global::Android.Content.ActivityFlags.GrantReadUriPermission | global::Android.Content.ActivityFlags.GrantWriteUriPermission);
+                ContentResolver?.TakePersistableUriPermission(data.Data, flags);
+                GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                    ?.Edit()?.PutString("search-document-tree-uri", data.Data.ToString())?.Commit();
+                Toast.MakeText(this, "Document folder added to Search.", ToastLength.Short)?.Show();
+                ShowScreen("search");
+            }
+            else if (requestCode == 4201)
             {
                 var activeProfile = _profileCatalog?.Profiles.FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, _profileCatalog.ActiveProfileId));
                 var archive = LauncherProfileArchiveCodec.Export(_state,
@@ -176,7 +188,7 @@ public sealed class MainActivity : Activity
         global::Android.Content.PM.Permission[] grantResults)
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 4102 && _screen == "search")
+        if ((requestCode is 4102 or 4103 or 4104) && _screen == "search")
             ShowScreen("search");
     }
 
@@ -201,6 +213,35 @@ public sealed class MainActivity : Activity
             && CheckSelfPermission(global::Android.Manifest.Permission.ReadMediaVisualUserSelected)
                 == global::Android.Content.PM.Permission.Granted;
     }
+
+    private global::Android.Net.Uri? GetSelectedDocumentTree()
+    {
+        var value = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+            ?.GetString("search-document-tree-uri", null);
+        return string.IsNullOrWhiteSpace(value) ? null : global::Android.Net.Uri.Parse(value);
+    }
+
+    private void ChooseDocumentFolder()
+    {
+        var intent = new global::Android.Content.Intent(global::Android.Content.Intent.ActionOpenDocumentTree);
+        intent.AddFlags(global::Android.Content.ActivityFlags.GrantReadUriPermission |
+            global::Android.Content.ActivityFlags.GrantPersistableUriPermission);
+        StartActivityForResult(intent, 4203);
+    }
+
+    private bool HasContactsPermission() =>
+        CheckSelfPermission(global::Android.Manifest.Permission.ReadContacts)
+            == global::Android.Content.PM.Permission.Granted;
+
+    private bool HasCalendarPermission() =>
+        CheckSelfPermission(global::Android.Manifest.Permission.ReadCalendar)
+            == global::Android.Content.PM.Permission.Granted;
+
+    private void RequestContactsSearchPermission() =>
+        RequestPermissions([global::Android.Manifest.Permission.ReadContacts], 4103);
+
+    private void RequestCalendarSearchPermission() =>
+        RequestPermissions([global::Android.Manifest.Permission.ReadCalendar], 4104);
 
     private void RequestMediaSearchPermissions()
     {
@@ -577,6 +618,27 @@ public sealed class MainActivity : Activity
             AddSmallButton(permissionActions, "Enable media search", RequestMediaSearchPermissions);
             body.AddView(permissionActions, MatchWrap(bottom: 12));
         }
+        if (GetSelectedDocumentTree() is null)
+        {
+            AddText(body, "Search documents in a folder you choose. Access stays limited to that folder.", 12, _muted, false, 0, 4);
+            var documentActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            AddSmallButton(documentActions, "Choose document folder", ChooseDocumentFolder);
+            body.AddView(documentActions, MatchWrap(bottom: 8));
+        }
+        if (!HasContactsPermission())
+        {
+            AddText(body, "Contacts search is optional and stays on this device.", 12, _muted, false, 0, 4);
+            var contactActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            AddSmallButton(contactActions, "Enable contacts search", RequestContactsSearchPermission);
+            body.AddView(contactActions, MatchWrap(bottom: 8));
+        }
+        if (!HasCalendarPermission())
+        {
+            AddText(body, "Calendar search is optional and stays on this device.", 12, _muted, false, 0, 4);
+            var calendarActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            AddSmallButton(calendarActions, "Enable calendar search", RequestCalendarSearchPermission);
+            body.AddView(calendarActions, MatchWrap(bottom: 8));
+        }
         var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
         body.AddView(results, MatchWrap());
         async void Update()
@@ -668,6 +730,18 @@ public sealed class MainActivity : Activity
                 if (!ExplicitWebSearchProvider.TryOpen(this, result))
                     Toast.MakeText(this, "No browser search activity is available.", ToastLength.Short)?.Show();
                 break;
+            case SearchCategory.Contacts:
+            case SearchCategory.Calendar:
+                if (!string.IsNullOrWhiteSpace(result.ActionKey))
+                {
+                    try { StartActivity(new global::Android.Content.Intent(global::Android.Content.Intent.ActionView, global::Android.Net.Uri.Parse(result.ActionKey))); }
+                    catch (global::Android.Content.ActivityNotFoundException)
+                    {
+                        Toast.MakeText(this, "No app can open this item.", ToastLength.Short)?.Show();
+                    }
+                }
+                break;
+            case SearchCategory.Files:
             case SearchCategory.Photos:
             case SearchCategory.Videos:
             case SearchCategory.Audio:
