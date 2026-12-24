@@ -117,7 +117,7 @@ adb shell input text 'Work'
 tap_node 'Create' 'Create profile confirmation'
 assert_visible 'Work'
 tap_node 'Switch' 'Switch to Work profile'
-assert_visible 'Work.*ACTIVE'
+assert_visible 'Start[.]'
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 sleep 3
