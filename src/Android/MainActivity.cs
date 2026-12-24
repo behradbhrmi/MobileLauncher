@@ -9,6 +9,7 @@ using Android.Widget;
 using MobileLauncher.Core;
 using MobileLauncher.Android.Platform;
 using MobileLauncher.Android.Platform.Search;
+using MobileLauncher.Android.Presentation;
 
 namespace MobileLauncher.Android;
 
@@ -39,6 +40,7 @@ public sealed class MainActivity : Activity
     private string _screen = "home";
     private string _searchQuery = string.Empty;
     private bool _lightTheme;
+    private ExperiencePackTokens _experiencePack = ExperiencePackTokens.Resolve("metro-fluent");
     private bool _editMode;
 
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -123,11 +125,12 @@ public sealed class MainActivity : Activity
 
     private void ApplyThemeColors()
     {
-        _canvas = Color.ParseColor(_lightTheme ? "#EDF2F6" : "#101820");
-        _surface = Color.ParseColor(_lightTheme ? "#FFFFFF" : "#1B2A38");
+        _experiencePack = ExperiencePackTokens.Resolve(_state.Preferences.ExperiencePackId);
+        _canvas = _experiencePack.Canvas(_lightTheme);
+        _surface = _experiencePack.Surface(_lightTheme);
         _primary = Color.ParseColor(_lightTheme ? "#17232D" : "#F4F7FA");
         _muted = Color.ParseColor(_lightTheme ? "#526575" : "#A9BAC8");
-        _accent = Color.ParseColor(_lightTheme ? "#087F78" : "#35B8B0");
+        _accent = _experiencePack.Accent(_lightTheme);
     }
 
     private void ShowScreen(string screen)
@@ -168,8 +171,8 @@ public sealed class MainActivity : Activity
     private void RenderHome(LinearLayout body)
     {
         AddText(body, DateTime.Now.ToString("dddd, MMMM d").ToUpperInvariant(), 12, _accent, true, 0, 10);
-        AddText(body, "Good day.", 34, _primary, true, 0, 2);
-        AddText(body, "Your world, at a glance.", 15, _muted, false, 0, 20);
+        AddText(body, "Start.", _experiencePack.DisplayTitleSp, _primary, true, 0, 2);
+        AddText(body, "Everything you need, one glance away.", _experiencePack.BodySp, _muted, false, 0, 18);
 
         var search = CreateActionSurface("⌕", "Search", "Find an app on your phone");
         search.Click += (_, _) => ShowScreen("search");
@@ -382,8 +385,7 @@ public sealed class MainActivity : Activity
         AddText(body, "Make it yours.", 30, _primary, true, 0, 16);
         AddText(body, "Your tiles and groups stay in place when you change the look.", 14, _muted, false, 0, 20);
         AddSetting(body, "Appearance", _lightTheme ? "Light" : "Dark", ToggleTheme);
-        AddSetting(body, "Experience pack", "Metro Fluent · Default", () =>
-            Toast.MakeText(this, "More experience packs are coming; your Home content is preserved.", ToastLength.Short)?.Show());
+        AddSetting(body, "Experience pack", _experiencePack.DisplayName, ShowExperiencePackPicker);
         AddSetting(body, "Manage Home", "Add apps, groups and tile layout", () =>
         {
             _editMode = true;
@@ -396,10 +398,12 @@ public sealed class MainActivity : Activity
 
     private View CreateTile(LauncherTile tile)
     {
+        var tileColor = GetTileSurfaceColor(tile);
+        var tileForeground = _experiencePack.UseStrongTileColor ? Color.White : _primary;
         var card = new LinearLayout(this)
         {
             Orientation = Orientation.Horizontal,
-            Background = RoundedSurface(_surface, 20),
+            Background = RoundedSurface(tileColor, _experiencePack.TileRadiusDp),
             Clickable = true,
             Focusable = true,
             LongClickable = true,
@@ -427,16 +431,16 @@ public sealed class MainActivity : Activity
         else
         {
             var glyph = new TextView(this) { Text = tile.Glyph, TextSize = 28, Gravity = GravityFlags.Center };
-            glyph.SetTextColor(_accent);
+            glyph.SetTextColor(_experiencePack.UseStrongTileColor ? Color.White : _accent);
             symbol = glyph;
         }
         card.AddView(symbol, new LinearLayout.LayoutParams(Dp(42), Dp(46)));
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetPadding(Dp(12), 0, 0, 0);
-        var title = new TextView(this) { Text = tile.Title, TextSize = 17, Typeface = Typeface.DefaultBold };
-        title.SetTextColor(_primary);
+        var title = new TextView(this) { Text = tile.Title, TextSize = _experiencePack.BodySp + 2, Typeface = Typeface.DefaultBold };
+        title.SetTextColor(tileForeground);
         var detail = new TextView(this) { Text = tile.Detail, TextSize = 13 };
-        detail.SetTextColor(_muted);
+        detail.SetTextColor(_experiencePack.UseStrongTileColor ? Color.Argb(220, 255, 255, 255) : _muted);
         labels.AddView(title);
         labels.AddView(detail);
         card.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
@@ -613,6 +617,35 @@ public sealed class MainActivity : Activity
             _state = _state with { Groups = _state.Groups.Append(group).ToArray() };
             SaveState();
             ShowScreen("home");
+        });
+        dialog.SetNegativeButton("Cancel", (_, _) => { });
+        dialog.Show();
+    }
+
+    private Color GetTileSurfaceColor(LauncherTile tile)
+    {
+        if (!_experiencePack.UseStrongTileColor) return _surface;
+        var palette = new[] { "#0078D4", "#008272", "#6B2D91", "#C239B3", "#D83B01", "#498205", "#8764B8", "#CA5010" };
+        var key = tile.Content.Provider == "android" ? tile.Content.Key : tile.Id;
+        var index = Math.Abs(StringComparer.Ordinal.GetHashCode(key ?? tile.Id)) % palette.Length;
+        return Color.ParseColor(palette[index]);
+    }
+
+    private void ShowExperiencePackPicker()
+    {
+        var packs = ExperiencePackTokens.All;
+        var labels = packs.Select(x => x.DisplayName + (x.Id == _state.Preferences.ExperiencePackId ? "  ✓" : "")).ToArray();
+        var dialog = new AlertDialog.Builder(this);
+        dialog.SetTitle("Choose your experience");
+        dialog.SetItems(labels, (_, args) =>
+        {
+            var selected = packs[args.Which];
+            _state = _state with { Preferences = _state.Preferences with { ExperiencePackId = selected.Id } };
+            SaveState();
+            ApplyThemeColors();
+            Window?.SetStatusBarColor(_canvas);
+            Window?.SetNavigationBarColor(_canvas);
+            ShowScreen("customize");
         });
         dialog.SetNegativeButton("Cancel", (_, _) => { });
         dialog.Show();
