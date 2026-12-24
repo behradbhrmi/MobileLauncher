@@ -72,5 +72,5 @@ jobs:
             sleep 3
             adb shell dumpsys activity activities | grep -F com.behradbhrmi.mobilelauncher
             adb shell uiautomator dump /sdcard/mobile-launcher-window.xml >/dev/null
-            adb shell cat /sdcard/mobile-launcher-window.xml | grep -F "Your space."
-            adb shell cat /sdcard/mobile-launcher-window.xml | grep -F "Search installed apps"
+            adb shell cat /sdcard/mobile-launcher-window.xml | grep -F "Start."
+            adb shell cat /sdcard/mobile-launcher-window.xml | grep -F "Pin your first app"
