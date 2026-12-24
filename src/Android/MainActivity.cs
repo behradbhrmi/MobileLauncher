@@ -78,6 +78,83 @@ public sealed class MainActivity : Activity
         if (_screen == "apps" || _screen == "search") ShowScreen(_screen);
     }
 
+    protected override void OnActivityResult(
+        int requestCode,
+        global::Android.App.Result resultCode,
+        global::Android.Content.Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        if (resultCode != global::Android.App.Result.Ok || data?.Data is null)
+            return;
+
+        try
+        {
+            if (requestCode == 4201)
+            {
+                var archive = LauncherProfileArchiveCodec.Export(_state, "default", "Default");
+                using var output = ContentResolver?.OpenOutputStream(data.Data);
+                if (output is null) throw new IOException("The selected destination could not be opened.");
+                output.Write(archive, 0, archive.Length);
+                Toast.MakeText(this, "Launcher profile exported.", ToastLength.Short)?.Show();
+            }
+            else if (requestCode == 4202)
+            {
+                using var input = ContentResolver?.OpenInputStream(data.Data);
+                if (input is null) throw new IOException("The selected profile could not be opened.");
+                using var memory = new MemoryStream();
+                input.CopyTo(memory);
+                if (memory.Length > 5 * 1024 * 1024)
+                    throw new IOException("The profile file is larger than the supported 5 MB limit.");
+
+                var imported = LauncherProfileArchiveCodec.Import(memory.ToArray());
+                if (!imported.Success || imported.Document is null)
+                {
+                    Toast.MakeText(this, imported.Errors.FirstOrDefault() ?? "This profile file is invalid.", ToastLength.Long)?.Show();
+                    return;
+                }
+
+                var importedState = imported.Document.State;
+                new AlertDialog.Builder(this)
+                    .SetTitle("Restore launcher profile?")
+                    .SetMessage("This replaces the current Home layout and experience preferences with the selected backup.")
+                    .SetPositiveButton("Restore", (_, _) =>
+                    {
+                        _state = importedState;
+                        _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
+                        GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                            ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Apply();
+                        SaveState();
+                        ApplyThemeColors();
+                        ShowScreen("home");
+                        Toast.MakeText(this, "Launcher profile restored.", ToastLength.Short)?.Show();
+                    })
+                    .SetNegativeButton("Cancel", (_, _) => { })
+                    .Show();
+            }
+        }
+        catch (Exception)
+        {
+            Toast.MakeText(this, "The profile file could not be read or written.", ToastLength.Long)?.Show();
+        }
+    }
+
+    private void ExportProfile()
+    {
+        var intent = new global::Android.Content.Intent(global::Android.Content.Intent.ActionCreateDocument);
+        intent.AddCategory(global::Android.Content.Intent.CategoryOpenable);
+        intent.SetType("application/json");
+        intent.PutExtra(global::Android.Content.Intent.ExtraTitle, "MetroFluent-Profile.json");
+        StartActivityForResult(intent, 4201);
+    }
+
+    private void RestoreProfile()
+    {
+        var intent = new global::Android.Content.Intent(global::Android.Content.Intent.ActionOpenDocument);
+        intent.AddCategory(global::Android.Content.Intent.CategoryOpenable);
+        intent.SetType("application/json");
+        StartActivityForResult(intent, 4202);
+    }
+
     public override void OnBackPressed()
     {
         if (_editMode)
