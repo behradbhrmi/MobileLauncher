@@ -1019,9 +1019,9 @@ public sealed class MainActivity : Activity
             Text = app.Label,
             TextSize = 15,
             Gravity = GravityFlags.CenterVertical,
-            MaxLines = 2,
-            Ellipsize = Android.Text.TextUtils.TruncateAt.End
         };
+        label.MaxLines = 2;
+        label.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
         label.SetTextColor(_primary);
         row.AddView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
         row.Click += (_, _) => LaunchApp(app.PackageName);
