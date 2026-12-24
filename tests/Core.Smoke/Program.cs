@@ -30,7 +30,7 @@ if (!imported.Document.State.Groups.Select(group => group.Id)
     throw new InvalidOperationException("Profile group layout was not preserved.");
 
 var futureArchive = Encoding.UTF8.GetString(archive)
-    .Replace("\\"formatVersion\\": 1", "\\"formatVersion\\": 99", StringComparison.Ordinal);
+    .Replace("\"formatVersion\": 1", "\"formatVersion\": 99", StringComparison.Ordinal);
 var futureImport = LauncherProfileArchiveCodec.Import(Encoding.UTF8.GetBytes(futureArchive));
 if (futureImport.Success || futureImport.Errors.Count == 0)
     throw new InvalidOperationException("A future profile archive version was not rejected safely.");
