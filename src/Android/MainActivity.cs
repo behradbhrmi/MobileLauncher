@@ -52,6 +52,12 @@ public sealed class MainActivity : Activity
         _searchCoordinator = new SearchCoordinator([
             new InstalledAppsSearchProvider(_appCatalog),
             new LauncherHomeSearchProvider(() => _state),
+            new MediaStoreSearchProvider(ContentResolver!, SearchCategory.Photos,
+                () => HasMediaPermission(SearchCategory.Photos)),
+            new MediaStoreSearchProvider(ContentResolver!, SearchCategory.Videos,
+                () => HasMediaPermission(SearchCategory.Videos)),
+            new MediaStoreSearchProvider(ContentResolver!, SearchCategory.Audio,
+                () => HasMediaPermission(SearchCategory.Audio)),
             new AndroidSettingsSearchProvider(),
             new ExplicitWebSearchProvider()
         ]);
@@ -76,6 +82,59 @@ public sealed class MainActivity : Activity
         base.OnResume();
         _appCatalog?.Refresh();
         if (_screen == "apps" || _screen == "search") ShowScreen(_screen);
+    }
+
+    public override void OnRequestPermissionsResult(
+        int requestCode,
+        string[] permissions,
+        global::Android.Content.PM.Permission[] grantResults)
+    {
+        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 4102 && _screen == "search")
+            ShowScreen("search");
+    }
+
+    private bool HasMediaPermission(SearchCategory category)
+    {
+        var permission = (int)Build.VERSION.SdkInt >= 33
+            ? category switch
+            {
+                SearchCategory.Photos => global::Android.Manifest.Permission.ReadMediaImages,
+                SearchCategory.Videos => global::Android.Manifest.Permission.ReadMediaVideo,
+                SearchCategory.Audio => global::Android.Manifest.Permission.ReadMediaAudio,
+                _ => global::Android.Manifest.Permission.ReadExternalStorage
+            }
+            : global::Android.Manifest.Permission.ReadExternalStorage;
+
+        if (CheckSelfPermission(permission) == global::Android.Content.PM.Permission.Granted)
+            return true;
+
+        // Android 14+ may grant access only to user-selected photos and videos.
+        return category is SearchCategory.Photos or SearchCategory.Videos
+            && (int)Build.VERSION.SdkInt >= 34
+            && CheckSelfPermission(global::Android.Manifest.Permission.ReadMediaVisualUserSelected)
+                == global::Android.Content.PM.Permission.Granted;
+    }
+
+    private void RequestMediaSearchPermissions()
+    {
+        var permissions = (int)Build.VERSION.SdkInt >= 34
+            ? new[]
+            {
+                global::Android.Manifest.Permission.ReadMediaImages,
+                global::Android.Manifest.Permission.ReadMediaVideo,
+                global::Android.Manifest.Permission.ReadMediaAudio,
+                global::Android.Manifest.Permission.ReadMediaVisualUserSelected
+            }
+            : (int)Build.VERSION.SdkInt >= 33
+                ? new[]
+                {
+                    global::Android.Manifest.Permission.ReadMediaImages,
+                    global::Android.Manifest.Permission.ReadMediaVideo,
+                    global::Android.Manifest.Permission.ReadMediaAudio
+                }
+                : new[] { global::Android.Manifest.Permission.ReadExternalStorage };
+        RequestPermissions(permissions, 4102);
     }
 
     public override void OnBackPressed()
@@ -254,13 +313,24 @@ public sealed class MainActivity : Activity
         AddText(body, "Find anything.", 30, _primary, true, 0, 16);
         _searchInput = new EditText(this)
         {
-            Hint = "Apps, settings, Home or web…",
+            Hint = "Apps, photos, videos, audio, settings, Home or web…",
             Text = _searchQuery,
             TextSize = 16,
             InputType = global::Android.Text.InputTypes.ClassText
         };
         StyleInput(_searchInput);
         body.AddView(_searchInput, MatchFixed(56, bottom: 16));
+        var mediaPermissions = new[]
+        {
+            SearchCategory.Photos, SearchCategory.Videos, SearchCategory.Audio
+        };
+        if (mediaPermissions.Any(category => !HasMediaPermission(category)))
+        {
+            AddText(body, "Search your photos, videos and audio files when you choose to grant media access.", 12, _muted, false, 0, 6);
+            var permissionActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+            AddSmallButton(permissionActions, "Enable media search", RequestMediaSearchPermissions);
+            body.AddView(permissionActions, MatchWrap(bottom: 12));
+        }
         var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
         body.AddView(results, MatchWrap());
         async void Update()
@@ -273,7 +343,7 @@ public sealed class MainActivity : Activity
             var query = _searchQuery.Trim();
             if (query.Length < 2)
             {
-                AddText(results, "Search across apps, Home tiles and Android settings. You can also send a query to your browser.", 14, _muted, false, 4, 8);
+                AddText(results, "Search across apps, photos, videos, audio, Home tiles and Android settings. You can also send a query to your browser.", 14, _muted, false, 4, 8);
                 return;
             }
 
@@ -351,6 +421,24 @@ public sealed class MainActivity : Activity
             case SearchCategory.Web:
                 if (!ExplicitWebSearchProvider.TryOpen(this, result))
                     Toast.MakeText(this, "No browser search activity is available.", ToastLength.Short)?.Show();
+                break;
+            case SearchCategory.Photos:
+            case SearchCategory.Videos:
+            case SearchCategory.Audio:
+                if (!string.IsNullOrWhiteSpace(result.ActionKey))
+                {
+                    try
+                    {
+                        var intent = new global::Android.Content.Intent(global::Android.Content.Intent.ActionView);
+                        intent.SetDataAndType(global::Android.Net.Uri.Parse(result.ActionKey), result.Icon ?? "*/*");
+                        intent.AddFlags(global::Android.Content.ActivityFlags.GrantReadUriPermission);
+                        StartActivity(intent);
+                    }
+                    catch (global::Android.Content.ActivityNotFoundException)
+                    {
+                        Toast.MakeText(this, "No app can open this media item.", ToastLength.Short)?.Show();
+                    }
+                }
                 break;
             default:
                 Toast.MakeText(this, "This search result is not available yet.", ToastLength.Short)?.Show();
