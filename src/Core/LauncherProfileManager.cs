@@ -38,6 +38,11 @@ public static class LauncherProfileManager
         var errors = new List<string>();
         if (catalog.SchemaVersion != CurrentSchemaVersion)
             errors.Add($"Unsupported profile catalog schema {catalog.SchemaVersion}.");
+        if (catalog.Profiles is null)
+        {
+            errors.Add("The profile catalog has no profile collection.");
+            return errors;
+        }
         if (catalog.Profiles.Count is < 1 or > MaximumProfiles)
             errors.Add($"A profile catalog must contain between 1 and {MaximumProfiles} profiles.");
 
@@ -45,6 +50,11 @@ public static class LauncherProfileManager
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var profile in catalog.Profiles)
         {
+            if (profile is null)
+            {
+                errors.Add("The profile catalog contains a null profile entry.");
+                continue;
+            }
             if (string.IsNullOrWhiteSpace(profile.Id) || !ids.Add(profile.Id))
                 errors.Add($"Profile ID is empty or duplicated: '{profile.Id}'.");
             if (string.IsNullOrWhiteSpace(profile.Name) || profile.Name.Length > MaximumNameLength)
@@ -58,7 +68,7 @@ public static class LauncherProfileManager
                     .Select(error => $"Profile '{profile.Id}': {error}"));
         }
 
-        if (!ids.Contains(catalog.ActiveProfileId))
+        if (string.IsNullOrWhiteSpace(catalog.ActiveProfileId) || !ids.Contains(catalog.ActiveProfileId))
             errors.Add("The active profile ID does not exist in the catalog.");
         return errors;
     }
@@ -68,6 +78,8 @@ public static class LauncherProfileManager
         DateTimeOffset? now = null)
     {
         EnsureValidCatalog(catalog);
+        if (string.IsNullOrWhiteSpace(id))
+            throw new ArgumentException("A profile ID is required.", nameof(id));
         EnsureValidName(name);
         if (catalog.Profiles.Count >= MaximumProfiles)
             throw new InvalidOperationException($"A maximum of {MaximumProfiles} profiles is supported.");

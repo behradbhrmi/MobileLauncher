@@ -62,8 +62,29 @@ assert_visible() {
   }
 }
 
+ensure_launcher_foreground() {
+  for attempt in 1 2 3 4; do
+    adb shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
+    sleep 4
+    dump_ui
+    if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
+      return 0
+    fi
+    if grep -Eiq "Pixel Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
+      local wait_point
+      wait_point="$(find_point 'Wait')"
+      adb shell input tap $wait_point
+      sleep 3
+    fi
+  done
+  echo "Launcher did not reach its Home screen after retrying startup."
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+
 echo "Checking Metro Fluent Home canvas"
-assert_visible "Start\\."
+ensure_launcher_foreground
+assert_visible "Start\."
 assert_visible "Everything you need, one glance away"
 assert_visible "AT A GLANCE"
 assert_visible "Current device battery"
@@ -106,6 +127,27 @@ assert_visible 'Light'
 tap_node 'Appearance' 'Appearance setting (restore dark)'
 assert_visible 'Dark'
 
+echo "Checking named-profile creation, switching and safe deletion"
+tap_node 'Profiles' 'Profiles setting'
+assert_visible 'Your launcher, your setups'
+assert_visible 'Default'
+tap_node 'New profile' 'New profile action'
+adb shell input text 'Work'
+tap_node 'Create' 'Create profile confirmation'
+assert_visible 'Work'
+tap_node 'Switch' 'Switch to Work profile'
+assert_visible 'Start[.]'
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1
+sleep 3
+tap_node 'Customize' 'Customize after profile restart'
+tap_node 'Profiles' 'Profiles after profile restart'
+assert_visible 'Work.*ACTIVE'
+tap_node 'Delete' 'Delete active Work profile'
+tap_node 'Delete' 'Confirm profile deletion'
+assert_visible 'Default.*ACTIVE'
+tap_node 'Back' 'Return to Customize after profile deletion'
+
 echo "Pinning an installed app to Home"
 tap_node 'Add apps to Home' 'Add apps to Home setting'
 assert_visible 'Pin an app'
@@ -143,7 +185,7 @@ assert_visible "$app_label"
 sleep 2
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
-sleep 3
+ensure_launcher_foreground
 assert_visible "$app_label"
 
 echo "PASS: Home canvas, Search, App Library, Customize, pinning, resize and persistent layout smoke checks"
