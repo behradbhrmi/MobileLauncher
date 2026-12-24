@@ -29,13 +29,14 @@ jobs:
           set -euo pipefail
           echo "Workspace: $GITHUB_WORKSPACE"
           echo "Downloaded artifact contents:"
-          ls -la "$GITHUB_WORKSPACE/artifacts"
-          APK="$GITHUB_WORKSPACE/artifacts/MobileLauncher-0.3.1.apk"
-          if [[ ! -s "$APK" ]]; then
-            echo "::error::Expected APK is missing or empty: $APK"
-            find "$GITHUB_WORKSPACE/artifacts" -maxdepth 4 -type f -print || true
+          find "$GITHUB_WORKSPACE/artifacts" -maxdepth 4 -type f -print
+          mapfile -t APKS < <(find "$GITHUB_WORKSPACE/artifacts" -type f -name '*.apk' -size +0c)
+          if [[ "${#APKS[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one non-empty APK, found ${#APKS[@]}"
             exit 1
           fi
+          APK="${APKS[0]}"
+          echo "Using APK: $APK"
           echo "APK_PATH=$APK" >> "$GITHUB_ENV"
 
       - name: Enable KVM for Android emulator
