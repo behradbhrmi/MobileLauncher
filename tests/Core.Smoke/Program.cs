@@ -60,7 +60,7 @@ catalog = LauncherProfileManager.Rename(catalog, "work", "Work phone");
 if (catalog.Profiles.Single(x => x.Id == "work").Name != "Work phone")
     throw new InvalidOperationException("Profile rename was not persisted in the catalog.");
 bool duplicateRejected = false;
-try { _ = LauncherProfileManager.Create(catalog, "work2", "work", state); }
+try { _ = LauncherProfileManager.Create(catalog, "work2", "work phone", state); }
 catch (InvalidOperationException) { duplicateRejected = true; }
 if (!duplicateRejected) throw new InvalidOperationException("Case-insensitive duplicate profile names were accepted.");
 catalog = LauncherProfileManager.Delete(catalog, "work");
