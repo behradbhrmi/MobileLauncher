@@ -627,7 +627,7 @@ public sealed class MainActivity : Activity
         if (!_experiencePack.UseStrongTileColor) return _surface;
         var palette = new[] { "#0078D4", "#008272", "#6B2D91", "#C239B3", "#D83B01", "#498205", "#8764B8", "#CA5010" };
         var key = tile.Content.Provider == "android" ? tile.Content.Key : tile.Id;
-        var index = Math.Abs(StringComparer.Ordinal.GetHashCode(key ?? tile.Id)) % palette.Length;
+        var index = (key ?? tile.Id).Aggregate(0, (sum, character) => sum + character) % palette.Length;
         return Color.ParseColor(palette[index]);
     }
 
