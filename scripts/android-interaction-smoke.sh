@@ -67,7 +67,7 @@ ensure_launcher_foreground() {
     adb shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
     sleep 4
     dump_ui
-    if grep -Eiq 'Start\\.' /tmp/mobile-launcher-ui.xml; then
+    if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
       return 0
     fi
     if grep -Eiq "Pixel Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
@@ -84,7 +84,7 @@ ensure_launcher_foreground() {
 
 echo "Checking Metro Fluent Home canvas"
 ensure_launcher_foreground
-assert_visible "Start\\."
+assert_visible "Start\."
 assert_visible "Everything you need, one glance away"
 assert_visible "AT A GLANCE"
 assert_visible "Current device battery"
