@@ -96,7 +96,7 @@ public sealed class MainActivity : Activity
 
     private bool HasMediaPermission(SearchCategory category)
     {
-        var permission = Build.VERSION.SdkInt >= 33
+        var permission = (int)Build.VERSION.SdkInt >= 33
             ? category switch
             {
                 SearchCategory.Photos => global::Android.Manifest.Permission.ReadMediaImages,
@@ -111,14 +111,14 @@ public sealed class MainActivity : Activity
 
         // Android 14+ may grant access only to user-selected photos and videos.
         return category is SearchCategory.Photos or SearchCategory.Videos
-            && Build.VERSION.SdkInt >= 34
+            && (int)Build.VERSION.SdkInt >= 34
             && CheckSelfPermission(global::Android.Manifest.Permission.ReadMediaVisualUserSelected)
                 == global::Android.Content.PM.Permission.Granted;
     }
 
     private void RequestMediaSearchPermissions()
     {
-        var permissions = Build.VERSION.SdkInt >= 34
+        var permissions = (int)Build.VERSION.SdkInt >= 34
             ? new[]
             {
                 global::Android.Manifest.Permission.ReadMediaImages,
@@ -126,7 +126,7 @@ public sealed class MainActivity : Activity
                 global::Android.Manifest.Permission.ReadMediaAudio,
                 global::Android.Manifest.Permission.ReadMediaVisualUserSelected
             }
-            : Build.VERSION.SdkInt >= 33
+            : (int)Build.VERSION.SdkInt >= 33
                 ? new[]
                 {
                     global::Android.Manifest.Permission.ReadMediaImages,
