@@ -62,7 +62,28 @@ assert_visible() {
   }
 }
 
+ensure_launcher_foreground() {
+  for attempt in 1 2 3 4; do
+    adb shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
+    sleep 4
+    dump_ui
+    if grep -Eiq 'Start\\.' /tmp/mobile-launcher-ui.xml; then
+      return 0
+    fi
+    if grep -Eiq "Pixel Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
+      local wait_point
+      wait_point="$(find_point 'Wait')"
+      adb shell input tap $wait_point
+      sleep 3
+    fi
+  done
+  echo "Launcher did not reach its Home screen after retrying startup."
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+
 echo "Checking Metro Fluent Home canvas"
+ensure_launcher_foreground
 assert_visible "Start\\."
 assert_visible "Everything you need, one glance away"
 assert_visible "AT A GLANCE"
@@ -163,7 +184,7 @@ assert_visible "$app_label"
 sleep 2
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
-sleep 3
+ensure_launcher_foreground
 assert_visible "$app_label"
 
 echo "PASS: Home canvas, Search, App Library, Customize, pinning, resize and persistent layout smoke checks"
