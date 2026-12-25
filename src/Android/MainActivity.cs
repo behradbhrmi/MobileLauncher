@@ -802,19 +802,35 @@ public sealed class MainActivity : Activity
     {
         var row = new LinearLayout(this)
         {
-            Orientation = Orientation.Vertical,
+            Orientation = Orientation.Horizontal,
             Background = RoundedSurface(_surface, 14),
             Clickable = true,
             Focusable = true,
             ContentDescription = result.Title + ". " + result.Description
         };
-        row.SetPadding(Dp(16), Dp(12), Dp(16), Dp(12));
-        var title = new TextView(this) { Text = result.Title, TextSize = 15, Typeface = Typeface.DefaultBold };
+        row.SetGravity(GravityFlags.CenterVertical);
+        row.SetPadding(Dp(12), Dp(11), Dp(12), Dp(11));
+        var identity = new TextView(this)
+        {
+            Text = SearchCategoryGlyph(result.Category),
+            TextSize = 18,
+            Gravity = GravityFlags.Center,
+            ContentDescription = result.Category.ToString()
+        };
+        identity.SetTextColor(_accent);
+        identity.Background = RoundedSurface(_canvas, 10);
+        row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { RightMargin = Dp(12) });
+        var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        labels.SetGravity(GravityFlags.CenterVertical);
+        var title = new TextView(this) { Text = result.Title, TextSize = 14, Typeface = Typeface.DefaultBold, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
+        title.SetMaxLines(2);
         title.SetTextColor(_primary);
-        var description = new TextView(this) { Text = result.Description, TextSize = 12 };
+        var description = new TextView(this) { Text = result.Description, TextSize = 11, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
+        description.SetMaxLines(2);
         description.SetTextColor(_muted);
-        row.AddView(title);
-        row.AddView(description);
+        labels.AddView(title);
+        if (!string.IsNullOrWhiteSpace(result.Description)) labels.AddView(description);
+        row.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         row.Click += (_, _) => OpenSearchResult(result);
         return row;
     }
@@ -890,29 +906,35 @@ public sealed class MainActivity : Activity
             results.RemoveAllViews();
             var apps = _appCatalog?.Search(input.Text) ?? Array.Empty<InstalledApp>();
             AddText(results, $"{apps.Count} APPS", 11, _muted, true, 0, 8);
-            if (_appsGridView)
+            var sections = apps.GroupBy(app => string.IsNullOrWhiteSpace(app.Label) ? "#" : app.Label.Trim()[0].ToString().ToUpperInvariant());
+            foreach (var section in sections)
             {
-                const int columns = 3;
-                for (var index = 0; index < apps.Count; index += columns)
+                AddText(results, section.Key, 11, _accent, true, 4, 5);
+                var sectionApps = section.ToArray();
+                if (_appsGridView)
                 {
-                    var gridRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-                    gridRow.SetGravity(GravityFlags.Top);
-                    for (var column = 0; column < columns; column++)
+                    const int columns = 3;
+                    for (var index = 0; index < sectionApps.Length; index += columns)
                     {
-                        if (index + column < apps.Count)
-                            gridRow.AddView(CreateAppGridCell(apps[index + column]),
-                                new LinearLayout.LayoutParams(0, Dp(112), 1)
-                                { LeftMargin = Dp(3), RightMargin = Dp(3), BottomMargin = Dp(8) });
-                        else
-                            gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+                        var gridRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                        gridRow.SetGravity(GravityFlags.Top);
+                        for (var column = 0; column < columns; column++)
+                        {
+                            if (index + column < sectionApps.Length)
+                                gridRow.AddView(CreateAppGridCell(sectionApps[index + column]),
+                                    new LinearLayout.LayoutParams(0, Dp(112), 1)
+                                    { LeftMargin = Dp(3), RightMargin = Dp(3), BottomMargin = Dp(8) });
+                            else
+                                gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+                        }
+                        results.AddView(gridRow, MatchWrap(bottom: 2));
                     }
-                    results.AddView(gridRow, MatchWrap(bottom: 2));
                 }
-            }
-            else
-            {
-                foreach (var app in apps)
-                    results.AddView(CreateAppRow(app, false), MatchWrap(bottom: 6));
+                else
+                {
+                    foreach (var app in sectionApps)
+                        results.AddView(CreateAppRow(app, false), MatchWrap(bottom: 6));
+                }
             }
             if (apps.Count == 0) AddText(results, "No launchable apps found.", 14, _muted, false, 8, 8);
         }
