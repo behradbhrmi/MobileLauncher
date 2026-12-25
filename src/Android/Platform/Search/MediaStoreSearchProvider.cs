@@ -69,6 +69,7 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
             return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
 
         var results = new List<SearchResult>();
+        var matchedCount = 0;
         while (results.Count < request.LimitPerProvider && cursor.MoveToNext())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -79,6 +80,7 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
             var uri = ContentUris.WithAppendedId(_collection, id);
             var score = SearchRanking.Score(name, query);
             if (score <= 0) continue;
+            if (matchedCount++ < request.Offset) continue;
 
             var description = string.IsNullOrWhiteSpace(mime) ? "On this device" : mime;
             if (modified > 0)
