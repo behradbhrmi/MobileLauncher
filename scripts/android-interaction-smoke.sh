@@ -160,6 +160,7 @@ adb shell settings put system font_scale 1.0
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1 >/dev/null
 sleep 3
+tap_node 'Customize' 'Customize after RTL/font-scale test'
 
 echo "Checking named-profile creation, switching and safe deletion"
 tap_node 'Profiles' 'Profiles setting'
