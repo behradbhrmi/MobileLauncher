@@ -205,7 +205,7 @@ def bounds_for(predicate):
                 return (a,b,c,d)
     return None
 restore=bounds_for(lambda value: 'Restore profile' in value)
-dock=bounds_for(lambda value: value.strip()=='Customize')
+dock=bounds_for(lambda value: 'Customize, selected' in value)
 if restore is None or dock is None:
     raise SystemExit('Could not locate Restore profile and Customize dock bounds')
 if restore[3] > dock[1]:
