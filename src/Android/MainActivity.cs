@@ -815,11 +815,15 @@ public sealed class MainActivity : Activity
 
     private void RenderCustomize(LinearLayout body)
     {
-        AddText(body, "CUSTOMIZE", 12, _accent, true, 0, 8);
-        AddText(body, "Make it yours.", 30, _primary, true, 0, 16);
-        AddText(body, "Your tiles and groups stay in place when you change the look.", 14, _muted, false, 0, 20);
-        AddSetting(body, "Appearance", _lightTheme ? "Light" : "Dark", ToggleTheme);
+        AddText(body, "CUSTOMIZE", 11, _accent, true, 0, 5);
+        AddText(body, "Make it yours.", 27, _primary, true, 0, 6);
+        AddText(body, "Personalize your Start screen and launcher.", 13, _muted, false, 0, 14);
+
+        AddText(body, "APPEARANCE", 10, _accent, true, 0, 6);
+        AddSetting(body, "Theme", _lightTheme ? "Light" : "Dark", ToggleTheme);
         AddSetting(body, "Experience pack", _experiencePack.DisplayName, ShowExperiencePackPicker);
+
+        AddText(body, "HOME & TILES", 10, _accent, true, 10, 6);
         AddSetting(body, "Manage Home", "Add apps, groups and tile layout", () =>
         {
             _editMode = true;
@@ -828,6 +832,8 @@ public sealed class MainActivity : Activity
         AddSetting(body, "Add apps to Home", "Choose installed apps to pin", () =>
             ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id));
         AddSetting(body, "Create group", "Organize your Start screen", CreateGroup);
+
+        AddText(body, "PROFILES & BACKUP", 10, _accent, true, 10, 6);
         AddSetting(body, "Profiles", _profileCatalog is null ? "Manage launcher configurations" : $"{_profileCatalog.Profiles.Count} saved profiles", () => ShowScreen("profiles"));
         AddSetting(body, "Export profile", "Save a local backup of your Home layout and preferences", ExportProfile);
         AddSetting(body, "Restore profile", "Import a validated launcher backup", RestoreProfile);

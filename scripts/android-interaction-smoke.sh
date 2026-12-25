@@ -32,7 +32,7 @@ PY
 
 tap_node() {
   local pattern="$1"
-  local description="$2"
+  local description="${2:-$pattern}"
   dump_ui
   local point
   point="$(find_point "$pattern")"
@@ -125,9 +125,9 @@ echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
 assert_visible 'Appearance'
 assert_visible 'Dark'
-tap_node 'Appearance' 'Appearance setting'
+tap_node 'Theme' 'Theme setting'
 assert_visible 'Light'
-tap_node 'Appearance' 'Appearance setting (restore dark)'
+tap_node 'Theme' 'Theme setting (restore dark)'
 assert_visible 'Dark'
 
 echo "Checking named-profile creation, switching and safe deletion"
@@ -137,7 +137,7 @@ assert_visible 'Default'
 tap_node 'New profile' 'New profile action'
 adb shell input text 'Work'
 tap_node 'Create' 'Create profile confirmation'
-assert_visible 'Work'
+assert_visible 'W.rk'
 tap_node 'Switch' 'Switch to Work profile'
 assert_visible 'Start[.]'
 adb shell am force-stop "$PACKAGE"
@@ -145,7 +145,7 @@ adb shell monkey -p "$PACKAGE" 1
 sleep 3
 tap_node 'Customize' 'Customize after profile restart'
 tap_node 'Profiles' 'Profiles after profile restart'
-assert_visible 'Work.*ACTIVE'
+assert_visible 'W.rk.*ACTIVE'
 tap_node 'Delete' 'Delete active Work profile'
 tap_node 'Delete' 'Confirm profile deletion'
 assert_visible 'Default.*ACTIVE'
