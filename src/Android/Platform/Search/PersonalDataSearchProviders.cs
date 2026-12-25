@@ -6,6 +6,7 @@ namespace MobileLauncher.Android.Platform.Search;
 /// <summary>Local contacts search, queried only after the user explicitly grants READ_CONTACTS.</summary>
 public sealed class ContactsSearchProvider : ISearchProvider
 {
+    private const int MaximumCandidates = 2500;
     private readonly ContentResolver _resolver;
     private readonly Func<bool> _hasPermission;
 
@@ -32,27 +33,33 @@ public sealed class ContactsSearchProvider : ISearchProvider
         var nameIndex = cursor.GetColumnIndex("display_name");
         if (idIndex < 0 || nameIndex < 0) return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
         var results = new List<SearchResult>();
-        var matchedCount = 0;
-        while (results.Count < request.LimitPerProvider && cursor.MoveToNext())
+        var scanned = 0;
+        while (scanned < MaximumCandidates && cursor.MoveToNext())
         {
             cancellationToken.ThrowIfCancellationRequested();
+            scanned++;
             var id = cursor.GetLong(idIndex);
             var name = cursor.GetString(nameIndex) ?? "Unnamed contact";
             var relevance = SearchRanking.Score(name, request.Query);
             // SQL LIKE treats '%' and '_' as wildcards; keep only genuine text matches.
             if (relevance <= 0) continue;
-            if (matchedCount++ < request.Offset) continue;
             var uri = ContentUris.WithAppendedId(ContactsContract.Contacts.ContentUri!, id);
             results.Add(new SearchResult("contact:" + id, Category, name, "On-device contact",
                 "contact", uri?.ToString(), relevance));
         }
-        return Task.FromResult<IReadOnlyList<SearchResult>>(results);
+        return Task.FromResult<IReadOnlyList<SearchResult>>(results
+            .OrderByDescending(x => x.Relevance)
+            .ThenBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Skip(request.Offset)
+            .Take(request.LimitPerProvider)
+            .ToArray());
     }
 }
 
 /// <summary>Local event search, queried only after the user explicitly grants READ_CALENDAR.</summary>
 public sealed class CalendarSearchProvider : ISearchProvider
 {
+    private const int MaximumCandidates = 2500;
     private readonly ContentResolver _resolver;
     private readonly Func<bool> _hasPermission;
 
