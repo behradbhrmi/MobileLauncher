@@ -800,23 +800,6 @@ public sealed class MainActivity : Activity
         StyleInput(input);
         body.AddView(input, MatchFixed(54, bottom: 10));
 
-        var controls = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        controls.SetGravity(GravityFlags.CenterVertical);
-        AddText(controls, "Browse", 12, _muted, true, 0, 0);
-        var spacer = new View(this);
-        controls.AddView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
-        AddSmallButton(controls, _appsGridView ? "✓ Grid" : "Grid", () =>
-        {
-            _appsGridView = true;
-            Update();
-        });
-        AddSmallButton(controls, !_appsGridView ? "✓ List" : "List", () =>
-        {
-            _appsGridView = false;
-            Update();
-        });
-        body.AddView(controls, MatchWrap(bottom: 8));
-
         var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
         body.AddView(results, MatchWrap());
         void Update()
@@ -850,6 +833,21 @@ public sealed class MainActivity : Activity
             }
             if (apps.Count == 0) AddText(results, "No launchable apps found.", 14, _muted, false, 8, 8);
         }
+        var controls = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        controls.SetGravity(GravityFlags.CenterVertical);
+        AddText(controls, "Browse", 12, _muted, true, 0, 0);
+        controls.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        AddSmallButton(controls, _appsGridView ? "✓ Grid" : "Grid", () =>
+        {
+            _appsGridView = true;
+            Update();
+        });
+        AddSmallButton(controls, !_appsGridView ? "✓ List" : "List", () =>
+        {
+            _appsGridView = false;
+            Update();
+        });
+        body.AddView(controls, MatchWrap(bottom: 8));
         input.TextChanged += (_, _) => Update();
         Update();
     }
@@ -859,12 +857,12 @@ public sealed class MainActivity : Activity
         var cell = new LinearLayout(this)
         {
             Orientation = Orientation.Vertical,
-            Gravity = GravityFlags.Center,
             Background = RoundedSurface(_surface, 16),
             Clickable = true,
             Focusable = true,
             ContentDescription = "Launch " + app.Label
         };
+        cell.SetGravity(GravityFlags.Center);
         cell.SetPadding(Dp(5), Dp(9), Dp(5), Dp(7));
         var icon = new ImageView(this) { ContentDescription = app.Label };
         try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
@@ -876,9 +874,9 @@ public sealed class MainActivity : Activity
             Text = app.Label,
             TextSize = 11,
             Gravity = GravityFlags.Center,
-            MaxLines = 2,
             Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
         };
+        label.SetMaxLines(2);
         label.SetTextColor(_primary);
         cell.AddView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
         cell.Click += (_, _) => LaunchApp(app.PackageName);
