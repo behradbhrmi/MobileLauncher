@@ -698,7 +698,6 @@ public sealed class MainActivity : Activity
 
             _lastSearchResults = matches;
             _searchGroupOffset = 0;
-            _searchGroupHasMore = matches.GroupBy(x => x.Category).Any(group => group.Count() >= 50);
             results.RemoveAllViews();
             if (matches.Count == 0)
             {
@@ -745,6 +744,8 @@ public sealed class MainActivity : Activity
                     more.Click += (_, _) =>
                     {
                         _searchGroup = category;
+                        _searchGroupOffset = 0;
+                        _searchGroupHasMore = items.Length >= 50;
                         ShowScreen("search-group");
                     };
                     results.AddView(more, MatchWrap(bottom: 8));
