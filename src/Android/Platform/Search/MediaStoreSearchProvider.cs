@@ -49,11 +49,12 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
             return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
 
         var query = request.Query.Trim();
-        var pattern = "%" + query + "%";
+        var escapedQuery = query.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+        var pattern = "%" + escapedQuery + "%";
         using var cursor = _resolver.Query(
             _collection,
             Projection,
-            "_display_name LIKE ?",
+            "_display_name LIKE ? ESCAPE '\\'",
             [pattern],
             "date_modified DESC");
 
