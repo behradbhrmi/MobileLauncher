@@ -45,7 +45,6 @@ public sealed class DocumentsTreeSearchProvider : ISearchProvider
         var visited = new HashSet<string>(StringComparer.Ordinal);
         folders.Enqueue((rootId, 0));
         var scanned = 0;
-        var matchedCount = 0;
 
         while (folders.Count > 0 &&
             visited.Count < MaximumFoldersVisited && scanned < MaximumDocumentsScanned)
