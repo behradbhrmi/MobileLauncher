@@ -66,22 +66,22 @@ jobs:
           mkdir -p artifacts
           mapfile -t apks < <(find src/Android/bin/Release/net11.0-android/publish -maxdepth 1 -type f -name '*-Signed.apk' -print)
           if [ "${#apks[@]}" -ne 1 ]; then
-            printf 'Expected exactly one signed publish APK, found %s\\n' "${#apks[@]}"
-            printf '%s\\n' "${apks[@]}"
+            printf 'Expected exactly one signed publish APK, found %s\n' "${#apks[@]}"
+            printf '%s\n' "${apks[@]}"
             find src/Android/bin/Release/net11.0-android -type f -name '*.apk' -print
             exit 1
           fi
-          cp "${apks[0]}" artifacts/MobileLauncher-0.3.1.apk
-          test -s artifacts/MobileLauncher-0.3.1.apk
-          sha256sum artifacts/MobileLauncher-0.3.1.apk | tee artifacts/SHA256SUMS.txt
-          printf 'Commit: %s\\nPackage: com.behradbhrmi.mobilelauncher\\nVersion: 0.3.1 (4)\\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
+          cp "${apks[0]}" artifacts/MobileLauncher-0.3.2.apk
+          test -s artifacts/MobileLauncher-0.3.2.apk
+          sha256sum artifacts/MobileLauncher-0.3.2.apk | tee artifacts/SHA256SUMS.txt
+          printf 'Commit: %s\nPackage: com.behradbhrmi.mobilelauncher\nVersion: 0.3.2 (5)\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
           name: MobileLauncher-Android-APK
           path: |
-            artifacts/MobileLauncher-0.3.1.apk
+            artifacts/MobileLauncher-0.3.2.apk
             artifacts/SHA256SUMS.txt
             artifacts/BUILD-INFO.txt
           if-no-files-found: error
@@ -130,7 +130,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -e
-            adb install artifacts/MobileLauncher-0.3.1.apk
+            adb install artifacts/MobileLauncher-0.3.2.apk
             adb shell monkey -p com.behradbhrmi.mobilelauncher 1
             sleep 3
             bash scripts/android-interaction-smoke.sh
