@@ -6,6 +6,7 @@ namespace MobileLauncher.Android.Platform.Search;
 /// <summary>Local contacts search, queried only after the user explicitly grants READ_CONTACTS.</summary>
 public sealed class ContactsSearchProvider : ISearchProvider
 {
+    private const int MaximumCandidates = 2500;
     private readonly ContentResolver _resolver;
     private readonly Func<bool> _hasPermission;
 
@@ -32,9 +33,11 @@ public sealed class ContactsSearchProvider : ISearchProvider
         var nameIndex = cursor.GetColumnIndex("display_name");
         if (idIndex < 0 || nameIndex < 0) return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
         var results = new List<SearchResult>();
-        while (results.Count < request.LimitPerProvider && cursor.MoveToNext())
+        var scanned = 0;
+        while (scanned < MaximumCandidates && cursor.MoveToNext())
         {
             cancellationToken.ThrowIfCancellationRequested();
+            scanned++;
             var id = cursor.GetLong(idIndex);
             var name = cursor.GetString(nameIndex) ?? "Unnamed contact";
             var relevance = SearchRanking.Score(name, request.Query);
@@ -44,13 +47,19 @@ public sealed class ContactsSearchProvider : ISearchProvider
             results.Add(new SearchResult("contact:" + id, Category, name, "On-device contact",
                 "contact", uri?.ToString(), relevance));
         }
-        return Task.FromResult<IReadOnlyList<SearchResult>>(results);
+        return Task.FromResult<IReadOnlyList<SearchResult>>(results
+            .OrderByDescending(x => x.Relevance)
+            .ThenBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Skip(request.Offset)
+            .Take(request.LimitPerProvider)
+            .ToArray());
     }
 }
 
 /// <summary>Local event search, queried only after the user explicitly grants READ_CALENDAR.</summary>
 public sealed class CalendarSearchProvider : ISearchProvider
 {
+    private const int MaximumCandidates = 2500;
     private readonly ContentResolver _resolver;
     private readonly Func<bool> _hasPermission;
 
@@ -80,9 +89,11 @@ public sealed class CalendarSearchProvider : ISearchProvider
         var locationIndex = cursor.GetColumnIndex("eventLocation");
         if (idIndex < 0 || titleIndex < 0) return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
         var results = new List<SearchResult>();
-        while (results.Count < request.LimitPerProvider && cursor.MoveToNext())
+        var scanned = 0;
+        while (scanned < MaximumCandidates && cursor.MoveToNext())
         {
             cancellationToken.ThrowIfCancellationRequested();
+            scanned++;
             var id = cursor.GetLong(idIndex);
             var title = cursor.GetString(titleIndex) ?? "Untitled event";
             var location = locationIndex >= 0 ? cursor.GetString(locationIndex) : null;
@@ -99,6 +110,11 @@ public sealed class CalendarSearchProvider : ISearchProvider
             results.Add(new SearchResult("calendar:" + id, Category, title, description,
                 "calendar", uri?.ToString(), relevance));
         }
-        return Task.FromResult<IReadOnlyList<SearchResult>>(results);
+        return Task.FromResult<IReadOnlyList<SearchResult>>(results
+            .OrderByDescending(x => x.Relevance)
+            .ThenBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Skip(request.Offset)
+            .Take(request.LimitPerProvider)
+            .ToArray());
     }
 }

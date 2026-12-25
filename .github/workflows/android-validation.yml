@@ -7,6 +7,7 @@ on:
       - "src/Android/**"
       - "src/Core/**"
       - "tests/Core.Smoke/**"
+      - "tests/Search.Smoke/**"
       - "scripts/android-interaction-smoke.sh"
       - ".github/workflows/android-validation.yml"
       - ".github/workflows/android-emulator-smoke.yml"
@@ -55,6 +56,9 @@ jobs:
 
       - name: Validate platform-neutral launcher model
         run: dotnet run --project tests/Core.Smoke/Launcher.Core.Smoke.csproj --configuration Release
+
+      - name: Validate Search pagination and provider isolation
+        run: dotnet run --project tests/Search.Smoke/Launcher.Search.Smoke.csproj --configuration Release
 
       - name: Publish Android APK
         run: |

@@ -32,7 +32,7 @@ public sealed class AndroidSettingsSearchProvider : ISearchProvider
             })
             .Where(x => x.Score > 0)
             .OrderByDescending(x => x.Score)
-            .Take(request.LimitPerProvider)
+            .Skip(request.Offset).Take(request.LimitPerProvider)
             .Select(x => new SearchResult("setting:" + x.Action, Category, x.Title,
                 "Android system setting", "settings", x.Action, x.Score))
             .ToArray();
