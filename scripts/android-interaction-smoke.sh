@@ -199,7 +199,7 @@ def bounds_for(predicate):
     for node in root.iter('node'):
         value=node.attrib.get('text','')+' '+node.attrib.get('content-desc','')
         if predicate(value):
-            m=re.fullmatch(r'\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]',node.attrib.get('bounds',''))
+            m=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',node.attrib.get('bounds',''))
             if m:
                 a,b,c,d=map(int,m.groups())
                 return (a,b,c,d)
