@@ -130,6 +130,38 @@ assert_visible 'Light'
 tap_node 'Theme' 'Theme setting (restore dark)'
 assert_visible 'Dark'
 
+echo "Checking App Library under larger font scale and forced RTL"
+adb shell settings put system font_scale 1.3
+adb shell settings put global debug.force_rtl 1
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1 >/dev/null
+sleep 3
+tap_node 'Apps' 'Apps dock destination under RTL and larger text'
+assert_visible 'All your apps'
+dump_ui
+python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+cells=[]
+for node in root.iter('node'):
+    if node.attrib.get('content-desc','').startswith('Launch '):
+        bounds=node.attrib.get('bounds','')
+        match=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',bounds)
+        if match:
+            x1,y1,x2,y2=map(int,match.groups())
+            if x2>x1 and y2>y1:
+                cells.append((node.attrib.get('content-desc',''),(x1,y1,x2,y2)))
+if len(cells)<5:
+    raise SystemExit(f'Expected at least 5 visible app cells under RTL/font scaling, found {len(cells)}')
+print(f'Visible app cells under RTL/font scaling: {len(cells)}')
+PY
+adb shell settings put global debug.force_rtl 0
+adb shell settings put system font_scale 1.0
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1 >/dev/null
+sleep 3
+tap_node 'Customize' 'Customize after RTL/font-scale test'
+
 echo "Checking named-profile creation, switching and safe deletion"
 tap_node 'Profiles' 'Profiles setting'
 assert_visible 'Your launcher, your setups'
@@ -150,6 +182,37 @@ tap_node 'Delete' 'Delete active Work profile'
 tap_node 'Delete' 'Confirm profile deletion'
 assert_visible 'Default.*ACTIVE'
 tap_node 'Back' 'Return to Customize after profile deletion'
+
+echo "Checking Customize final setting remains reachable above the dock"
+for attempt in 1 2 3; do
+  size="$(adb shell wm size | tail -1 | awk -F: '{print $2}' | tr -d ' ')"
+  width="${size%x*}"
+  height="${size#*x}"
+  adb shell input swipe "$((width/2))" "$((height*4/5))" "$((width/2))" "$((height/4))" 500
+  sleep 1
+done
+assert_visible 'Restore profile'
+dump_ui
+python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+def bounds_for(predicate):
+    for node in root.iter('node'):
+        value=node.attrib.get('text','')+' '+node.attrib.get('content-desc','')
+        if predicate(value):
+            m=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',node.attrib.get('bounds',''))
+            if m:
+                a,b,c,d=map(int,m.groups())
+                return (a,b,c,d)
+    return None
+restore=bounds_for(lambda value: 'Restore profile' in value)
+dock=bounds_for(lambda value: 'Customize, selected' in value)
+if restore is None or dock is None:
+    raise SystemExit('Could not locate Restore profile and Customize dock bounds')
+if restore[3] > dock[1]:
+    raise SystemExit(f'Final setting overlaps dock: restore bottom={restore[3]}, dock top={dock[1]}')
+print(f'Customize final setting clears dock: {restore[3]} <= {dock[1]}')
+PY
 
 echo "Pinning an installed app to Home"
 tap_node 'Add apps to Home' 'Add apps to Home setting'
