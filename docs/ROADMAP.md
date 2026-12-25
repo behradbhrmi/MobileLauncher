@@ -1,6 +1,6 @@
 # Windows Mobile Launcher — Roadmap
 
-Last reconciled: 25 December 2026 — after PRs #55 and #56 merged
+Last reconciled: 25 December 2026 — after v0.4.0 screenshot-driven hardening
 
 ## Product direction
 
@@ -35,8 +35,8 @@ Important distinctions:
 
 ## Current release and implementation baseline
 
-- Latest published preview: [v0.3.1](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.3.1). It is a prerelease with an installable APK, SHA-256 file and build metadata.
-- Four user-provided device screenshots for v0.3.1 are present on current `main` under `docs/test-results/v0.3.1`. The screenshots were uploaded after the v0.3.1 tag was created, so they are review evidence on main, not necessarily contents of the tagged source.
+- Latest published preview: [v0.4.0](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.4.0). It is a prerelease with an installable APK, SHA-256 file and build metadata.
+- Five user-provided device screenshots for v0.4.0 are present on current `main` under `docs/test-results/v0.4.0`. They are review evidence, not proof that every interaction has been physically tested.
 - The screenshots show Home, Search, Apps and Customize. They are visual evidence only; they do not prove all controls or workflows function.
 - The earlier PR #46 entry is no longer an active integration item. This documentation reconciliation is carried by [PR #50](https://github.com/behradbhrmi/MobileLauncher/pull/50).
 - Profile archive export/import and named profile management are recorded as implemented in the existing project baseline. Cloud sync remains optional/future.
@@ -112,11 +112,11 @@ The published v0.4.0 preview supersedes the older release-status entries above. 
 
 ### Follow-up implementation
 
-- [PR #65](https://github.com/behradbhrmi/MobileLauncher/pull/65) is the active screenshot-driven hardening change: category-aware Search result cards, literal-safe MediaStore filename matching, and alphabetical Apps sections in Grid and List modes. Its Android and prototype validation are in progress; do not mark it validated or merge before the latest head passes.
-- Search pagination beyond the current per-provider cap, real thumbnails, provider-specific metadata, and richer category-specific result presentation remain open follow-ups.
-- Home density/composition needs another screenshot pass across realistic tile counts and screen heights; do not fabricate glance data to fill empty space.
+- [PR #65](https://github.com/behradbhrmi/MobileLauncher/pull/65) is merged as `cdfba35`. It adds category-aware Search result cards, literal-safe MediaStore filename matching, and alphabetical Apps sections in Grid and List modes. Android Release build, emulator interaction smoke and prototype validation passed on the exact PR head.
+- Incremental Search pagination is being implemented in `feat/search-pagination`: provider offsets, category-level Load more navigation and deduplication across pages. It still needs final CI and large-corpus validation. Real thumbnails and richer provider-specific metadata remain open follow-ups.
+- Home density/composition still needs a screenshot pass across realistic tile counts and screen heights; do not fabricate glance data to fill empty space.
 - Customize's scroll body currently reserves bottom clearance for the floating dock and Android navigation. Physical-device verification of the final setting remains outstanding.
-- Apps now has alphabetical section labels in the pending PR; still validate large catalogs, long labels, RTL, font scaling and both presentation modes.
+- Apps alphabetical sections are merged; still validate large catalogs, long labels, RTL, font scaling and both presentation modes.
 
 ### Validation discipline
 
