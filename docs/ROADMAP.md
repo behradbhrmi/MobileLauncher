@@ -58,8 +58,8 @@ Important distinctions:
 ## Immediate execution sequence
 
 1. P0 native layout fixes are implemented in PR #51; Android build and emulator interaction smoke passed on the source-fix commit. PR #51 is merged as `ca0117c`.
-2. Home density refinement is in progress: reduce nonessential vertical gaps and clock prominence while preserving user-selected tile sizes and avoiding synthetic content.
-3. Complete coherent light/dark surface-token review across all four destinations; verify status/navigation bars and card contrast.
+2. Home density refinement is merged in PR #52 (merge commit `6a296d0`): reduced nonessential vertical gaps and clock prominence while preserving user-selected tile sizes and avoiding synthetic content. Android build, emulator interaction, state/migration and Chromium checks passed on the PR head; post-merge main validation is running.
+3. Light/dark system-bar consistency is in progress: apply theme-aware dark/light status and navigation glyphs against the selected canvas; continue reviewing screen surfaces and contrast across all four destinations.
 4. Validate Search result activation and provider behavior, including permission denial/revocation and unsupported-source states.
 5. Run accessibility checks: TalkBack, enlarged fonts, RTL labels, contrast, focus order and touch targets.
 6. Reconcile browser prototype and native behavior/specifications; keep the Dashboard optional and secondary.
