@@ -56,6 +56,9 @@ jobs:
       - name: Validate platform-neutral launcher model
         run: dotnet run --project tests/Core.Smoke/Launcher.Core.Smoke.csproj --configuration Release
 
+      - name: Validate Search pagination and provider isolation
+        run: dotnet run --project tests/Search.Smoke/Launcher.Search.Smoke.csproj --configuration Release
+
       - name: Publish Android APK
         run: |
           set -euo pipefail
