@@ -112,11 +112,13 @@ The published v0.4.0 preview supersedes the older release-status entries above. 
 
 ### Follow-up implementation
 
-- [PR #65](https://github.com/behradbhrmi/MobileLauncher/pull/65) is merged as `cdfba35`. It adds category-aware Search result cards, literal-safe MediaStore filename matching, and alphabetical Apps sections in Grid and List modes. Android Release build, emulator interaction smoke and prototype validation passed on the exact PR head.
-- Incremental Search pagination is being implemented in `feat/search-pagination`: provider offsets, category-level Load more navigation and deduplication across pages. It still needs final CI and large-corpus validation. Real thumbnails and richer provider-specific metadata remain open follow-ups.
-- Home density/composition still needs a screenshot pass across realistic tile counts and screen heights; do not fabricate glance data to fill empty space.
-- Customize's scroll body currently reserves bottom clearance for the floating dock and Android navigation. Physical-device verification of the final setting remains outstanding.
-- Apps alphabetical sections are merged; still validate large catalogs, long labels, RTL, font scaling and both presentation modes.
+- [PR #65](https://github.com/behradbhrmi/MobileLauncher/pull/65) is merged. It adds category-aware Search result cards, literal-safe MediaStore filename matching, and alphabetical Apps sections in Grid and List modes; Android Release build, emulator interaction smoke and prototype validation passed on the exact PR head.
+- [PR #67](https://github.com/behradbhrmi/MobileLauncher/pull/67) is merged. Search now supports bounded incremental provider offsets, category-level Load more navigation, stable page ordering and result-ID deduplication. Android validation (including Search pagination smoke and emulator interaction smoke) and prototype validation passed on the exact head. Large-corpus behavior of actual Android content providers still needs fixture/device validation; the 2,500-candidate scan bound is intentional.
+- [PR #68](https://github.com/behradbhrmi/MobileLauncher/pull/68) is merged. Android emulator smoke now exercises Apps with enlarged font scale and RTL, and checks that the final Customize setting remains above the dock. These automated checks do not replace physical-device acceptance.
+- [PR #70](https://github.com/behradbhrmi/MobileLauncher/pull/70) is the clean, main-based Home/Customize polish change under validation: responsive 2/3/4-column tile layout, accent/count group headers, grouped Fluent settings surfaces, and corrected scroll-tail spacing. Do not mark complete until the exact PR head passes Android and prototype validation.
+- Search thumbnails and richer provider-specific metadata remain open. Prioritize Photos/Videos first, keep thumbnail loading asynchronous and lifecycle-safe, and expose compact useful metadata without bloating result rows.
+- Home density still needs visual review across realistic tile counts and screen heights; do not fabricate glance data to fill empty space. Physical-device review remains with the user after a new GitHub Release.
+- Apps still needs large-catalog validation, long-label checks, RTL/font-scale verification, and review of both Grid and List modes.
 
 ### Validation discipline
 
