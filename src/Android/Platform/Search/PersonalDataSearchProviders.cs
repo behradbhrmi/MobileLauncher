@@ -37,9 +37,12 @@ public sealed class ContactsSearchProvider : ISearchProvider
             cancellationToken.ThrowIfCancellationRequested();
             var id = cursor.GetLong(idIndex);
             var name = cursor.GetString(nameIndex) ?? "Unnamed contact";
+            var relevance = SearchRanking.Score(name, request.Query);
+            // SQL LIKE treats '%' and '_' as wildcards; keep only genuine text matches.
+            if (relevance <= 0) continue;
             var uri = ContentUris.WithAppendedId(ContactsContract.Contacts.ContentUri!, id);
             results.Add(new SearchResult("contact:" + id, Category, name, "On-device contact",
-                "contact", uri?.ToString(), SearchRanking.Score(name, request.Query)));
+                "contact", uri?.ToString(), relevance));
         }
         return Task.FromResult<IReadOnlyList<SearchResult>>(results);
     }
@@ -82,14 +85,19 @@ public sealed class CalendarSearchProvider : ISearchProvider
             cancellationToken.ThrowIfCancellationRequested();
             var id = cursor.GetLong(idIndex);
             var title = cursor.GetString(titleIndex) ?? "Untitled event";
+            var location = locationIndex >= 0 ? cursor.GetString(locationIndex) : null;
+            var relevance = Math.Max(SearchRanking.Score(title, request.Query),
+                SearchRanking.Score(location, request.Query));
+            // The provider query may match '%'/'_' as SQL wildcards; do not surface false positives.
+            if (relevance <= 0) continue;
             var description = "On-device calendar event";
             if (dateIndex >= 0 && !cursor.IsNull(dateIndex))
                 description = DateTimeOffset.FromUnixTimeMilliseconds(cursor.GetLong(dateIndex)).ToLocalTime().ToString("g");
-            if (locationIndex >= 0 && !string.IsNullOrWhiteSpace(cursor.GetString(locationIndex)))
-                description += " · " + cursor.GetString(locationIndex);
+            if (!string.IsNullOrWhiteSpace(location))
+                description += " · " + location;
             var uri = ContentUris.WithAppendedId(CalendarContract.Events.ContentUri!, id);
             results.Add(new SearchResult("calendar:" + id, Category, title, description,
-                "calendar", uri?.ToString(), SearchRanking.Score(title, request.Query)));
+                "calendar", uri?.ToString(), relevance));
         }
         return Task.FromResult<IReadOnlyList<SearchResult>>(results);
     }
