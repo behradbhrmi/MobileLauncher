@@ -544,20 +544,20 @@ public sealed class MainActivity : Activity
 
     private void RenderHome(LinearLayout body)
     {
-        AddText(body, DateTime.Now.ToString("dddd, MMMM d").ToUpperInvariant(), 11, _accent, true, 0, 6);
-        AddText(body, "Start.", _experiencePack.DisplayTitleSp, _primary, true, 0, 2);
-        AddText(body, "Everything you need, one glance away.", _experiencePack.BodySp, _muted, false, 0, 12);
+        AddText(body, DateTime.Now.ToString("dddd, MMMM d").ToUpperInvariant(), 10, _accent, true, 0, 4);
+        AddText(body, "Start.", _experiencePack.DisplayTitleSp, _primary, true, 0, 0);
+        AddText(body, "Everything you need, one glance away.", _experiencePack.BodySp, _muted, false, 0, 10);
 
         var search = CreateActionSurface("⌕", "Search", "Find an app on your phone");
         search.Click += (_, _) => ShowScreen("search");
-        body.AddView(search, MatchWrap(bottom: 14));
+        body.AddView(search, MatchWrap(bottom: 10));
 
         foreach (var group in _state.Groups.OrderBy(x => x.Order))
         {
             var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             header.SetGravity(GravityFlags.CenterVertical);
             AddText(header, group.Title.ToUpperInvariant(), 12, _muted, true, 0, 0);
-            body.AddView(header, MatchWrap(top: 4, bottom: 7));
+            body.AddView(header, MatchWrap(top: 2, bottom: 5));
 
             if (group.Tiles.Count == 0)
             {
@@ -582,7 +582,7 @@ public sealed class MainActivity : Activity
         }
         else
         {
-            AddText(body, "Long-press a tile to resize, move or remove it.", 12, _muted, false, 14, 0);
+            AddText(body, "Long-press a tile to resize, move or remove it.", 11, _muted, false, 10, 0);
         }
     }
 
