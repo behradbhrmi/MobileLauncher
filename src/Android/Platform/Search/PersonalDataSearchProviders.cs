@@ -82,6 +82,7 @@ public sealed class CalendarSearchProvider : ISearchProvider
         var locationIndex = cursor.GetColumnIndex("eventLocation");
         if (idIndex < 0 || titleIndex < 0) return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
         var results = new List<SearchResult>();
+        var matchedCount = 0;
         while (results.Count < request.LimitPerProvider && cursor.MoveToNext())
         {
             cancellationToken.ThrowIfCancellationRequested();
