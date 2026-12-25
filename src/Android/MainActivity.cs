@@ -904,29 +904,35 @@ public sealed class MainActivity : Activity
             results.RemoveAllViews();
             var apps = _appCatalog?.Search(input.Text) ?? Array.Empty<InstalledApp>();
             AddText(results, $"{apps.Count} APPS", 11, _muted, true, 0, 8);
-            if (_appsGridView)
+            var sections = apps.GroupBy(app => string.IsNullOrWhiteSpace(app.Label) ? "#" : app.Label.Trim()[0].ToString().ToUpperInvariant());
+            foreach (var section in sections)
             {
-                const int columns = 3;
-                for (var index = 0; index < apps.Count; index += columns)
+                AddText(results, section.Key, 11, _accent, true, 4, 5);
+                var sectionApps = section.ToArray();
+                if (_appsGridView)
                 {
-                    var gridRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-                    gridRow.SetGravity(GravityFlags.Top);
-                    for (var column = 0; column < columns; column++)
+                    const int columns = 3;
+                    for (var index = 0; index < sectionApps.Length; index += columns)
                     {
-                        if (index + column < apps.Count)
-                            gridRow.AddView(CreateAppGridCell(apps[index + column]),
-                                new LinearLayout.LayoutParams(0, Dp(112), 1)
-                                { LeftMargin = Dp(3), RightMargin = Dp(3), BottomMargin = Dp(8) });
-                        else
-                            gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+                        var gridRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                        gridRow.SetGravity(GravityFlags.Top);
+                        for (var column = 0; column < columns; column++)
+                        {
+                            if (index + column < sectionApps.Length)
+                                gridRow.AddView(CreateAppGridCell(sectionApps[index + column]),
+                                    new LinearLayout.LayoutParams(0, Dp(112), 1)
+                                    { LeftMargin = Dp(3), RightMargin = Dp(3), BottomMargin = Dp(8) });
+                            else
+                                gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+                        }
+                        results.AddView(gridRow, MatchWrap(bottom: 2));
                     }
-                    results.AddView(gridRow, MatchWrap(bottom: 2));
                 }
-            }
-            else
-            {
-                foreach (var app in apps)
-                    results.AddView(CreateAppRow(app, false), MatchWrap(bottom: 6));
+                else
+                {
+                    foreach (var app in sectionApps)
+                        results.AddView(CreateAppRow(app, false), MatchWrap(bottom: 6));
+                }
             }
             if (apps.Count == 0) AddText(results, "No launchable apps found.", 14, _muted, false, 8, 8);
         }
