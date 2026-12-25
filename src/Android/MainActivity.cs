@@ -42,6 +42,8 @@ public sealed class MainActivity : Activity
     private string _screen = "home";
     private string _searchQuery = string.Empty;
     private SearchCategory? _searchGroup;
+    private int _searchGroupOffset;
+    private bool _searchGroupHasMore = true;
     private IReadOnlyList<SearchResult> _lastSearchResults = Array.Empty<SearchResult>();
     private bool _lightTheme;
     private ExperiencePackTokens _experiencePack = ExperiencePackTokens.Resolve("metro-fluent");
@@ -695,6 +697,8 @@ public sealed class MainActivity : Activity
             if (token.IsCancellationRequested || !StringComparer.Ordinal.Equals(query, _searchQuery.Trim())) return;
 
             _lastSearchResults = matches;
+            _searchGroupOffset = 0;
+            _searchGroupHasMore = matches.GroupBy(x => x.Category).Any(group => group.Count() >= 50);
             results.RemoveAllViews();
             if (matches.Count == 0)
             {
@@ -796,6 +800,58 @@ public sealed class MainActivity : Activity
 
         foreach (var result in matches)
             body.AddView(CreateSearchResultRow(result), MatchWrap(bottom: 8));
+
+        if (_searchGroupHasMore)
+        {
+            var loadMore = new TextView(this)
+            {
+                Text = "Load more results",
+                TextSize = 14,
+                Gravity = GravityFlags.Center,
+                Clickable = true,
+                Focusable = true
+            };
+            loadMore.SetTextColor(_accent);
+            loadMore.SetPadding(Dp(12), Dp(14), Dp(12), Dp(14));
+            loadMore.Background = RoundedSurface(_surface, 14);
+            loadMore.Click += async (_, _) =>
+            {
+                loadMore.Text = "Loading more…";
+                loadMore.Enabled = false;
+                var nextOffset = _searchGroupOffset + 50;
+                IReadOnlyList<SearchResult> nextPage;
+                try
+                {
+                    nextPage = await (_searchCoordinator?.SearchAsync(
+                        _searchQuery, 50, CancellationToken.None, nextOffset)
+                        ?? Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>()));
+                }
+                catch
+                {
+                    loadMore.Text = "Could not load more — tap to retry";
+                    loadMore.Enabled = true;
+                    return;
+                }
+
+                var categoryPage = nextPage.Where(x => x.Category == category.Value).ToArray();
+                if (categoryPage.Length == 0)
+                {
+                    _searchGroupHasMore = false;
+                    loadMore.Visibility = ViewStates.Gone;
+                    AddText(body, "You’ve reached the end of these results.", 12, _muted, false, 4, 8);
+                    return;
+                }
+
+                _lastSearchResults = _lastSearchResults.Concat(nextPage)
+                    .GroupBy(x => x.Id, StringComparer.Ordinal)
+                    .Select(group => group.First())
+                    .ToArray();
+                _searchGroupOffset = nextOffset;
+                _searchGroupHasMore = categoryPage.Length >= 50;
+                ShowScreen("search-group");
+            };
+            body.AddView(loadMore, MatchWrap(top: 8, bottom: 12));
+        }
     }
 
     private View CreateSearchResultRow(SearchResult result)
