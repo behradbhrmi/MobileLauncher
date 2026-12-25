@@ -119,3 +119,14 @@ Evidence: four user-provided screenshots in `docs/test-results/v0.3.1` (Home, Se
 | Physical-device interaction | Pending for these findings | Real touch, insets, font scale, lifecycle and accessibility behavior |
 
 Do not mark any checkbox complete from screenshot evidence alone. Record device model, Android version, build/version, steps and outcome when executing each check.
+
+
+## Native light/dark system-bar validation
+
+- [ ] In light mode, verify status-bar and navigation-bar glyphs remain dark and legible against the light canvas.
+- [ ] In dark mode, verify system-bar glyphs return to the light appearance and remain legible against the dark canvas.
+- [ ] Toggle themes repeatedly from Customize and verify both system bars update immediately without restarting the launcher.
+- [ ] Verify all four destinations retain consistent canvas/surface contrast after theme changes.
+- [ ] Repeat on API 26+ and the minimum supported Android API; record device/emulator API level separately.
+
+These checks are not complete until executed on the Android emulator and a physical device. A successful build alone is not visual validation.
