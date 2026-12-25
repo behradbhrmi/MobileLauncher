@@ -1,6 +1,6 @@
 # Home Prototype Validation Matrix
 
-This matrix separates browser prototype checks, Android compilation, emulator checks, and physical-device checks. Prototype run #123 passed the automated Node and Chromium suites. Android run #7 passed the .NET 11 Android Release build and core smoke test. The next commit adds installed-app discovery/search/launch; its Android run #8 is pending validation. Emulator and physical-device checks remain separate.
+This matrix separates browser prototype checks, Android compilation, emulator checks, and physical-device checks. Do not treat historical run numbers below as current evidence; use the dated CI evidence section for current commits. Emulator and physical-device checks remain separate.
 
 ## Viewport coverage
 
@@ -45,12 +45,14 @@ This matrix separates browser prototype checks, Android compilation, emulator ch
 ## Accessibility checks
 
 - [ ] Inspect accessible names and focus order for the dock, search, edit controls, and tiles.
+- [ ] Verify the active native dock destination exposes selected state to TalkBack and updates when navigating between all four destinations.
 - [ ] Verify the dock exposes exactly one aria-current destination and all four destinations respond to activation.
 - [ ] Verify Search dialog focus enters the query field, remains within the dialog, and returns to its opener after Escape or Close.
 - [ ] Verify App Library navigation moves focus to its heading and category filters announce their pressed state.
 - [ ] Confirm edit-mode and tile-movement feedback is announced by a screen reader.
 - [ ] Verify text scaling / browser zoom does not clip tile content or controls.
 - [ ] Check contrast in both themes.
+- [ ] Verify native system-bar glyph contrast in light and dark modes after repeated theme changes.
 - [ ] Confirm touch targets remain comfortably usable and no action depends on hover.
 
 ## State-model validation
@@ -130,3 +132,26 @@ Do not mark any checkbox complete from screenshot evidence alone. Record device 
 - [ ] Repeat on API 26+ and the minimum supported Android API; record device/emulator API level separately.
 
 These checks are not complete until executed on the Android emulator and a physical device. A successful build alone is not visual validation.
+
+
+## Current native hardening CI evidence — 25 December 2026
+
+### Merged changes
+
+- [x] Theme-aware Android status and navigation bar colors/glyph flags merged in PR #53. Android Release build passed on the PR branch; post-merge main Release build passed. Emulator interaction is still tracked separately below.
+- [x] Contacts and Calendar search relevance guards merged in PR #54. Android Release build passed on the PR branch; post-merge main Release build passed.
+- [x] Prototype state/migration and real Chromium migration checks passed after both merges: [PR #53 merge validation](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745943246), [PR #54 merge validation](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745948644).
+
+### Current in-flight validation
+
+- [ ] Post-merge Android emulator interaction for PR #53 — [run #51745943256](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745943256).
+- [ ] Post-merge Android emulator interaction for PR #54 — [run #51745948630](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745948630).
+- [ ] PR #55 native dock selected-state semantics and expanded Search accessibility labels — [pull request](https://github.com/behradbhrmi/MobileLauncher/pull/55); Android and prototype workflows queued at time of update.
+
+### Physical-device acceptance still required
+
+- [ ] TalkBack announces exactly one selected dock destination and updates on navigation.
+- [ ] Verify Search hint and source guidance are understandable with TalkBack and enlarged text.
+- [ ] Verify light/dark system-bar contrast on a physical Android device.
+- [ ] Verify permission denial/revocation and result activation for MediaStore, Contacts, Calendar and SAF documents.
+- [ ] Record device model, Android version, build version, steps and results. CI/emulator success does not satisfy this gate.
