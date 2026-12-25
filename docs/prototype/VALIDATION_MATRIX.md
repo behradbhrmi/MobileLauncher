@@ -138,20 +138,23 @@ These checks are not complete until executed on the Android emulator and a physi
 
 ### Merged changes
 
-- [x] Theme-aware Android status and navigation bar colors/glyph flags merged in PR #53. Android Release build passed on the PR branch; post-merge main Release build passed. Emulator interaction is still tracked separately below.
-- [x] Contacts and Calendar search relevance guards merged in PR #54. Android Release build passed on the PR branch; post-merge main Release build passed.
-- [x] Prototype state/migration and real Chromium migration checks passed after both merges: [PR #53 merge validation](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745943246), [PR #54 merge validation](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745948644).
+- [x] PR #53 — theme-aware Android status/navigation bar colors and glyph flags.
+- [x] PR #54 — Contacts and Calendar search relevance guards.
+- [x] PR #55 — native dock selected-state semantics and expanded Search accessibility guidance. Android Release build, emulator interaction smoke, Core/state tests and Chromium migration checks passed on the PR head.
+- [x] PR #56 — roadmap and validation-matrix reconciliation. Prototype validation passed.
 
-### Current in-flight validation
+### Current parallel work
 
-- [ ] Post-merge Android emulator interaction for PR #53 — [run #51745943256](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745943256).
-- [ ] Post-merge Android emulator interaction for PR #54 — [run #51745948630](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745948630).
-- [ ] PR #55 native dock selected-state semantics and expanded Search accessibility labels — [pull request](https://github.com/behradbhrmi/MobileLauncher/pull/55); Android and prototype workflows queued at time of update.
+- [ ] [PR #57 — prepare v0.3.2 release artifact](https://github.com/behradbhrmi/MobileLauncher/pull/57): version code 5 / display version 0.3.2, exact artifact filename, matching build metadata and emulator installation path. Final Android/prototype validation is running.
+- [ ] [PR #58 — profile/experience-pack system-bar synchronization](https://github.com/behradbhrmi/MobileLauncher/pull/58): ensure system-bar colors and light/dark glyph flags are reapplied after profile restore/switch/delete and experience-pack changes. Android/prototype validation is running.
 
-### Physical-device acceptance still required
+### Device acceptance still required
 
 - [ ] TalkBack announces exactly one selected dock destination and updates on navigation.
-- [ ] Verify Search hint and source guidance are understandable with TalkBack and enlarged text.
-- [ ] Verify light/dark system-bar contrast on a physical Android device.
+- [ ] Verify Search hint and source guidance with TalkBack and enlarged text.
+- [ ] Verify light/dark system-bar contrast after theme toggles and profile switching.
 - [ ] Verify permission denial/revocation and result activation for MediaStore, Contacts, Calendar and SAF documents.
+- [ ] Verify RTL labels, font scaling, touch targets, Android Back/system gestures and Home/Apps/Customize interactions.
 - [ ] Record device model, Android version, build version, steps and results. CI/emulator success does not satisfy this gate.
+
+The latest published release remains v0.3.1 until a new GitHub Release is visible. A successful Actions artifact alone is not a release.

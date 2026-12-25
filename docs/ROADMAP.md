@@ -1,6 +1,6 @@
 # Windows Mobile Launcher — Roadmap
 
-Last reconciled: 25 December 2026
+Last reconciled: 25 December 2026 — after PRs #55 and #56 merged
 
 ## Product direction
 
@@ -57,21 +57,24 @@ Important distinctions:
 
 ## Immediate execution sequence
 
-1. P0 native layout fixes are implemented in PR #51; Android build and emulator interaction smoke passed on the source-fix commit. PR #51 is merged as `ca0117c`.
-2. Home density refinement is merged in PR #52 (merge commit `6a296d0`): reduced nonessential vertical gaps and clock prominence while preserving user-selected tile sizes and avoiding synthetic content. Android build, emulator interaction, state/migration and Chromium checks passed on the PR head; post-merge main validation is running.
-3. PR #53 merged the theme-aware status/navigation bar colors and glyphs. Full screen-surface consistency and physical contrast checks remain open.
-4. PR #54 merged relevance guards for Contacts and Calendar wildcard matches. Continue validating result activation, permission denial/revocation, provider failure/empty states and selected-folder traversal limits.
-5. PR #55 adds explicit selected-state semantics to the native dock and expands Search accessibility guidance; Android validation is pending. Continue TalkBack, enlarged-font, RTL, focus-order and touch-target checks.
-6. Reconcile this validation matrix with current Android CI evidence; keep the Dashboard optional and secondary.
-7. Only then prepare the next release candidate, with fresh main validation, version metadata and GitHub Release assets verified.
+1. PR #55 (native dock selected-state semantics and expanded Search accessibility guidance) is merged. Its Android Release build, emulator interaction smoke, Core/state tests and Chromium migration checks passed on the PR head.
+2. PR #56 (roadmap and validation-matrix reconciliation) is merged; its prototype validation passed.
+3. Prepare v0.3.2 in parallel with a focused profile/theme correctness fix:
+   - PR #57 bumps Android version to 0.3.2 (version code 5), emits the matching APK/build metadata/SHA-256 artifact, and installs that exact APK in emulator smoke.
+   - PR #58 reapplies system-bar colors and glyph contrast when restoring, switching or deleting profiles and when changing experience packs. This closes a theme-switch path missed by the earlier system-bar work.
+4. Require green Android Release build, emulator interaction smoke, Core/state tests and Chromium migration checks on the final PR heads before merging.
+5. After merge, run fresh main validation and use its successful Android validation run ID for the manual release workflow. The GitHub Release remains the only user-facing installable release; an Actions artifact is not a published release.
+6. Physical-device acceptance remains required for TalkBack, touch targets, theme/profile switching, font scaling, RTL, permissions and real-world launcher behavior.
 
 ## Current hardening status — 25 December 2026
 
-- PR #53 (theme-aware system bars) and PR #54 (Contacts/Calendar search relevance guard) are merged to `main`.
-- Post-merge Android Release builds passed for both merge commits; their emulator interaction jobs were still running at the last status check. See [#53 main validation](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745943256) and [#54 main validation](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745948630).
-- Post-merge prototype/state and Chromium migration validations passed: [#53](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745943246), [#54](https://github.com/behradbhrmi/MobileLauncher/actions/runs/51745948644).
-- PR #55 adds native dock selected-state semantics and clearer Search source/accessibility copy; its Android and prototype validations are pending.
-- No v0.3.2 release has been published. The latest installable GitHub Release remains v0.3.1.
+- PR #53 (theme-aware system bars), #54 (Contacts/Calendar relevance), #55 (dock/Search accessibility), and #56 (documentation reconciliation) are merged.
+- PR #55 Android Release build and emulator interaction smoke passed; Core/state and Chromium migration checks passed.
+- PR #56 prototype validation passed.
+- PR #57 prepares the 0.3.2 release artifact and is awaiting final Android/prototype validation.
+- PR #58 fixes system-bar state synchronization across profile and experience-pack changes and is awaiting Android/prototype validation.
+- Current published release is still v0.3.1. No v0.3.2 GitHub Release has been published.
+- The manual publishing workflow requires a successful Android validation run ID from main. Do not mark the release complete until its assets are visible on the GitHub Releases page.
 
 ## Parallel work rules
 
@@ -87,9 +90,9 @@ Important distinctions:
 ## Release status
 
 - Latest published release: **v0.3.1** — [GitHub Release](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.3.1).
-- The release page contains `MobileLauncher-0.3.1.apk`, `SHA256SUMS.txt` and `BUILD-INFO.txt`.
-- It is a prerelease/development preview, not a Play Store production release.
-- The four screenshot files currently on main were uploaded after the v0.3.1 tag; do not imply they are part of the tagged release source.
+- v0.3.2 preparation is tracked in [PR #57](https://github.com/behradbhrmi/MobileLauncher/pull/57): Android version code 5, display version 0.3.2, matching APK filename and build metadata.
+- PR #57 must pass final Android Release build and emulator interaction smoke before merge.
+- Publishing remains a separate manual workflow_dispatch using the successful main Android validation run ID.
 - Do not report an Actions artifact as a GitHub Release.
 
 ## Status vocabulary
