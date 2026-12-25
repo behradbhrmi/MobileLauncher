@@ -114,8 +114,8 @@ The published v0.4.0 preview supersedes the older release-status entries above. 
 
 - [PR #65](https://github.com/behradbhrmi/MobileLauncher/pull/65) is merged as `cdfba35`. It adds category-aware Search result cards, literal-safe MediaStore filename matching, and alphabetical Apps sections in Grid and List modes. Android Release build, emulator interaction smoke and prototype validation passed on the exact PR head.
 - Incremental Search pagination is being implemented in `feat/search-pagination`: provider offsets, category-level Load more navigation and deduplication across pages. It still needs final CI and large-corpus validation. Real thumbnails and richer provider-specific metadata remain open follow-ups.
-- Home density/composition still needs a screenshot pass across realistic tile counts and screen heights; do not fabricate glance data to fill empty space.
-- Customize's scroll body currently reserves bottom clearance for the floating dock and Android navigation. Physical-device verification of the final setting remains outstanding.
+- [PR #69](https://github.com/behradbhrmi/MobileLauncher/pull/69), stacked on Search pagination PR #67, adds responsive 2/3/4-column Home tile composition and clearer group counts. Screenshot review across realistic tile counts and screen heights remains required; do not fabricate glance data to fill empty space.
+- PR #69 groups Customize settings into Fluent surfaces and replaces excessive bottom padding with a modest scroll tail because the dock is a sibling below the scroll viewport. [PR #68](https://github.com/behradbhrmi/MobileLauncher/pull/68) adds emulator checks for final-setting dock clearance, RTL and larger font scale. Physical-device verification remains outstanding.
 - Apps alphabetical sections are merged; still validate large catalogs, long labels, RTL, font scaling and both presentation modes.
 
 ### Validation discipline
