@@ -32,7 +32,7 @@ PY
 
 tap_node() {
   local pattern="$1"
-  local description="${2:-$pattern}"
+  local description="$2"
   dump_ui
   local point
   point="$(find_point "$pattern")"
