@@ -146,7 +146,7 @@ cells=[]
 for node in root.iter('node'):
     if node.attrib.get('content-desc','').startswith('Launch '):
         bounds=node.attrib.get('bounds','')
-        match=re.fullmatch(r'\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]',bounds)
+        match=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',bounds)
         if match:
             x1,y1,x2,y2=map(int,match.groups())
             if x2>x1 and y2>y1:
