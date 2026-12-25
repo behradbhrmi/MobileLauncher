@@ -47,7 +47,7 @@ public sealed class DocumentsTreeSearchProvider : ISearchProvider
         var scanned = 0;
         var matchedCount = 0;
 
-        while (folders.Count > 0 && results.Count < request.LimitPerProvider &&
+        while (folders.Count > 0 &&
             visited.Count < MaximumFoldersVisited && scanned < MaximumDocumentsScanned)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -81,7 +81,6 @@ public sealed class DocumentsTreeSearchProvider : ISearchProvider
                 }
 
                 if (!name.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
-                if (matchedCount++ < request.Offset) continue;
                 var documentUri = DocumentsContract.BuildDocumentUriUsingTree(treeUri, id);
                 var modified = modifiedIndex >= 0 && !cursor.IsNull(modifiedIndex)
                     ? cursor.GetLong(modifiedIndex) : 0L;
@@ -90,13 +89,14 @@ public sealed class DocumentsTreeSearchProvider : ISearchProvider
                     description += " · " + DateTimeOffset.FromUnixTimeMilliseconds(modified).ToLocalTime().ToString("d");
                 results.Add(new SearchResult("document:" + id, Category, name, description,
                     mime, documentUri?.ToString(), SearchRanking.Score(name, query)));
-                if (results.Count >= request.LimitPerProvider) break;
             }
         }
 
         return Task.FromResult<IReadOnlyList<SearchResult>>(results
             .OrderByDescending(x => x.Relevance)
             .ThenBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Skip(request.Offset)
+            .Take(request.LimitPerProvider)
             .ToArray());
     }
 }
