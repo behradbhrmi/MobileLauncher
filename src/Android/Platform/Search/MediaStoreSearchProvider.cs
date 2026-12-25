@@ -9,6 +9,7 @@ namespace MobileLauncher.Android.Platform.Search;
 /// </summary>
 public sealed class MediaStoreSearchProvider : ISearchProvider
 {
+    private const int MaximumCandidates = 2500;
     private static readonly string[] Projection =
     [
         "_id",
@@ -69,10 +70,11 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
             return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
 
         var results = new List<SearchResult>();
-        var matchedCount = 0;
-        while (results.Count < request.LimitPerProvider && cursor.MoveToNext())
+        var scanned = 0;
+        while (scanned < MaximumCandidates && cursor.MoveToNext())
         {
             cancellationToken.ThrowIfCancellationRequested();
+            scanned++;
             var id = cursor.GetLong(idIndex);
             var name = cursor.GetString(nameIndex) ?? "Untitled media";
             var mime = mimeIndex >= 0 ? cursor.GetString(mimeIndex) : null;
@@ -80,7 +82,6 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
             var uri = ContentUris.WithAppendedId(_collection, id);
             var score = SearchRanking.Score(name, query);
             if (score <= 0) continue;
-            if (matchedCount++ < request.Offset) continue;
 
             var description = string.IsNullOrWhiteSpace(mime) ? "On this device" : mime;
             if (modified > 0)
@@ -96,6 +97,11 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
                 score));
         }
 
-        return Task.FromResult<IReadOnlyList<SearchResult>>(results);
+        return Task.FromResult<IReadOnlyList<SearchResult>>(results
+            .OrderByDescending(x => x.Relevance)
+            .ThenBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Skip(request.Offset)
+            .Take(request.LimitPerProvider)
+            .ToArray());
     }
 }
