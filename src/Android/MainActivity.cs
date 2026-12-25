@@ -41,6 +41,8 @@ public sealed class MainActivity : Activity
     private LauncherState _state = CreateInitialState();
     private string _screen = "home";
     private string _searchQuery = string.Empty;
+    private SearchCategory? _searchGroup;
+    private IReadOnlyList<SearchResult> _lastSearchResults = Array.Empty<SearchResult>();
     private bool _lightTheme;
     private ExperiencePackTokens _experiencePack = ExperiencePackTokens.Resolve("metro-fluent");
     private bool _editMode;
@@ -531,6 +533,7 @@ public sealed class MainActivity : Activity
         {
             case "home": RenderHome(body); break;
             case "search": RenderSearch(body); break;
+            case "search-group": RenderSearchGroup(body); break;
             case "apps": RenderApps(body); break;
             case "customize": RenderCustomize(body); break;
             case "profiles": RenderProfiles(body); break;
@@ -684,12 +687,13 @@ public sealed class MainActivity : Activity
             IReadOnlyList<SearchResult> matches;
             try
             {
-                matches = await (_searchCoordinator?.SearchAsync(query, 12, token)
+                matches = await (_searchCoordinator?.SearchAsync(query, 50, token)
                     ?? Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>()));
             }
             catch (System.OperationCanceledException) { return; }
             if (token.IsCancellationRequested || !StringComparer.Ordinal.Equals(query, _searchQuery.Trim())) return;
 
+            _lastSearchResults = matches;
             results.RemoveAllViews();
             if (matches.Count == 0)
             {
@@ -699,9 +703,47 @@ public sealed class MainActivity : Activity
 
             foreach (var group in matches.GroupBy(x => x.Category))
             {
-                AddText(results, $"{group.Key.ToString().ToUpperInvariant()} · {group.Count()}", 11, _muted, true, 10, 8);
-                foreach (var result in group)
+                var category = group.Key;
+                var items = group.ToArray();
+                var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                header.SetGravity(GravityFlags.CenterVertical);
+                var identity = new TextView(this)
+                {
+                    Text = SearchCategoryGlyph(category),
+                    TextSize = 19,
+                    Gravity = GravityFlags.Center,
+                    Background = RoundedSurface(_surface, 10),
+                    ContentDescription = category.ToString() + " category"
+                };
+                identity.SetTextColor(_accent);
+                header.AddView(identity, new LinearLayout.LayoutParams(Dp(38), Dp(38)));
+                var heading = new LinearLayout(this) { Orientation = Orientation.Vertical };
+                heading.SetPadding(Dp(10), 0, 0, 0);
+                AddText(heading, category.ToString(), 14, _primary, true, 0, 0);
+                AddText(heading, $"{items.Length} results", 11, _muted, false, 0, 0);
+                header.AddView(heading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+                results.AddView(header, MatchWrap(top: 12, bottom: 8));
+                foreach (var result in items.Take(3))
                     results.AddView(CreateSearchResultRow(result), MatchWrap(bottom: 6));
+                if (items.Length > 3)
+                {
+                    var more = new TextView(this)
+                    {
+                        Text = $"View all {items.Length} {category} results  →",
+                        TextSize = 13,
+                        Gravity = GravityFlags.CenterVertical,
+                        Clickable = true,
+                        Focusable = true
+                    };
+                    more.SetTextColor(_accent);
+                    more.SetPadding(Dp(8), Dp(10), Dp(8), Dp(10));
+                    more.Click += (_, _) =>
+                    {
+                        _searchGroup = category;
+                        ShowScreen("search-group");
+                    };
+                    results.AddView(more, MatchWrap(bottom: 8));
+                }
             }
         }
         _searchInput.TextChanged += (_, _) => { _searchQuery = _searchInput.Text ?? ""; Update(); };
@@ -712,6 +754,47 @@ public sealed class MainActivity : Activity
             var input = (InputMethodManager?)GetSystemService(global::Android.Content.Context.InputMethodService);
             input?.ShowSoftInput(_searchInput, ShowFlags.Implicit);
         });
+    }
+
+    private static string SearchCategoryGlyph(SearchCategory category) => category switch
+    {
+        SearchCategory.Apps => "▦",
+        SearchCategory.Files => "▤",
+        SearchCategory.Photos => "▧",
+        SearchCategory.Videos => "▶",
+        SearchCategory.Audio => "♫",
+        SearchCategory.Contacts => "♙",
+        SearchCategory.Calendar => "▣",
+        SearchCategory.Settings => "⚙",
+        SearchCategory.Home => "⌂",
+        SearchCategory.Web => "◎",
+        _ => "•"
+    };
+
+    private void RenderSearchGroup(LinearLayout body)
+    {
+        var category = _searchGroup;
+        if (category is null)
+        {
+            ShowScreen("search");
+            return;
+        }
+
+        var matches = _lastSearchResults.Where(x => x.Category == category).ToArray();
+        var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        header.SetGravity(GravityFlags.CenterVertical);
+        AddSmallButton(header, "← Back", () => ShowScreen("search"));
+        body.AddView(header, MatchWrap(bottom: 12));
+        AddText(body, SearchCategoryGlyph(category.Value) + "  " + category.Value, 26, _primary, true, 0, 4);
+        AddText(body, $"{matches.Length} results for “{_searchQuery}”", 13, _muted, false, 0, 14);
+        if (matches.Length == 0)
+        {
+            AddText(body, "No results in this group. Return to Search to try another query.", 14, _muted, false, 0, 8);
+            return;
+        }
+
+        foreach (var result in matches)
+            body.AddView(CreateSearchResultRow(result), MatchWrap(bottom: 8));
     }
 
     private View CreateSearchResultRow(SearchResult result)
