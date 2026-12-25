@@ -151,6 +151,7 @@ public sealed class MainActivity : Activity
                             ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Apply();
                         SaveState();
                         ApplyThemeColors();
+                        ApplySystemBars();
                         ShowScreen("home");
                         Toast.MakeText(this, "Launcher profile restored.", ToastLength.Short)?.Show();
                     })
@@ -435,6 +436,7 @@ public sealed class MainActivity : Activity
                 ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Commit();
             PersistProfileCatalog();
             ApplyThemeColors();
+            ApplySystemBars();
             ShowScreen("home");
             Toast.MakeText(this, "Profile switched.", ToastLength.Short)?.Show();
         }
@@ -458,6 +460,7 @@ public sealed class MainActivity : Activity
                         _state = LauncherProfileManager.GetActiveState(_profileCatalog);
                         _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
                         ApplyThemeColors();
+                        ApplySystemBars();
                     }
                     PersistProfileCatalog();
                     ShowScreen("profiles");
@@ -1209,8 +1212,7 @@ public sealed class MainActivity : Activity
             _state = _state with { Preferences = _state.Preferences with { ExperiencePackId = selected.Id } };
             SaveState();
             ApplyThemeColors();
-            Window?.SetStatusBarColor(_canvas);
-            Window?.SetNavigationBarColor(_canvas);
+            ApplySystemBars();
             ShowScreen("customize");
         });
         dialog.SetNegativeButton("Cancel", (_, _) => { });
