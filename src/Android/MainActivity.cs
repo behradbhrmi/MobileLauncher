@@ -822,9 +822,11 @@ public sealed class MainActivity : Activity
         row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { RightMargin = Dp(12) });
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetGravity(GravityFlags.CenterVertical);
-        var title = new TextView(this) { Text = result.Title, TextSize = 14, Typeface = Typeface.DefaultBold, MaxLines = 2, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
+        var title = new TextView(this) { Text = result.Title, TextSize = 14, Typeface = Typeface.DefaultBold, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
+        title.SetMaxLines(2);
         title.SetTextColor(_primary);
-        var description = new TextView(this) { Text = result.Description, TextSize = 11, MaxLines = 2, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
+        var description = new TextView(this) { Text = result.Description, TextSize = 11, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
+        description.SetMaxLines(2);
         description.SetTextColor(_muted);
         labels.AddView(title);
         if (!string.IsNullOrWhiteSpace(result.Description)) labels.AddView(description);
