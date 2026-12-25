@@ -104,3 +104,20 @@ Important distinctions:
 - **Released** — published, installable APK exists in GitHub Releases.
 
 An issue, branch, successful compile or prototype alone never makes a feature validated or released.
+
+
+## v0.4.0 screenshot-driven follow-up — 25 December 2026
+
+The published v0.4.0 preview supersedes the older release-status entries above. See [v0.4.0](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.4.0). The v0.4.0 screenshots are stored in `docs/test-results/v0.4.0/` and are review evidence, not proof that every interaction has been physically tested.
+
+### Follow-up implementation
+
+- [PR #65](https://github.com/behradbhrmi/MobileLauncher/pull/65) is the active screenshot-driven hardening change: category-aware Search result cards, literal-safe MediaStore filename matching, and alphabetical Apps sections in Grid and List modes. Its Android and prototype validation are in progress; do not mark it validated or merge before the latest head passes.
+- Search pagination beyond the current per-provider cap, real thumbnails, provider-specific metadata, and richer category-specific result presentation remain open follow-ups.
+- Home density/composition needs another screenshot pass across realistic tile counts and screen heights; do not fabricate glance data to fill empty space.
+- Customize's scroll body currently reserves bottom clearance for the floating dock and Android navigation. Physical-device verification of the final setting remains outstanding.
+- Apps now has alphabetical section labels in the pending PR; still validate large catalogs, long labels, RTL, font scaling and both presentation modes.
+
+### Validation discipline
+
+Report Android build, emulator interaction, prototype/browser validation and physical-device acceptance separately. The user performs physical-device acceptance after a new GitHub Release is published. Publish a new installable APK only after the latest main-branch Android validation succeeds; an Actions artifact is not a release.
