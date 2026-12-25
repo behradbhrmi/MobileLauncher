@@ -68,8 +68,7 @@ public sealed class MainActivity : Activity
         ]);
         LoadState();
         ApplyThemeColors();
-        Window?.SetStatusBarColor(_canvas);
-        Window?.SetNavigationBarColor(_canvas);
+        ApplySystemBars();
 
         _root = new LinearLayout(this) { Orientation = Orientation.Vertical };
         _root.SetBackgroundColor(_canvas);
@@ -476,6 +475,27 @@ public sealed class MainActivity : Activity
         _primary = Color.ParseColor(_lightTheme ? "#17232D" : "#F4F7FA");
         _muted = Color.ParseColor(_lightTheme ? "#526575" : "#A9BAC8");
         _accent = _experiencePack.Accent(_lightTheme);
+    }
+
+    private void ApplySystemBars()
+    {
+        var window = Window;
+        if (window is null) return;
+
+        window.SetStatusBarColor(_canvas);
+        window.SetNavigationBarColor(_canvas);
+
+        var decor = window.DecorView;
+        if (decor is null) return;
+
+        var lightFlags = SystemUiFlags.LightStatusBar;
+        if ((int)Build.VERSION.SdkInt >= 26)
+            lightFlags |= SystemUiFlags.LightNavigationBar;
+
+        // Light system bars need dark glyphs; dark surfaces retain the platform's light glyphs.
+        decor.SystemUiVisibility = _lightTheme
+            ? (StatusBarVisibility)lightFlags
+            : StatusBarVisibility.Visible;
     }
 
     private void ShowScreen(string screen)
@@ -1204,8 +1224,7 @@ public sealed class MainActivity : Activity
         _state = _state with { Preferences = _state.Preferences with { ThemeMode = _lightTheme ? "light" : "dark" } };
         SaveState();
         ApplyThemeColors();
-        Window?.SetStatusBarColor(_canvas);
-        Window?.SetNavigationBarColor(_canvas);
+        ApplySystemBars();
         ShowScreen(_screen);
     }
 
