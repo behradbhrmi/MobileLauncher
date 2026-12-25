@@ -63,3 +63,10 @@ Next validation:
 - Verify permission-denied, permission-revoked and unavailable-provider states.
 - Keep Contacts, Calendar, Notifications and other sensitive sources opt-in; do not imply arbitrary filesystem crawling.
 - Ensure search results remain responsive and do not obscure the dock or system navigation.
+
+
+## v0.4.0 visual-hardening follow-up
+
+- Search result rows should show an explicit category identity alongside the group identity; title and provider metadata remain separate, compact, and line-limited for long names.
+- MediaStore filename matching must treat user-entered percent, underscore, and backslash characters literally rather than as SQLite LIKE pattern operators. This prevents a query containing wildcard characters from unexpectedly broadening local media results.
+- Follow-up validation must cover wildcard characters, long filenames, missing MIME metadata, revoked permissions, and category-specific activation. Thumbnails and provider-specific secondary metadata remain planned; do not mark them complete merely because the row layout is richer.
