@@ -525,8 +525,8 @@ public sealed class MainActivity : Activity
 
         var scroll = new ScrollView(this) { FillViewport = true };
         var body = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        // Keep the last setting/tile scrollable clear of the floating dock and Android navigation area.
-        body.SetPadding(Dp(22), Dp(22), Dp(22), Dp(112));
+        // The dock is a sibling below the scroll viewport, not an overlay; keep only a modest content tail.
+        body.SetPadding(Dp(22), Dp(22), Dp(22), Dp(28));
         body.SetBackgroundColor(_canvas);
         scroll.AddView(body);
         _contentHost.AddView(scroll, new LinearLayout.LayoutParams(
@@ -558,8 +558,26 @@ public sealed class MainActivity : Activity
         {
             var header = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             header.SetGravity(GravityFlags.CenterVertical);
-            AddText(header, group.Title.ToUpperInvariant(), 12, _muted, true, 0, 0);
-            body.AddView(header, MatchWrap(top: 2, bottom: 5));
+            var marker = new View(this);
+            marker.SetBackgroundColor(_accent);
+            header.AddView(marker, new LinearLayout.LayoutParams(Dp(3), Dp(16)) { RightMargin = Dp(9) });
+            var groupTitle = new TextView(this)
+            {
+                Text = group.Title.ToUpperInvariant(),
+                TextSize = 12,
+                Typeface = Typeface.DefaultBold
+            };
+            groupTitle.SetTextColor(_muted);
+            header.AddView(groupTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+            var groupCount = new TextView(this)
+            {
+                Text = $"{group.Tiles.Count} {(group.Tiles.Count == 1 ? "TILE" : "TILES")}",
+                TextSize = 10,
+                Gravity = GravityFlags.CenterVertical
+            };
+            groupCount.SetTextColor(_muted);
+            header.AddView(groupCount, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+            body.AddView(header, MatchWrap(top: 5, bottom: 7));
 
             if (group.Tiles.Count == 0)
             {
@@ -588,36 +606,47 @@ public sealed class MainActivity : Activity
         }
     }
 
+    private int GetHomeTileColumnCount()
+    {
+        var density = Resources?.DisplayMetrics?.Density ?? 1f;
+        var widthDp = (Resources?.DisplayMetrics?.WidthPixels ?? 0) / density;
+        return widthDp >= 840 ? 4 : widthDp >= 600 ? 3 : 2;
+    }
+
     private void RenderTileGrid(LinearLayout body, IReadOnlyList<LauncherTile> source)
     {
         var tiles = source.OrderBy(x => x.Order).ToArray();
+        var columns = GetHomeTileColumnCount();
         var index = 0;
         while (index < tiles.Length)
         {
-            var tile = tiles[index];
-            if (tile.Size is LauncherTileSize.Wide or LauncherTileSize.Large)
+            if (tiles[index].Size is LauncherTileSize.Wide or LauncherTileSize.Large)
             {
-                body.AddView(CreateTile(tile), MatchWrap(bottom: 10));
+                body.AddView(CreateTile(tiles[index]), MatchWrap(bottom: 10));
                 index++;
                 continue;
             }
 
             var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             row.SetGravity(GravityFlags.Top);
-            row.AddView(CreateTile(tile), new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WrapContent, 1));
-            index++;
-
-            if (index < tiles.Length && tiles[index].Size is not (LauncherTileSize.Wide or LauncherTileSize.Large))
+            var rowItems = 0;
+            while (index < tiles.Length && rowItems < columns &&
+                tiles[index].Size is not (LauncherTileSize.Wide or LauncherTileSize.Large))
             {
-                row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(8), Dp(1)));
+                if (rowItems > 0)
+                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(8), Dp(1)));
                 row.AddView(CreateTile(tiles[index]), new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WrapContent, 1));
+                rowItems++;
                 index++;
             }
-            else
+
+            while (rowItems < columns)
             {
+                if (rowItems > 0)
+                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(8), Dp(1)));
                 row.AddView(new View(this), new LinearLayout.LayoutParams(0, Dp(1), 1));
+                rowItems++;
             }
 
             body.AddView(row, MatchWrap(bottom: 10));
@@ -1051,24 +1080,72 @@ public sealed class MainActivity : Activity
         AddText(body, "Make it yours.", 27, _primary, true, 0, 6);
         AddText(body, "Personalize your Start screen and launcher.", 13, _muted, false, 0, 14);
 
-        AddText(body, "APPEARANCE", 10, _accent, true, 0, 6);
-        AddSetting(body, "Theme", _lightTheme ? "Light" : "Dark", ToggleTheme);
-        AddSetting(body, "Experience pack", _experiencePack.DisplayName, ShowExperiencePackPicker);
+        AddSettingSection(body, "APPEARANCE",
+            ("Theme", _lightTheme ? "Light" : "Dark", (Action)ToggleTheme),
+            ("Experience pack", _experiencePack.DisplayName, (Action)ShowExperiencePackPicker));
 
-        AddText(body, "HOME & TILES", 10, _accent, true, 10, 6);
-        AddSetting(body, "Manage Home", "Add apps, groups and tile layout", () =>
+        AddSettingSection(body, "HOME & TILES",
+            ("Manage Home", "Add apps, groups and tile layout", (Action)(() =>
+            {
+                _editMode = true;
+                ShowScreen("home");
+            })),
+            ("Add apps to Home", "Choose installed apps to pin", (Action)(() =>
+                ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id))),
+            ("Create group", "Organize your Start screen", (Action)CreateGroup));
+
+        AddSettingSection(body, "PROFILES & BACKUP",
+            ("Profiles", _profileCatalog is null ? "Manage launcher configurations" : $"{_profileCatalog.Profiles.Count} saved profiles", (Action)(() => ShowScreen("profiles"))),
+            ("Export profile", "Save a local backup of your Home layout and preferences", (Action)ExportProfile),
+            ("Restore profile", "Import a validated launcher backup", (Action)RestoreProfile));
+    }
+
+    private void AddSettingSection(
+        LinearLayout parent,
+        string heading,
+        params (string Title, string Detail, Action Action)[] settings)
+    {
+        AddText(parent, heading, 10, _accent, true, 10, 6);
+        var section = new LinearLayout(this)
         {
-            _editMode = true;
-            ShowScreen("home");
-        });
-        AddSetting(body, "Add apps to Home", "Choose installed apps to pin", () =>
-            ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id));
-        AddSetting(body, "Create group", "Organize your Start screen", CreateGroup);
+            Orientation = Orientation.Vertical,
+            Background = RoundedSurface(_surface, 18)
+        };
+        section.SetPadding(Dp(10), Dp(3), Dp(10), Dp(3));
 
-        AddText(body, "PROFILES & BACKUP", 10, _accent, true, 10, 6);
-        AddSetting(body, "Profiles", _profileCatalog is null ? "Manage launcher configurations" : $"{_profileCatalog.Profiles.Count} saved profiles", () => ShowScreen("profiles"));
-        AddSetting(body, "Export profile", "Save a local backup of your Home layout and preferences", ExportProfile);
-        AddSetting(body, "Restore profile", "Import a validated launcher backup", RestoreProfile);
+        for (var index = 0; index < settings.Length; index++)
+        {
+            var item = settings[index];
+            var row = new LinearLayout(this)
+            {
+                Orientation = Orientation.Horizontal,
+                Clickable = true,
+                Focusable = true,
+                ContentDescription = $"{item.Title}. {item.Detail}"
+            };
+            row.SetGravity(GravityFlags.CenterVertical);
+            row.SetPadding(Dp(8), Dp(11), Dp(8), Dp(11));
+            var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
+            AddText(labels, item.Title, 14, _primary, true, 0, 2);
+            AddText(labels, item.Detail, 11, _muted, false, 0, 0);
+            row.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+            var chevron = new TextView(this) { Text = "›", TextSize = 24, Gravity = GravityFlags.Center };
+            chevron.SetTextColor(_muted);
+            row.AddView(chevron, new LinearLayout.LayoutParams(Dp(28), Dp(36)));
+            row.Click += (_, _) => item.Action();
+            section.AddView(row, MatchWrap());
+
+            if (index < settings.Length - 1)
+            {
+                var divider = new View(this);
+                divider.SetBackgroundColor(Color.Argb(42, _muted.R, _muted.G, _muted.B));
+                section.AddView(divider, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MatchParent, Dp(1))
+                { LeftMargin = Dp(8), RightMargin = Dp(8) });
+            }
+        }
+
+        parent.AddView(section, MatchWrap(bottom: 4));
     }
 
     private View CreateTile(LauncherTile tile)
