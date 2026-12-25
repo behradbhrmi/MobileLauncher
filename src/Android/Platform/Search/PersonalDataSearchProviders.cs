@@ -89,10 +89,11 @@ public sealed class CalendarSearchProvider : ISearchProvider
         var locationIndex = cursor.GetColumnIndex("eventLocation");
         if (idIndex < 0 || titleIndex < 0) return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
         var results = new List<SearchResult>();
-        var matchedCount = 0;
-        while (results.Count < request.LimitPerProvider && cursor.MoveToNext())
+        var scanned = 0;
+        while (scanned < MaximumCandidates && cursor.MoveToNext())
         {
             cancellationToken.ThrowIfCancellationRequested();
+            scanned++;
             var id = cursor.GetLong(idIndex);
             var title = cursor.GetString(titleIndex) ?? "Untitled event";
             var location = locationIndex >= 0 ? cursor.GetString(locationIndex) : null;
@@ -100,7 +101,6 @@ public sealed class CalendarSearchProvider : ISearchProvider
                 SearchRanking.Score(location, request.Query));
             // The provider query may match '%'/'_' as SQL wildcards; do not surface false positives.
             if (relevance <= 0) continue;
-            if (matchedCount++ < request.Offset) continue;
             var description = "On-device calendar event";
             if (dateIndex >= 0 && !cursor.IsNull(dateIndex))
                 description = DateTimeOffset.FromUnixTimeMilliseconds(cursor.GetLong(dateIndex)).ToLocalTime().ToString("g");
@@ -110,6 +110,11 @@ public sealed class CalendarSearchProvider : ISearchProvider
             results.Add(new SearchResult("calendar:" + id, Category, title, description,
                 "calendar", uri?.ToString(), relevance));
         }
-        return Task.FromResult<IReadOnlyList<SearchResult>>(results);
+        return Task.FromResult<IReadOnlyList<SearchResult>>(results
+            .OrderByDescending(x => x.Relevance)
+            .ThenBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Skip(request.Offset)
+            .Take(request.LimitPerProvider)
+            .ToArray());
     }
 }
