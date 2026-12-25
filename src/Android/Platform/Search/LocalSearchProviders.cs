@@ -13,7 +13,7 @@ public sealed class InstalledAppsSearchProvider : ISearchProvider
     {
         cancellationToken.ThrowIfCancellationRequested();
         IReadOnlyList<SearchResult> results = _catalog.Search(request.Query)
-            .Take(request.LimitPerProvider)
+            .Skip(request.Offset).Take(request.LimitPerProvider)
             .Select(app => new SearchResult(
                 "app:" + app.PackageName, Category, app.Label, "Installed app",
                 "app", app.PackageName, SearchRanking.Score(app.Label, request.Query)))
@@ -45,7 +45,7 @@ public sealed class LauncherHomeSearchProvider : ISearchProvider
             })
             .Where(x => x.Score > 0)
             .OrderByDescending(x => x.Score)
-            .Take(request.LimitPerProvider)
+            .Skip(request.Offset).Take(request.LimitPerProvider)
             .Select(x => new SearchResult(
                 "home:" + x.tile.Id, Category, x.tile.Title,
                 $"Pinned in {x.group.Title} · {x.tile.Detail}",
