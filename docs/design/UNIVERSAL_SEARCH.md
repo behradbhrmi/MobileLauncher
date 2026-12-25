@@ -70,3 +70,12 @@ Next validation:
 - Search result rows should show an explicit category identity alongside the group identity; title and provider metadata remain separate, compact, and line-limited for long names.
 - MediaStore filename matching must treat user-entered percent, underscore, and backslash characters literally rather than as SQLite LIKE pattern operators. This prevents a query containing wildcard characters from unexpectedly broadening local media results.
 - Follow-up validation must cover wildcard characters, long filenames, missing MIME metadata, revoked permissions, and category-specific activation. Thumbnails and provider-specific secondary metadata remain planned; do not mark them complete merely because the row layout is richer.
+
+
+## Incremental result loading
+
+- Every provider accepts a bounded page size and a zero-based offset. The coordinator applies the same page request independently to each provider, then merges and deterministically ranks the returned page.
+- Category result destinations expose an explicit **Load more results** action. Loading another page preserves the original query and category, appends unseen result IDs, and does not rerun or reset the visible first page.
+- A provider returning fewer than a full page indicates that it has reached its current end. The UI hides the load-more action after an empty page; when the previous page was exactly full, one final empty request may be needed to confirm the end.
+- Pagination is incremental, not a claim of unbounded indexing: selected-folder traversal remains bounded by its existing folder, depth and document scan limits. MediaStore and personal-data providers continue to respect Android permission boundaries.
+- Automated build/emulator checks validate the navigation path. Large-corpus paging and duplicate behavior still require dedicated fixture/device validation before being marked fully accepted.
