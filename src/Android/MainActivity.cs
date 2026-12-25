@@ -621,8 +621,9 @@ public sealed class MainActivity : Activity
         AddText(body, "Find anything.", 30, _primary, true, 0, 16);
         _searchInput = new EditText(this)
         {
-            Hint = "Apps, photos, videos, audio, settings, Home or web…",
+            Hint = "Apps, photos, videos, audio, files, contacts, calendar, settings or web…",
             Text = _searchQuery,
+            ContentDescription = "Search apps, media, selected documents, optional contacts and calendar, Android settings, and the web",
             TextSize = 16,
             InputType = global::Android.Text.InputTypes.ClassText
         };
@@ -672,7 +673,7 @@ public sealed class MainActivity : Activity
             var query = _searchQuery.Trim();
             if (query.Length < 2)
             {
-                AddText(results, "Search across apps, photos, videos, audio, Home tiles and Android settings. You can also send a query to your browser.", 14, _muted, false, 4, 8);
+                AddText(results, "Search installed apps, Home tiles, photos, videos and audio. You can also search a folder you select, optionally enable on-device Contacts or Calendar, find Android settings, or send a query to your browser.", 14, _muted, false, 4, 8);
                 return;
             }
 
@@ -1273,7 +1274,8 @@ public sealed class MainActivity : Activity
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true,
-            ContentDescription = label
+            ContentDescription = selected ? $"{label}, selected" : label,
+            Selected = selected
         };
         button.SetTextColor(selected ? _accent : _muted);
         button.SetPadding(Dp(4), Dp(4), Dp(4), Dp(4));
