@@ -1,6 +1,6 @@
 namespace MobileLauncher.Android.Platform.Search;
 
-/// <summary>Runs independent search sources concurrently and returns deterministic, relevance-ranked results.</summary>
+/// <summary>Runs independent search sources concurrently and returns deterministic, relevance-ranked pages.</summary>
 public sealed class SearchCoordinator
 {
     private readonly IReadOnlyList<ISearchProvider> _providers;
@@ -8,11 +8,15 @@ public sealed class SearchCoordinator
     public SearchCoordinator(IEnumerable<ISearchProvider> providers) =>
         _providers = providers?.ToArray() ?? throw new ArgumentNullException(nameof(providers));
 
-    public async Task<IReadOnlyList<SearchResult>> SearchAsync(string? query, int limitPerCategory = 12, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SearchResult>> SearchAsync(
+        string? query,
+        int limitPerCategory = 12,
+        CancellationToken cancellationToken = default,
+        int offset = 0)
     {
         var normalized = query?.Trim() ?? string.Empty;
         if (normalized.Length < 2) return Array.Empty<SearchResult>();
-        var request = new SearchRequest(normalized, Math.Clamp(limitPerCategory, 1, 50));
+        var request = new SearchRequest(normalized, Math.Clamp(limitPerCategory, 1, 50), Math.Max(0, offset));
         // Providers may call synchronous Android ContentResolver APIs. Run each source
         // away from the UI thread so a large local document tree cannot freeze Search.
         var tasks = _providers.Select(provider => Task.Run(async () =>
