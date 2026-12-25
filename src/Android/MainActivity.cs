@@ -576,7 +576,7 @@ public sealed class MainActivity : Activity
                 Gravity = GravityFlags.CenterVertical
             };
             groupCount.SetTextColor(_muted);
-            header.AddView(groupCount, MatchWrap());
+            header.AddView(groupCount, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
             body.AddView(header, MatchWrap(top: 5, bottom: 7));
 
             if (group.Tiles.Count == 0)
