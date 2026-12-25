@@ -32,6 +32,7 @@ public sealed class ContactsSearchProvider : ISearchProvider
         var nameIndex = cursor.GetColumnIndex("display_name");
         if (idIndex < 0 || nameIndex < 0) return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
         var results = new List<SearchResult>();
+        var matchedCount = 0;
         while (results.Count < request.LimitPerProvider && cursor.MoveToNext())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -40,6 +41,7 @@ public sealed class ContactsSearchProvider : ISearchProvider
             var relevance = SearchRanking.Score(name, request.Query);
             // SQL LIKE treats '%' and '_' as wildcards; keep only genuine text matches.
             if (relevance <= 0) continue;
+            if (matchedCount++ < request.Offset) continue;
             var uri = ContentUris.WithAppendedId(ContactsContract.Contacts.ContentUri!, id);
             results.Add(new SearchResult("contact:" + id, Category, name, "On-device contact",
                 "contact", uri?.ToString(), relevance));
@@ -90,6 +92,7 @@ public sealed class CalendarSearchProvider : ISearchProvider
                 SearchRanking.Score(location, request.Query));
             // The provider query may match '%'/'_' as SQL wildcards; do not surface false positives.
             if (relevance <= 0) continue;
+            if (matchedCount++ < request.Offset) continue;
             var description = "On-device calendar event";
             if (dateIndex >= 0 && !cursor.IsNull(dateIndex))
                 description = DateTimeOffset.FromUnixTimeMilliseconds(cursor.GetLong(dateIndex)).ToLocalTime().ToString("g");
