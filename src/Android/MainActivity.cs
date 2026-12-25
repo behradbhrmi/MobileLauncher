@@ -44,6 +44,7 @@ public sealed class MainActivity : Activity
     private bool _lightTheme;
     private ExperiencePackTokens _experiencePack = ExperiencePackTokens.Resolve("metro-fluent");
     private bool _editMode;
+    private bool _appsGridView = true;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -794,10 +795,28 @@ public sealed class MainActivity : Activity
     private void RenderApps(LinearLayout body)
     {
         AddText(body, "APP LIBRARY", 12, _accent, true, 0, 8);
-        AddText(body, "All your apps.", 30, _primary, true, 0, 16);
+        AddText(body, "All your apps.", 30, _primary, true, 0, 12);
         var input = new EditText(this) { Hint = "Search installed apps", TextSize = 16 };
         StyleInput(input);
-        body.AddView(input, MatchFixed(56, bottom: 16));
+        body.AddView(input, MatchFixed(54, bottom: 10));
+
+        var controls = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        controls.SetGravity(GravityFlags.CenterVertical);
+        AddText(controls, "Browse", 12, _muted, true, 0, 0);
+        var spacer = new View(this);
+        controls.AddView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+        AddSmallButton(controls, _appsGridView ? "✓ Grid" : "Grid", () =>
+        {
+            _appsGridView = true;
+            Update();
+        });
+        AddSmallButton(controls, !_appsGridView ? "✓ List" : "List", () =>
+        {
+            _appsGridView = false;
+            Update();
+        });
+        body.AddView(controls, MatchWrap(bottom: 8));
+
         var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
         body.AddView(results, MatchWrap());
         void Update()
@@ -805,12 +824,65 @@ public sealed class MainActivity : Activity
             results.RemoveAllViews();
             var apps = _appCatalog?.Search(input.Text) ?? Array.Empty<InstalledApp>();
             AddText(results, $"{apps.Count} APPS", 11, _muted, true, 0, 8);
-            foreach (var app in apps)
-                results.AddView(CreateAppRow(app, false), MatchWrap(bottom: 6));
+            if (_appsGridView)
+            {
+                const int columns = 3;
+                for (var index = 0; index < apps.Count; index += columns)
+                {
+                    var gridRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                    gridRow.SetGravity(GravityFlags.Top);
+                    for (var column = 0; column < columns; column++)
+                    {
+                        if (index + column < apps.Count)
+                            gridRow.AddView(CreateAppGridCell(apps[index + column]),
+                                new LinearLayout.LayoutParams(0, Dp(112), 1)
+                                { LeftMargin = Dp(3), RightMargin = Dp(3), BottomMargin = Dp(8) });
+                        else
+                            gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+                    }
+                    results.AddView(gridRow, MatchWrap(bottom: 2));
+                }
+            }
+            else
+            {
+                foreach (var app in apps)
+                    results.AddView(CreateAppRow(app, false), MatchWrap(bottom: 6));
+            }
             if (apps.Count == 0) AddText(results, "No launchable apps found.", 14, _muted, false, 8, 8);
         }
         input.TextChanged += (_, _) => Update();
         Update();
+    }
+
+    private View CreateAppGridCell(InstalledApp app)
+    {
+        var cell = new LinearLayout(this)
+        {
+            Orientation = Orientation.Vertical,
+            Gravity = GravityFlags.Center,
+            Background = RoundedSurface(_surface, 16),
+            Clickable = true,
+            Focusable = true,
+            ContentDescription = "Launch " + app.Label
+        };
+        cell.SetPadding(Dp(5), Dp(9), Dp(5), Dp(7));
+        var icon = new ImageView(this) { ContentDescription = app.Label };
+        try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
+        catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
+        icon.SetScaleType(ImageView.ScaleType.FitCenter);
+        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(48), Dp(48)) { BottomMargin = Dp(5) });
+        var label = new TextView(this)
+        {
+            Text = app.Label,
+            TextSize = 11,
+            Gravity = GravityFlags.Center,
+            MaxLines = 2,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
+        label.SetTextColor(_primary);
+        cell.AddView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
+        cell.Click += (_, _) => LaunchApp(app.PackageName);
+        return cell;
     }
 
     private void RenderCustomize(LinearLayout body)
