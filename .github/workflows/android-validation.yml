@@ -33,10 +33,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 \\
-            --header "Authorization: Bearer ${GH_TOKEN}" \\
-            --header "Accept: application/vnd.github+json" \\
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" \\
+          curl --fail --location --retry 3 \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" \
             | tar -xz --strip-components=1
 
       - name: Set up .NET 11
@@ -59,9 +59,9 @@ jobs:
       - name: Publish Android APK
         run: |
           set -euo pipefail
-          dotnet publish src/Android/Launcher.Android.csproj \\
-            --configuration Release \\
-            --framework net11.0-android \\
+          dotnet publish src/Android/Launcher.Android.csproj \
+            --configuration Release \
+            --framework net11.0-android \
             --property:AndroidPackageFormat=apk
           mkdir -p artifacts
           mapfile -t apks < <(find src/Android/bin/Release/net11.0-android/publish -maxdepth 1 -type f -name '*-Signed.apk' -print)
