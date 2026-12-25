@@ -802,19 +802,33 @@ public sealed class MainActivity : Activity
     {
         var row = new LinearLayout(this)
         {
-            Orientation = Orientation.Vertical,
+            Orientation = Orientation.Horizontal,
             Background = RoundedSurface(_surface, 14),
             Clickable = true,
             Focusable = true,
             ContentDescription = result.Title + ". " + result.Description
         };
-        row.SetPadding(Dp(16), Dp(12), Dp(16), Dp(12));
-        var title = new TextView(this) { Text = result.Title, TextSize = 15, Typeface = Typeface.DefaultBold };
+        row.SetGravity(GravityFlags.CenterVertical);
+        row.SetPadding(Dp(12), Dp(11), Dp(12), Dp(11));
+        var identity = new TextView(this)
+        {
+            Text = SearchCategoryGlyph(result.Category),
+            TextSize = 18,
+            Gravity = GravityFlags.Center,
+            ContentDescription = result.Category.ToString()
+        };
+        identity.SetTextColor(_accent);
+        identity.Background = RoundedSurface(_canvas, 10);
+        row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { RightMargin = Dp(12) });
+        var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        labels.SetGravity(GravityFlags.CenterVertical);
+        var title = new TextView(this) { Text = result.Title, TextSize = 14, Typeface = Typeface.DefaultBold, MaxLines = 2, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
         title.SetTextColor(_primary);
-        var description = new TextView(this) { Text = result.Description, TextSize = 12 };
+        var description = new TextView(this) { Text = result.Description, TextSize = 11, MaxLines = 2, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
         description.SetTextColor(_muted);
-        row.AddView(title);
-        row.AddView(description);
+        labels.AddView(title);
+        if (!string.IsNullOrWhiteSpace(result.Description)) labels.AddView(description);
+        row.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         row.Click += (_, _) => OpenSearchResult(result);
         return row;
     }
