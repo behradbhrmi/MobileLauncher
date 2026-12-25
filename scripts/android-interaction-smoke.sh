@@ -125,7 +125,206 @@ echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
 assert_visible 'Appearance'
 assert_visible 'Dark'
-tap_node 'Appearance' 'Appearance setting'
+tap_node '^Theme
+assert_visible 'Light'
+tap_node '^Theme
+assert_visible 'Dark'
+
+echo "Checking named-profile creation, switching and safe deletion"
+tap_node 'Profiles' 'Profiles setting'
+assert_visible 'Your launcher, your setups'
+assert_visible 'Default'
+tap_node 'New profile' 'New profile action'
+adb shell input text 'Work'
+tap_node 'Create' 'Create profile confirmation'
+assert_visible 'W.rk'
+tap_node 'Switch' 'Switch to Work profile'
+assert_visible 'Start[.]'
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1
+sleep 3
+tap_node 'Customize' 'Customize after profile restart'
+tap_node 'Profiles' 'Profiles after profile restart'
+assert_visible 'W.rk.*ACTIVE'
+tap_node 'Delete' 'Delete active Work profile'
+tap_node 'Delete' 'Confirm profile deletion'
+assert_visible 'Default.*ACTIVE'
+tap_node 'Back' 'Return to Customize after profile deletion'
+
+echo "Pinning an installed app to Home"
+tap_node 'Add apps to Home' 'Add apps to Home setting'
+assert_visible 'Pin an app'
+dump_ui
+choice="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+nodes=list(root.iter('node'))
+choices=[n for n in nodes if n.attrib.get('resource-id','').endswith('/text1') and n.attrib.get('text','').strip()]
+if not choices:
+    choices=[n for n in nodes if n.attrib.get('text','').strip() and n.attrib.get('text','').strip().lower() not in {'pin an app','cancel'}]
+for node in choices:
+    text=node.attrib.get('text','').strip()
+    bounds=node.attrib.get('bounds','')
+    m=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',bounds)
+    if m:
+        a,b,c,d=map(int,m.groups())
+        print(text + '|' + str((a+c)//2) + ' ' + str((b+d)//2))
+        break
+else:
+    raise SystemExit('No app choice appeared in the pin dialog')
+PY
+)"
+IFS='|' read -r app_label point <<< "$choice"
+adb shell input tap $point
+sleep 2
+assert_visible 'Start[.]'
+assert_visible "$app_label"
+
+echo "Checking tile resize and layout persistence across restart"
+long_press_node 'Long press for tile options' "pinned app tile"
+tap_node 'Resize' 'Resize tile action'
+tap_node 'Large' 'Large tile size'
+assert_visible "$app_label"
+sleep 2
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1
+ensure_launcher_foreground
+assert_visible "$app_label"
+
+echo "PASS: Home canvas, Search, App Library, Customize, pinning, resize and persistent layout smoke checks"
+ 'Theme setting'
+assert_visible 'Light'
+tap_node 'Appearance' 'Appearance setting (restore dark)'
+assert_visible 'Dark'
+
+echo "Checking named-profile creation, switching and safe deletion"
+tap_node 'Profiles' 'Profiles setting'
+assert_visible 'Your launcher, your setups'
+assert_visible 'Default'
+tap_node 'New profile' 'New profile action'
+adb shell input text 'Work'
+tap_node 'Create' 'Create profile confirmation'
+assert_visible 'Work'
+tap_node 'Switch' 'Switch to Work profile'
+assert_visible 'Start[.]'
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1
+sleep 3
+tap_node 'Customize' 'Customize after profile restart'
+tap_node 'Profiles' 'Profiles after profile restart'
+assert_visible 'Work.*ACTIVE'
+tap_node 'Delete' 'Delete active Work profile'
+tap_node 'Delete' 'Confirm profile deletion'
+assert_visible 'Default.*ACTIVE'
+tap_node 'Back' 'Return to Customize after profile deletion'
+
+echo "Pinning an installed app to Home"
+tap_node 'Add apps to Home' 'Add apps to Home setting'
+assert_visible 'Pin an app'
+dump_ui
+choice="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+nodes=list(root.iter('node'))
+choices=[n for n in nodes if n.attrib.get('resource-id','').endswith('/text1') and n.attrib.get('text','').strip()]
+if not choices:
+    choices=[n for n in nodes if n.attrib.get('text','').strip() and n.attrib.get('text','').strip().lower() not in {'pin an app','cancel'}]
+for node in choices:
+    text=node.attrib.get('text','').strip()
+    bounds=node.attrib.get('bounds','')
+    m=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',bounds)
+    if m:
+        a,b,c,d=map(int,m.groups())
+        print(text + '|' + str((a+c)//2) + ' ' + str((b+d)//2))
+        break
+else:
+    raise SystemExit('No app choice appeared in the pin dialog')
+PY
+)"
+IFS='|' read -r app_label point <<< "$choice"
+adb shell input tap $point
+sleep 2
+assert_visible 'Start[.]'
+assert_visible "$app_label"
+
+echo "Checking tile resize and layout persistence across restart"
+long_press_node 'Long press for tile options' "pinned app tile"
+tap_node 'Resize' 'Resize tile action'
+tap_node 'Large' 'Large tile size'
+assert_visible "$app_label"
+sleep 2
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1
+ensure_launcher_foreground
+assert_visible "$app_label"
+
+echo "PASS: Home canvas, Search, App Library, Customize, pinning, resize and persistent layout smoke checks"
+ 'Theme setting (restore dark)'
+assert_visible 'Dark'
+
+echo "Checking named-profile creation, switching and safe deletion"
+tap_node 'Profiles' 'Profiles setting'
+assert_visible 'Your launcher, your setups'
+assert_visible 'Default'
+tap_node 'New profile' 'New profile action'
+adb shell input text 'Work'
+tap_node 'Create' 'Create profile confirmation'
+assert_visible 'Work'
+tap_node 'Switch' 'Switch to Work profile'
+assert_visible 'Start[.]'
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1
+sleep 3
+tap_node 'Customize' 'Customize after profile restart'
+tap_node 'Profiles' 'Profiles after profile restart'
+assert_visible 'Work.*ACTIVE'
+tap_node 'Delete' 'Delete active Work profile'
+tap_node 'Delete' 'Confirm profile deletion'
+assert_visible 'Default.*ACTIVE'
+tap_node 'Back' 'Return to Customize after profile deletion'
+
+echo "Pinning an installed app to Home"
+tap_node 'Add apps to Home' 'Add apps to Home setting'
+assert_visible 'Pin an app'
+dump_ui
+choice="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+nodes=list(root.iter('node'))
+choices=[n for n in nodes if n.attrib.get('resource-id','').endswith('/text1') and n.attrib.get('text','').strip()]
+if not choices:
+    choices=[n for n in nodes if n.attrib.get('text','').strip() and n.attrib.get('text','').strip().lower() not in {'pin an app','cancel'}]
+for node in choices:
+    text=node.attrib.get('text','').strip()
+    bounds=node.attrib.get('bounds','')
+    m=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',bounds)
+    if m:
+        a,b,c,d=map(int,m.groups())
+        print(text + '|' + str((a+c)//2) + ' ' + str((b+d)//2))
+        break
+else:
+    raise SystemExit('No app choice appeared in the pin dialog')
+PY
+)"
+IFS='|' read -r app_label point <<< "$choice"
+adb shell input tap $point
+sleep 2
+assert_visible 'Start[.]'
+assert_visible "$app_label"
+
+echo "Checking tile resize and layout persistence across restart"
+long_press_node 'Long press for tile options' "pinned app tile"
+tap_node 'Resize' 'Resize tile action'
+tap_node 'Large' 'Large tile size'
+assert_visible "$app_label"
+sleep 2
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1
+ensure_launcher_foreground
+assert_visible "$app_label"
+
+echo "PASS: Home canvas, Search, App Library, Customize, pinning, resize and persistent layout smoke checks"
+ 'Theme setting'
 assert_visible 'Light'
 tap_node 'Appearance' 'Appearance setting (restore dark)'
 assert_visible 'Dark'
