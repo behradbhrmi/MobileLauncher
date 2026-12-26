@@ -905,7 +905,39 @@ public sealed class MainActivity : Activity
         };
         identity.SetTextColor(_accent);
         identity.Background = RoundedSurface(_canvas, 10);
-        row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { RightMargin = Dp(12) });
+        if (!string.IsNullOrWhiteSpace(result.ThumbnailUri) &&
+            (result.Category is SearchCategory.Photos or SearchCategory.Videos))
+        {
+            var thumbnailFrame = new FrameLayout(this)
+            {
+                Background = RoundedSurface(_canvas, 10),
+                ClipToOutline = true
+            };
+            var thumbnail = new ImageView(this)
+            {
+                ScaleType = ImageView.ScaleType.CenterCrop,
+                ContentDescription = result.Title + " thumbnail",
+                Visibility = ViewStates.Invisible,
+                Tag = result.ThumbnailUri
+            };
+            var placeholder = new TextView(this)
+            {
+                Text = SearchCategoryGlyph(result.Category),
+                TextSize = 18,
+                Gravity = GravityFlags.Center
+            };
+            placeholder.SetTextColor(_accent);
+            thumbnailFrame.AddView(placeholder, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+            thumbnailFrame.AddView(thumbnail, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+            row.AddView(thumbnailFrame, new LinearLayout.LayoutParams(Dp(48), Dp(48)) { RightMargin = Dp(12) });
+            LoadSearchThumbnailAsync(thumbnail, placeholder, result.ThumbnailUri);
+        }
+        else
+        {
+            row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { RightMargin = Dp(12) });
+        }
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetGravity(GravityFlags.CenterVertical);
         var title = new TextView(this) { Text = result.Title, TextSize = 14, Typeface = Typeface.DefaultBold, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
@@ -916,9 +948,67 @@ public sealed class MainActivity : Activity
         description.SetTextColor(_muted);
         labels.AddView(title);
         if (!string.IsNullOrWhiteSpace(result.Description)) labels.AddView(description);
+        if (!string.IsNullOrWhiteSpace(result.Metadata))
+        {
+            var metadata = new TextView(this)
+            {
+                Text = result.Metadata,
+                TextSize = 10,
+                Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+            };
+            metadata.SetMaxLines(1);
+            metadata.SetTextColor(_muted);
+            labels.AddView(metadata);
+        }
+        row.ContentDescription = result.Title + ". " + result.Description +
+            (string.IsNullOrWhiteSpace(result.Metadata) ? string.Empty : ". " + result.Metadata);
         row.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         row.Click += (_, _) => OpenSearchResult(result);
         return row;
+    }
+
+    private void LoadSearchThumbnailAsync(ImageView image, TextView placeholder, string uriText)
+    {
+        if (global::Android.OS.Build.VERSION.SdkInt < global::Android.OS.BuildVersionCodes.Q)
+            return;
+
+        _ = Task.Run(() =>
+        {
+            global::Android.Graphics.Bitmap? bitmap = null;
+            try
+            {
+                var uri = global::Android.Net.Uri.Parse(uriText);
+                if (uri is not null)
+                    bitmap = ContentResolver?.LoadThumbnail(
+                        uri,
+                        new global::Android.Util.Size(Dp(96), Dp(96)),
+                        null);
+            }
+            catch
+            {
+                // Keep the category glyph when access is revoked or the media item disappears.
+            }
+
+            if (bitmap is null)
+                return;
+
+            var posted = image.Post(() =>
+            {
+                if (!StringComparer.Ordinal.Equals(image.Tag?.ToString(), uriText) ||
+                    IsFinishing || IsDestroyed)
+                {
+                    bitmap.Recycle();
+                    return;
+                }
+
+                image.SetImageBitmap(bitmap);
+                image.Visibility = ViewStates.Visible;
+                placeholder.Visibility = ViewStates.Gone;
+            });
+
+            if (!posted)
+                bitmap.Recycle();
+        });
     }
 
     private void OpenSearchResult(SearchResult result)
