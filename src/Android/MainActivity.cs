@@ -2352,7 +2352,7 @@ public sealed class MainActivity : Activity
         cell.LongClick += (_, args) =>
         {
             args.Handled = true;
-            RemoveTaskbarPin(app.PackageName);
+            ShowTaskbarPinActions(app);
         };
         return cell;
     }
