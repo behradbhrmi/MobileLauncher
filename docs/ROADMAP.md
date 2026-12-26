@@ -213,3 +213,8 @@ The taskbar work is now split into independently reviewable tracks. PR #82 (conf
 - [PR #90](https://github.com/behradbhrmi/MobileLauncher/pull/90): taskbar settings are added to independent profile state and portable profile archive export/import, with isolation and corruption tests.
 
 The Core configuration and quick-action catalog tracks passed their exact-head Android build and emulator interaction checks before merge. Other tracks remain pending their current exact-head checks. Do not describe the expanded taskbar as release-ready until the Android emulator flow passes on the merged main commit. Physical-device acceptance remains with the user after a new GitHub Release. The current published APK remains v0.4.1; no taskbar release has been published.
+
+
+- [PR #92](https://github.com/behradbhrmi/MobileLauncher/pull/92): taskbar interaction coverage is now based on the runtime branch, so its APK includes the actual taskbar controls. It verifies app pinning, expansion, capacity presets, density and labels. PR #89 was closed because it was based on main without the taskbar runtime it attempted to test.
+- [PR #93](https://github.com/behradbhrmi/MobileLauncher/pull/93): integrates the Android quick-action panel into the expanded taskbar below pinned apps, with a scrollable workspace and assertions for the supported system actions. Exact-head validation is pending.
+- The Search smoke sequence was corrected: pin to Taskbar first while Search remains visible, then perform the separate Pin-to-Home action, which navigates to Home. This removes a false failure caused by trying to access a Search-row action after navigating away.
