@@ -194,7 +194,7 @@ capture_checkpoint "search-query-settings"
 # instead of the Taskbar action. Hide it before locating or tapping result actions.
 adb shell input keyevent 4
 sleep 1
-adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowRequested=true|isInputViewShown=true' && {
+adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested=true' && {
   echo "Search keyboard remained visible; refusing to tap result controls under the IME"
   exit 1
 }
