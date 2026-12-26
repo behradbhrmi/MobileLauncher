@@ -75,8 +75,11 @@ public static class LauncherProfileManager
                 errors.AddRange(LauncherStateValidator.Validate(profile.State)
                     .Select(error => $"Profile '{profile.Id}': {error}"));
 
-            errors.AddRange(TaskbarConfiguration.Validate(profile.Taskbar)
-                .Select(error => $"Profile '{profile.Id}' taskbar: {error}"));
+            if (profile.Taskbar is null)
+                errors.Add($"Profile '{profile.Id}' has no taskbar configuration.");
+            else
+                errors.AddRange(TaskbarConfiguration.Validate(profile.Taskbar)
+                    .Select(error => $"Profile '{profile.Id}' taskbar: {error}"));
         }
 
         if (string.IsNullOrWhiteSpace(catalog.ActiveProfileId) || !ids.Contains(catalog.ActiveProfileId))
