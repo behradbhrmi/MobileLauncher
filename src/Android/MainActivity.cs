@@ -2475,6 +2475,8 @@ public sealed class MainActivity : Activity
             $"PIN_BEGIN package={app.PackageName} label={app.Label} screen={_screen} query={_searchQuery} pins={_taskbarPinnedPackages.Count} expanded={_taskbarExpanded}");
         if (_taskbarPinnedPackages.Contains(app.PackageName, StringComparer.Ordinal))
         {
+            global::Android.Util.Log.Info("ML.TaskbarSmoke",
+                $"PIN_ALREADY_PRESENT package={app.PackageName} pins={_taskbarPinnedPackages.Count}");
             Toast.MakeText(this, app.Label + " is already pinned to the taskbar.", ToastLength.Short)?.Show();
             _taskbarExpanded = true;
             ShowScreen(_screen);
@@ -2482,6 +2484,8 @@ public sealed class MainActivity : Activity
         }
         if (_taskbarPinnedPackages.Count >= _taskbarPinCapacity)
         {
+            global::Android.Util.Log.Warn("ML.TaskbarSmoke",
+                $"PIN_REJECTED_CAPACITY package={app.PackageName} pins={_taskbarPinnedPackages.Count} capacity={_taskbarPinCapacity}");
             Toast.MakeText(this, $"Taskbar is full ({_taskbarPinCapacity} apps). Increase capacity or remove a pin.", ToastLength.Short)?.Show();
             return;
         }
