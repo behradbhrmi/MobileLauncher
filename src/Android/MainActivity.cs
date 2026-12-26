@@ -1929,11 +1929,18 @@ public sealed class MainActivity : Activity
 
     private void ShowTaskbarQuickActionPicker()
     {
-        var actions = TaskbarQuickActionCatalog.All
+        var catalogActions = TaskbarQuickActionCatalog.All
             .Where(item => item.Capability is TaskbarQuickActionCapability.SystemPanel
                 or TaskbarQuickActionCapability.SettingsDestination)
             .ToList();
         var selected = new HashSet<string>(_taskbarQuickActionIds, StringComparer.Ordinal);
+        var actions = _taskbarQuickActionIds
+            .Select(TaskbarQuickActionCatalog.Find)
+            .Where(item => item is not null &&
+                catalogActions.Any(available => StringComparer.Ordinal.Equals(available.Id, item.Id)))
+            .Cast<TaskbarQuickActionDescriptor>()
+            .Concat(catalogActions.Where(item => !selected.Contains(item.Id)))
+            .ToList();
         var container = new LinearLayout(this) { Orientation = Orientation.Vertical };
         container.SetPadding(Dp(8), Dp(4), Dp(8), Dp(4));
 
