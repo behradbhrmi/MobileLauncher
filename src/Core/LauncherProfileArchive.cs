@@ -103,6 +103,8 @@ public static class LauncherProfileArchiveCodec
         if (stateErrors.Count != 0)
             return new LauncherProfileImportResult(null, stateErrors);
 
+        if (document.Taskbar is null)
+            return Failure("The profile archive has no taskbar configuration.");
         var taskbarErrors = TaskbarConfiguration.Validate(document.Taskbar);
         if (taskbarErrors.Count != 0)
             return new LauncherProfileImportResult(null, taskbarErrors);
