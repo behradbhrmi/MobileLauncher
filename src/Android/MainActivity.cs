@@ -2008,7 +2008,7 @@ public sealed class MainActivity : Activity
             _taskbarExpanded = !_taskbarExpanded;
             RefreshDock();
         };
-        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(42), Dp(48))
+        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(48), Dp(48))
         { LeftMargin = Dp(3), RightMargin = Dp(3) });
         dock.AddView(navigation, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, Dp(64)));
