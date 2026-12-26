@@ -1529,6 +1529,7 @@ public sealed class MainActivity : Activity
         };
         card.SetGravity(isAppTile ? GravityFlags.Center : GravityFlags.CenterVertical);
         var tileHeight = GetTileHeight(tile.Size);
+        card.SetMinimumHeight(Dp(tileHeight));
         card.SetPadding(Dp(isAppTile ? 10 : 16), Dp(isAppTile ? 10 : 8),
             Dp(isAppTile ? 10 : 14), Dp(isAppTile ? 10 : 8));
 
