@@ -75,17 +75,17 @@ jobs:
             find src/Android/bin/Release/net11.0-android -type f -name '*.apk' -print
             exit 1
           fi
-          cp "${apks[0]}" artifacts/MobileLauncher-0.4.0.apk
-          test -s artifacts/MobileLauncher-0.4.0.apk
-          sha256sum artifacts/MobileLauncher-0.4.0.apk | tee artifacts/SHA256SUMS.txt
-          printf 'Commit: %s\nPackage: com.behradbhrmi.mobilelauncher\nVersion: 0.4.0 (6)\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
+          cp "${apks[0]}" artifacts/MobileLauncher-0.4.1.apk
+          test -s artifacts/MobileLauncher-0.4.1.apk
+          sha256sum artifacts/MobileLauncher-0.4.1.apk | tee artifacts/SHA256SUMS.txt
+          printf 'Commit: %s\nPackage: com.behradbhrmi.mobilelauncher\nVersion: 0.4.1 (7)\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
           name: MobileLauncher-Android-APK
           path: |
-            artifacts/MobileLauncher-0.4.0.apk
+            artifacts/MobileLauncher-0.4.1.apk
             artifacts/SHA256SUMS.txt
             artifacts/BUILD-INFO.txt
           if-no-files-found: error
@@ -134,7 +134,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -e
-            adb install artifacts/MobileLauncher-0.4.0.apk
+            adb install artifacts/MobileLauncher-0.4.1.apk
             adb shell monkey -p com.behradbhrmi.mobilelauncher 1
             sleep 3
             bash scripts/android-interaction-smoke.sh
