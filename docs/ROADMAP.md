@@ -179,3 +179,6 @@ The five images in `docs/test-results/v0.4.1/` have now been reviewed at full re
 - Home: sparse two-tile edit mode leaves large blank canvas; do not fabricate glance content. Compare sparse and populated mixed-size layouts.
 - Customize: Restore profile is only partly visible in the screenshot; verify full scroll reachability and clickability rather than assuming dock overlap.
 - Theme: screenshot's XP Nostalgia saturated-blue treatment must remain pack-specific and consistent across destinations.
+
+
+- Apps grid follow-up: tightened phone grid cells from 104dp to 96dp and app icon frames from 44dp to 40dp after reviewing the 170-app screenshot; retain List mode and verify font-scale/RTL accessibility.
