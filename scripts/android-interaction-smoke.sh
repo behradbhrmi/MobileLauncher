@@ -422,6 +422,11 @@ scroll_to_node 'Taskbar density' 'Taskbar density preference'
 assert_visible 'Compact'
 tap_node 'Compact' 'Set compact taskbar density'
 assert_visible 'Compact'
+# Re-enter Customize after the density picker. Rebuilding the screen can reset
+# the scroll container position; explicitly returning through the dock makes
+# the next preference lookup deterministic across emulator API/image versions.
+tap_node 'Home' 'Home after changing taskbar density'
+tap_node 'Customize' 'Reopen Customize for app-label preference'
 scroll_to_node 'App labels' 'Taskbar app label preference'
 assert_visible 'Icons only'
 tap_node 'App labels' 'Restore taskbar app labels'
