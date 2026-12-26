@@ -10,12 +10,13 @@ namespace MobileLauncher.Android.Platform.Search;
 public sealed class MediaStoreSearchProvider : ISearchProvider
 {
     private const int MaximumCandidates = 2500;
-    private static readonly string[] Projection =
+    private static readonly string[] BaseProjection =
     [
         "_id",
         "_display_name",
         "mime_type",
-        "date_modified"
+        "date_modified",
+        "_size"
     ];
 
     private readonly ContentResolver _resolver;
@@ -50,11 +51,18 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
             return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
 
         var query = request.Query.Trim();
+        var projection = Category switch
+        {
+            SearchCategory.Photos => BaseProjection.Concat(["width", "height"]).ToArray(),
+            SearchCategory.Videos => BaseProjection.Concat(["duration", "width", "height"]).ToArray(),
+            SearchCategory.Audio => BaseProjection.Concat(["duration"]).ToArray(),
+            _ => BaseProjection
+        };
         var escapedQuery = query.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
         var pattern = "%" + escapedQuery + "%";
         using var cursor = _resolver.Query(
             _collection,
-            Projection,
+            projection,
             "_display_name LIKE ? ESCAPE '\\'",
             [pattern],
             "date_modified DESC");
@@ -66,6 +74,10 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
         var nameIndex = cursor.GetColumnIndex("_display_name");
         var mimeIndex = cursor.GetColumnIndex("mime_type");
         var dateIndex = cursor.GetColumnIndex("date_modified");
+        var sizeIndex = cursor.GetColumnIndex("_size");
+        var durationIndex = cursor.GetColumnIndex("duration");
+        var widthIndex = cursor.GetColumnIndex("width");
+        var heightIndex = cursor.GetColumnIndex("height");
         if (idIndex < 0 || nameIndex < 0)
             return Task.FromResult<IReadOnlyList<SearchResult>>(Array.Empty<SearchResult>());
 
@@ -79,6 +91,10 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
             var name = cursor.GetString(nameIndex) ?? "Untitled media";
             var mime = mimeIndex >= 0 ? cursor.GetString(mimeIndex) : null;
             var modified = dateIndex >= 0 ? cursor.GetLong(dateIndex) : 0L;
+            var size = sizeIndex >= 0 ? cursor.GetLong(sizeIndex) : 0L;
+            var duration = durationIndex >= 0 ? cursor.GetLong(durationIndex) : 0L;
+            var width = widthIndex >= 0 ? cursor.GetLong(widthIndex) : 0L;
+            var height = heightIndex >= 0 ? cursor.GetLong(heightIndex) : 0L;
             var uri = ContentUris.WithAppendedId(_collection, id);
             var score = SearchRanking.Score(name, query);
             if (score <= 0) continue;
@@ -87,6 +103,11 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
             if (modified > 0)
                 description += " · " + DateTimeOffset.FromUnixTimeSeconds(modified).ToLocalTime().ToString("d");
 
+            var metadata = new List<string>();
+            if (size > 0) metadata.Add(FormatSize(size));
+            if (duration > 0) metadata.Add(FormatDuration(duration));
+            if (width > 0 && height > 0) metadata.Add($"{width} × {height}");
+
             results.Add(new SearchResult(
                 Category.ToString().ToLowerInvariant() + ":" + id,
                 Category,
@@ -94,7 +115,9 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
                 description,
                 mime,
                 uri?.ToString(),
-                score));
+                score,
+                Category is SearchCategory.Photos or SearchCategory.Videos ? uri?.ToString() : null,
+                metadata.Count == 0 ? null : string.Join(" · ", metadata)));
         }
 
         return Task.FromResult<IReadOnlyList<SearchResult>>(results
@@ -103,5 +126,27 @@ public sealed class MediaStoreSearchProvider : ISearchProvider
             .Skip(request.Offset)
             .Take(request.LimitPerProvider)
             .ToArray());
+    }
+
+    private static string FormatSize(long bytes)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        var value = (double)bytes;
+        var unit = 0;
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+        return $"{value:0.#} {units[unit]}";
+    }
+
+    private static string FormatDuration(long milliseconds)
+    {
+        var seconds = Math.Max(0, milliseconds / 1000);
+        var hours = seconds / 3600;
+        return hours > 0
+            ? $"{hours}:{(seconds % 3600) / 60:00}:{seconds % 60:00}"
+            : $"{seconds / 60}:{seconds % 60:00}";
     }
 }
