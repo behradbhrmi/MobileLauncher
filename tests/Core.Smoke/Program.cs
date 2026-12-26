@@ -107,6 +107,9 @@ Console.WriteLine("Corrupt catalog and empty profile ID checks passed.");
 var taskbar = TaskbarConfiguration.CreateDefault();
 if (taskbar.Capacity != TaskbarPinCapacity.Balanced || taskbar.PinnedAppIds.Count != 0)
     throw new InvalidOperationException("Taskbar defaults are not Balanced with no implicit app pins.");
+if (!taskbar.QuickActionIds.SequenceEqual(
+    ["internet", "bluetooth", "display-settings", "sound-settings"], StringComparer.Ordinal))
+    throw new InvalidOperationException("Taskbar defaults do not include the supported starter quick actions.");
 taskbar = taskbar.Pin("com.example.alpha").Pin("com.example.beta").Pin("com.example.gamma");
 if (!taskbar.PinnedAppIds.SequenceEqual(
     ["com.example.alpha", "com.example.beta", "com.example.gamma"], StringComparer.Ordinal))
