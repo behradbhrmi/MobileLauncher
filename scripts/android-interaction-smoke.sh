@@ -411,11 +411,12 @@ label=os.environ.get('TASKBAR_SMOKE_APP_LABEL')
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
 cells=[n for n in root.iter('node')
        if n.attrib.get('content-desc') == f'Launch {label} from taskbar']
-if not cells:
-    raise SystemExit('Pinned app cell was not found for icon-only verification')
-if any(n.attrib.get('text','').strip() == label for n in root.iter('node')):
-    raise SystemExit('Taskbar app label remained visible while icon-only mode was enabled')
-print('Taskbar icon-only mode hides the visible app label')
+if len(cells) != 1:
+    raise SystemExit(f'Expected exactly one pinned taskbar cell for icon-only verification, found {len(cells)}')
+cell=cells[0]
+if any(n.attrib.get('text','').strip() == label for n in cell.iter()):
+    raise SystemExit('Taskbar app label remained visible inside its pinned cell while icon-only mode was enabled')
+print('Taskbar icon-only mode hides the label inside the pinned taskbar cell')
 PY
 collapse_taskbar_if_expanded 'Collapse after icon-only verification'
 tap_node 'Customize' 'Customize after taskbar icon-only verification'
