@@ -132,6 +132,20 @@ assert_visible 'Expand taskbar'
 tap_node 'Search' 'Return to Search after pinning'
 adb shell input keyevent 4
 sleep 1
+echo "Checking taskbar pin persistence after process restart"
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1 >/dev/null
+sleep 3
+tap_node 'Expand taskbar' 'Taskbar after launcher restart'
+assert_visible 'Pinned apps'
+assert_visible 'Settings'
+adb shell input keyevent 4
+sleep 1
+tap_node 'Expand taskbar' 'Reopen taskbar before unpin test'
+long_press_node 'Launch Settings from taskbar' 'pinned Settings shortcut'
+assert_visible 'No pinned apps yet'
+adb shell input keyevent 4
+sleep 1
 
 echo "Checking dedicated App Library"
 tap_node 'Apps' 'Apps dock destination'
