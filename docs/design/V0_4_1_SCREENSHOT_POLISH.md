@@ -79,6 +79,9 @@ Observed in `Screenshot_2026-12-26-13-25-08-940_...`:
 - Search row titles, descriptions and metadata have explicit line limits.
 - Home adds a persisted Compact/Balanced/Comfortable tile-density choice; it adjusts tile heights and gaps without changing tile size/order.
 - Tile icon sizing, title/detail hierarchy and truncation are refined.
+- Apps Grid/List selection now persists across launcher restarts; grid density adapts to wider screens.
+- Long-pressing an Apps grid cell or list row exposes Launch, Pin to Home and App info.
+- Emulator smoke now checks Search app icon/action visibility and pinning, Apps long-press actions, and tile-density selection/persistence paths.
 
 ## Validation gates
 
