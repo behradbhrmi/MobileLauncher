@@ -120,3 +120,29 @@ var invalidTaskbar = taskbar with { PinnedAppIds = ["duplicate", "duplicate"] };
 if (TaskbarConfiguration.Validate(invalidTaskbar).Count == 0)
     throw new InvalidOperationException("Duplicate taskbar app IDs were accepted.");
 Console.WriteLine("Taskbar configuration checks passed: defaults, identity, capacity, reorder, unpin and quick-action deduplication.");
+
+// Taskbar quick-action capability catalog: conservative public-API classification.
+if (TaskbarQuickActionCatalog.Validate().Count != 0)
+    throw new InvalidOperationException("Taskbar quick-action catalog metadata is invalid.");
+var internetAction = TaskbarQuickActionCatalog.Find("internet")
+    ?? throw new InvalidOperationException("Internet quick action is missing.");
+if (internetAction.Capability != TaskbarQuickActionCapability.SystemPanel ||
+    internetAction.MinimumApiLevel != 29)
+    throw new InvalidOperationException("Internet action must use the public Android system panel.");
+var flashlightAction = TaskbarQuickActionCatalog.Find("flashlight")
+    ?? throw new InvalidOperationException("Flashlight quick action is missing.");
+if (flashlightAction.Capability != TaskbarQuickActionCapability.DirectPublicApi ||
+    flashlightAction.RequiredPermission != "android.permission.CAMERA")
+    throw new InvalidOperationException("Flashlight action must declare public API and camera permission requirements.");
+var airplaneAction = TaskbarQuickActionCatalog.Find("airplane-mode")
+    ?? throw new InvalidOperationException("Airplane mode destination is missing.");
+if (airplaneAction.Capability != TaskbarQuickActionCapability.SettingsDestination)
+    throw new InvalidOperationException("Airplane mode must remain a settings destination, not a fake toggle.");
+var mobileDataAction = TaskbarQuickActionCatalog.Find("mobile-data")
+    ?? throw new InvalidOperationException("Mobile data capability declaration is missing.");
+if (mobileDataAction.Capability != TaskbarQuickActionCapability.Unavailable)
+    throw new InvalidOperationException("Mobile data must not be presented as a supported direct toggle.");
+if (TaskbarQuickActionCatalog.Find("not-a-real-action") is not null ||
+    TaskbarQuickActionCatalog.Find(" ") is not null)
+    throw new InvalidOperationException("Unknown or blank quick actions should not resolve.");
+Console.WriteLine("Taskbar quick-action catalog checks passed: public API, system panel, settings destination and unavailable capability.");
