@@ -43,12 +43,12 @@ public static class TaskbarQuickActionPanel
     {
         ArgumentNullException.ThrowIfNull(activity);
 
-        var selected = configuredActionIds is { Count: > 0 }
-            ? configuredActionIds
+        var selected = configuredActionIds is null
+            ? TaskbarQuickActionCatalog.All
+            : configuredActionIds
                 .Select(TaskbarQuickActionCatalog.Find)
                 .Where(item => item is not null)
-                .Cast<TaskbarQuickActionDescriptor>()
-            : TaskbarQuickActionCatalog.All;
+                .Cast<TaskbarQuickActionDescriptor>();
 
         var actions = selected
             .Where(item => item.Capability is TaskbarQuickActionCapability.SystemPanel
@@ -111,7 +111,7 @@ public static class TaskbarQuickActionPanel
             {
                 // Try the public Settings fallback for OEMs without the newer system panel.
             }
-            catch (SecurityException)
+            catch (global::Java.Lang.SecurityException)
             {
                 // A restricted destination is never represented as a successful toggle.
             }
