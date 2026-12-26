@@ -55,6 +55,8 @@ public sealed class MainActivity : Activity
     private const string TaskbarCapacityKey = "taskbar-pin-capacity-v1";
     private const string TaskbarDensityKey = "taskbar-density-v1";
     private const string TaskbarLabelsKey = "taskbar-show-labels-v1";
+    private const string TaskbarQuickActionsKey = "taskbar-quick-actions-v1";
+    private List<string> _taskbarQuickActionIds = ["internet", "bluetooth", "display-settings", "sound-settings"];
     private int _taskbarPinCapacity = 8;
     private bool _taskbarCompactDensity;
     private bool _taskbarShowLabels = true;
@@ -70,6 +72,7 @@ public sealed class MainActivity : Activity
         _taskbarCompactDensity = StringComparer.Ordinal.Equals(
             preferences?.GetString(TaskbarDensityKey, "comfortable"), "compact");
         _taskbarShowLabels = preferences?.GetBoolean(TaskbarLabelsKey, true) ?? true;
+        LoadTaskbarQuickActions(preferences);
         LoadTaskbarPins(preferences);
         _appCatalog = new InstalledAppCatalog(PackageManager!);
         _searchCoordinator = new SearchCoordinator([
@@ -1347,7 +1350,8 @@ public sealed class MainActivity : Activity
         AddSettingSection(body, "TASKBAR",
             ("Pinned app capacity", GetTaskbarCapacityLabel(), (Action)ShowTaskbarCapacityPicker),
             ("Taskbar density", _taskbarCompactDensity ? "Compact" : "Comfortable", (Action)ShowTaskbarDensityPicker),
-            ("App labels", _taskbarShowLabels ? "Shown" : "Icons only", (Action)ToggleTaskbarLabels));
+            ("App labels", _taskbarShowLabels ? "Shown" : "Icons only", (Action)ToggleTaskbarLabels),
+            ("Quick actions", $"{_taskbarQuickActionIds.Count} enabled · Choose and reorder", (Action)ShowTaskbarQuickActionPicker));
 
         AddSettingSection(body, "PROFILES & BACKUP",
             ("Profiles", _profileCatalog is null ? "Manage launcher configurations" : $"{_profileCatalog.Profiles.Count} saved profiles", (Action)(() => ShowScreen("profiles"))),
@@ -1811,6 +1815,113 @@ public sealed class MainActivity : Activity
             .Show();
     }
 
+
+    private void LoadTaskbarQuickActions(global::Android.Content.ISharedPreferences? preferences)
+    {
+        var raw = preferences?.GetString(TaskbarQuickActionsKey, null);
+        if (string.IsNullOrWhiteSpace(raw)) return;
+
+        try
+        {
+            var saved = JsonSerializer.Deserialize<List<string>>(raw) ?? [];
+            _taskbarQuickActionIds = saved
+                .Select(TaskbarQuickActionCatalog.Find)
+                .Where(item => item is not null &&
+                    item.Capability is TaskbarQuickActionCapability.SystemPanel
+                        or TaskbarQuickActionCapability.SettingsDestination)
+                .Cast<TaskbarQuickActionDescriptor>()
+                .Select(item => item.Id)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+        }
+        catch (JsonException)
+        {
+            // Keep the safe built-in defaults if preferences are corrupt.
+        }
+    }
+
+    private void ShowTaskbarQuickActionPicker()
+    {
+        var actions = TaskbarQuickActionCatalog.All
+            .Where(item => item.Capability is TaskbarQuickActionCapability.SystemPanel
+                or TaskbarQuickActionCapability.SettingsDestination)
+            .ToList();
+        var selected = new HashSet<string>(_taskbarQuickActionIds, StringComparer.Ordinal);
+        var container = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        container.SetPadding(Dp(8), Dp(4), Dp(8), Dp(4));
+
+        void RebuildRows()
+        {
+            container.RemoveAllViews();
+            for (var index = 0; index < actions.Count; index++)
+            {
+                var rowIndex = index;
+                var action = actions[rowIndex];
+                var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                row.SetGravity(GravityFlags.CenterVertical);
+                var check = new CheckBox(this)
+                {
+                    Text = action.Title,
+                    Checked = selected.Contains(action.Id),
+                    ContentDescription = $"Show {action.Title} in the taskbar"
+                };
+                check.SetTextColor(_primary);
+                check.CheckedChange += (_, args) =>
+                {
+                    if (args.IsChecked) selected.Add(action.Id);
+                    else selected.Remove(action.Id);
+                };
+                row.AddView(check, new LinearLayout.LayoutParams(0, Dp(48), 1));
+
+                var up = new Button(this) { Text = "↑", ContentDescription = $"Move {action.Title} earlier" };
+                up.SetAllCaps(false);
+                up.Enabled = rowIndex > 0;
+                up.Click += (_, _) =>
+                {
+                    if (rowIndex <= 0) return;
+                    (actions[rowIndex - 1], actions[rowIndex]) = (actions[rowIndex], actions[rowIndex - 1]);
+                    RebuildRows();
+                };
+                row.AddView(up, new LinearLayout.LayoutParams(Dp(44), Dp(44)));
+
+                var down = new Button(this) { Text = "↓", ContentDescription = $"Move {action.Title} later" };
+                down.SetAllCaps(false);
+                down.Enabled = rowIndex < actions.Count - 1;
+                down.Click += (_, _) =>
+                {
+                    if (rowIndex >= actions.Count - 1) return;
+                    (actions[rowIndex + 1], actions[rowIndex]) = (actions[rowIndex], actions[rowIndex + 1]);
+                    RebuildRows();
+                };
+                row.AddView(down, new LinearLayout.LayoutParams(Dp(44), Dp(44)));
+                container.AddView(row, MatchWrap(bottom: 2));
+            }
+        }
+
+        RebuildRows();
+        var scroll = new ScrollView(this) { FillViewport = false };
+        scroll.AddView(container, new global::Android.Widget.FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        new AlertDialog.Builder(this)
+            .SetTitle("Taskbar quick actions")
+            .SetMessage("Choose visible actions and use the arrows to set their order.")
+            .SetView(scroll)
+            .SetPositiveButton("Save", (_, _) =>
+            {
+                _taskbarQuickActionIds = actions
+                    .Where(item => selected.Contains(item.Id))
+                    .Select(item => item.Id)
+                    .ToList();
+                var json = JsonSerializer.Serialize(_taskbarQuickActionIds);
+                GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                    ?.Edit()?.PutString(TaskbarQuickActionsKey, json)?.Apply();
+                RefreshDock();
+                ShowScreen("customize");
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
     private void ToggleTaskbarLabels()
     {
         _taskbarShowLabels = !_taskbarShowLabels;
@@ -2070,7 +2181,7 @@ public sealed class MainActivity : Activity
             quickActionHeading.SetTextColor(_accent);
             workspace.AddView(quickActionHeading, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, Dp(24)) { TopMargin = Dp(8) });
-            workspace.AddView(TaskbarQuickActionPanel.Create(this),
+            workspace.AddView(TaskbarQuickActionPanel.Create(this, _taskbarQuickActionIds),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
             var scroll = new ScrollView(this)
