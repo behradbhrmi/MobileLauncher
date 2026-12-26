@@ -2458,6 +2458,8 @@ public sealed class MainActivity : Activity
         if (_taskbarPinnedPackages.Contains(app.PackageName, StringComparer.Ordinal))
         {
             Toast.MakeText(this, app.Label + " is already pinned to the taskbar.", ToastLength.Short)?.Show();
+            _taskbarExpanded = true;
+            ShowScreen(_screen);
             return;
         }
         if (_taskbarPinnedPackages.Count >= _taskbarPinCapacity)
