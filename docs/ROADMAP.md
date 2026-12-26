@@ -168,3 +168,14 @@ Five new screenshots are recorded in `docs/test-results/v0.4.1/`. The detailed r
 - Physical-device acceptance remains pending; screenshots are visual evidence, not automated interaction proof.
 
 - The Apps catalog now remembers Grid/List mode, adapts grid columns on wider screens, and exposes Launch / Pin to Home / App info from a long-press context surface. Emulator smoke coverage is extended for the Search app icon/actions, app context actions and Home tile density.
+
+
+### Detailed v0.4.1 screenshot findings (26 Dec)
+
+The five images in `docs/test-results/v0.4.1/` have now been reviewed at full resolution and the specific observations are documented in [V0_4_1_SCREENSHOT_POLISH.md](design/V0_4_1_SCREENSHOT_POLISH.md).
+
+- Search: repeated generic icons for installed apps; no visible row actions; verify full result-list and Load more reachability.
+- Apps: real icons and alphabetic grouping work for 170 apps, but grid cells are tall; compact density and final-row reachability remain follow-up.
+- Home: sparse two-tile edit mode leaves large blank canvas; do not fabricate glance content. Compare sparse and populated mixed-size layouts.
+- Customize: Restore profile is only partly visible in the screenshot; verify full scroll reachability and clickability rather than assuming dock overlap.
+- Theme: screenshot's XP Nostalgia saturated-blue treatment must remain pack-specific and consistent across destinations.
