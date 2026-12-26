@@ -97,7 +97,7 @@ public sealed class MainActivity : Activity
         _root.AddView(_contentHost, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1));
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 252 : 76)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 344 : 76)));
         SetContentView(_root);
         ShowScreen("home");
     }
@@ -2059,7 +2059,28 @@ public sealed class MainActivity : Activity
                     workspace.AddView(gridRow, MatchWrap(bottom: 2));
                 }
             }
-            dock.AddView(workspace, new LinearLayout.LayoutParams(
+            var quickActionHeading = new TextView(this)
+            {
+                Text = "QUICK ACTIONS",
+                TextSize = 10,
+                Gravity = GravityFlags.CenterVertical,
+                ContentDescription = "Quick actions"
+            };
+            quickActionHeading.SetTypeface(null, global::Android.Graphics.TypefaceStyle.Bold);
+            quickActionHeading.SetTextColor(_accent);
+            workspace.AddView(quickActionHeading, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, Dp(24)) { TopMargin = Dp(8) });
+            workspace.AddView(TaskbarQuickActionPanel.Create(this),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+
+            var scroll = new ScrollView(this)
+            {
+                FillViewport = false,
+                VerticalScrollBarEnabled = true
+            };
+            scroll.AddView(workspace, new global::Android.Widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            dock.AddView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, 0, 1));
         }
 
@@ -2271,7 +2292,7 @@ public sealed class MainActivity : Activity
         while (_root.ChildCount > 1)
             _root.RemoveViewAt(1);
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 252 : 76)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 344 : 76)));
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)

@@ -124,6 +124,11 @@ assert_visible 'Taskbar search result'
 tap_node 'Taskbar search result' 'Pin Settings to the taskbar from Search'
 assert_visible 'Pinned apps'
 assert_visible 'Settings'
+assert_visible 'QUICK ACTIONS'
+assert_visible 'Internet'
+assert_visible 'Bluetooth'
+assert_visible 'Display settings'
+assert_visible 'Sound settings'
 assert_visible 'Collapse taskbar'
 adb shell input keyevent 4
 sleep 1
