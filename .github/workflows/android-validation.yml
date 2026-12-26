@@ -135,6 +135,4 @@ jobs:
           script: |
             set -e
             adb install artifacts/MobileLauncher-0.4.1.apk
-            adb shell monkey -p com.behradbhrmi.mobilelauncher 1
-            sleep 3
             bash scripts/android-interaction-smoke.sh
