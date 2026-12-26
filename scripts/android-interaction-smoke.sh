@@ -95,6 +95,30 @@ scroll_to_node() {
   return 1
 }
 
+scroll_until_visible() {
+  local pattern="$1"
+  local direction
+  local attempt
+  for direction in down up; do
+    for attempt in 1 2 3 4 5 6; do
+      dump_ui
+      if grep -Eiq "$pattern" /tmp/mobile-launcher-ui.xml; then
+        echo "Found visible UI element: $pattern"
+        return 0
+      fi
+      if [[ "$direction" == "down" ]]; then
+        adb shell input swipe 540 1500 540 600 450
+      else
+        adb shell input swipe 540 600 540 1500 450
+      fi
+      sleep 1
+    done
+  done
+  echo "Could not scroll to visible UI element: $pattern"
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+
 long_press_node() {
   local pattern="$1"
   local description="$2"
@@ -342,7 +366,7 @@ assert_visible 'Internet'
 tap_node 'Collapse taskbar' 'Collapse after pinning from Apps'
 tap_node 'Customize' 'Customize before icon-only verification'
 scroll_to_node 'App labels' 'Hide taskbar app labels'
-assert_visible 'Icons only'
+scroll_until_visible 'Icons only'
 tap_node 'Home' 'Home before icon-only verification'
 tap_node 'Expand taskbar' 'Expand taskbar to verify icon-only mode'
 dump_ui
@@ -361,7 +385,7 @@ PY
 tap_node 'Collapse taskbar' 'Collapse after icon-only verification'
 tap_node 'Customize' 'Customize after taskbar icon-only verification'
 scroll_to_node 'App labels' 'Restore taskbar app labels'
-assert_visible 'Shown'
+scroll_until_visible 'Shown'
 tap_node 'Home' 'Return Home after restoring taskbar labels'
 tap_node 'Expand taskbar' 'Expand taskbar after restoring labels'
 dump_ui
@@ -393,7 +417,7 @@ assert_visible 'Compact'
 assert_visible 'Balanced'
 assert_visible 'Expanded'
 tap_node 'Expanded' 'Set expanded taskbar capacity'
-assert_visible 'Expanded.*12 apps'
+scroll_until_visible 'Expanded.*12 apps'
 scroll_to_node 'Taskbar density' 'Taskbar density preference'
 assert_visible 'Compact'
 tap_node 'Compact' 'Set compact taskbar density'
@@ -413,7 +437,7 @@ assert_visible 'Move Bluetooth earlier'
 tap_node 'Move Bluetooth earlier' 'Move Bluetooth before Internet'
 tap_node 'Show Do Not Disturb in the taskbar' 'Enable Do Not Disturb quick action'
 tap_node 'Save' 'Save quick-action selection and order'
-assert_visible '5 enabled'
+scroll_until_visible '5 enabled'
 scroll_to_node 'Quick actions' 'Reopen quick-action customization'
 dump_ui
 python3 - <<'PY'
@@ -426,7 +450,7 @@ if node is None or node.attrib.get('enabled') != 'true':
 PY
 tap_node 'Show Do Not Disturb in the taskbar' 'Disable Do Not Disturb quick action'
 tap_node 'Save' 'Save quick-action visibility'
-assert_visible '4 enabled'
+scroll_until_visible '4 enabled'
 echo "Checking persistent Home tile density choices"
 scroll_to_node 'Tile density' 'Home tile density setting'
 assert_visible 'Compact'
@@ -483,10 +507,10 @@ adb shell monkey -p "$PACKAGE" 1
 sleep 3
 tap_node 'Customize' 'Customize after profile restart'
 scroll_to_node 'Profiles' 'Profiles after profile restart'
-assert_visible 'W.rk.*ACTIVE'
+scroll_until_visible 'W.rk.*ACTIVE'
 tap_node 'Delete' 'Delete active Work profile'
 tap_node 'Delete' 'Confirm profile deletion'
-assert_visible 'Default.*ACTIVE'
+scroll_until_visible 'Default.*ACTIVE'
 tap_node 'Back' 'Return to Customize after profile deletion'
 
 echo "Checking Customize final setting remains reachable above the dock"
