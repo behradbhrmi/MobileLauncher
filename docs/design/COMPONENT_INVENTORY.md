@@ -6,7 +6,13 @@ Reusable components for the Metro Fluent Mobile shell. Components should expose 
 
 - LauncherRoot
 - HomeCanvas
-- FloatingNavigationDock
+- MobileFluentTaskbar
+- CompactTaskbarNavigation
+- TaskbarExpansionHandle
+- ExpandedTaskbarWorkspace
+- TaskbarPinnedAppGrid
+- TaskbarQuickAction
+- TaskbarSectionHeader
 - NavigationDestination
 - ContextualCommandSurface
 - ScreenHeader
