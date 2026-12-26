@@ -1214,7 +1214,7 @@ public sealed class MainActivity : Activity
                         {
                             if (index + column < sectionApps.Length)
                                 gridRow.AddView(CreateAppGridCell(sectionApps[index + column]),
-                                    new LinearLayout.LayoutParams(0, Dp(104), 1)
+                                    new LinearLayout.LayoutParams(0, Dp(96), 1)
                                     { LeftMargin = Dp(3), RightMargin = Dp(3), BottomMargin = Dp(8) });
                             else
                                 gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
@@ -1272,12 +1272,12 @@ public sealed class MainActivity : Activity
             ContentDescription = "Launch " + app.Label + ". Long press for app actions."
         };
         cell.SetGravity(GravityFlags.Center);
-        cell.SetPadding(Dp(5), Dp(9), Dp(5), Dp(7));
+        cell.SetPadding(Dp(5), Dp(7), Dp(5), Dp(6));
         var icon = new ImageView(this) { ContentDescription = app.Label };
         try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
         catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
-        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(44), Dp(44)) { BottomMargin = Dp(5) });
+        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { BottomMargin = Dp(4) });
         var label = new TextView(this)
         {
             Text = app.Label,
