@@ -176,7 +176,7 @@ import re, xml.etree.ElementTree as ET
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
 for node in root.iter('node'):
     value=node.attrib.get('content-desc','')
-    match=re.fullmatch(r'Launch (.+)\\. Long press for app actions\\.', value)
+    match=re.fullmatch(r'Launch (.+)\. Long press for app actions\.', value)
     if match:
         print(match.group(1))
         break
