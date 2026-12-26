@@ -182,3 +182,18 @@ The five images in `docs/test-results/v0.4.1/` have now been reviewed at full re
 
 
 - Apps grid follow-up: tightened phone grid cells from 104dp to 96dp and app icon frames from 44dp to 40dp after reviewing the 170-app screenshot; retain List mode and verify font-scale/RTL accessibility.
+
+
+## Mobile Fluent Taskbar — accepted design track (26 December 2026)
+
+The accepted direction is one **Mobile Fluent Taskbar** with a compact navigation state and an expanded quick-access workspace. The earlier Action Panel proposal is consolidated into the expanded state; there is no separate dock-attached component.
+
+- Full specification: `docs/design/MOBILE_FLUENT_TASKBAR.md`.
+- Preserve Home, Search, Apps and Customize as the four compact destinations. The expansion handle is separate, not a fifth destination.
+- Keep pinned app shortcuts out of the compact navigation row; pins and supported quick actions belong in the expanded workspace.
+- Use an adaptive four-column phone baseline, reducing columns on narrow screens and increasing only when touch targets remain comfortable.
+- Balanced pin capacity defaults to 8; alternatives are 4, 6 and 12.
+- Search, Apps and Taskbar share app identity/pin state while Home tile placement remains independent.
+- No fake toggles, hidden APIs, process enumeration or Usage Access requirement for the MVP. Running indicators, badges, suggestions, brightness and auto-hide remain deferred.
+- Delivery phases: compact foundation; pinned-app workspace; supported quick actions; advanced customization/backup; optional intelligence.
+- PR #76 Search/Home polish is merged. The taskbar runtime implementation remains a separate workstream.
