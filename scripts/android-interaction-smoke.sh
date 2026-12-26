@@ -184,11 +184,31 @@ root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
 fields=[n for n in root.iter('node')
         if n.attrib.get('class','').endswith('EditText')]
 values=[n.attrib.get('text','') for n in fields]
-if 'settings' not in values:
-    raise SystemExit(f"Search input did not contain exact query 'settings'; EditText values: {values!r}")
+if values != ['settings']:
+    raise SystemExit(f"Search input must equal exactly ['settings']; EditText values: {values!r}")
 print("Search input contains exact query: settings")
 PY
 capture_checkpoint "search-query-settings"
+# The IME overlays the lower Search results. A coordinate selected from the
+# accessibility tree can otherwise land on a keyboard key (for example "m")
+# instead of the Taskbar action. Hide it before locating or tapping result actions.
+adb shell input keyevent 4
+sleep 1
+adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowRequested=true|isInputViewShown=true' && {
+  echo "Search keyboard remained visible; refusing to tap result controls under the IME"
+  exit 1
+}
+dump_ui
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+values=[n.attrib.get('text','') for n in root.iter('node')
+        if n.attrib.get('class','').endswith('EditText')]
+if values != ['settings']:
+    raise SystemExit(f"Search query changed while dismissing the keyboard: {values!r}")
+print("Search keyboard hidden; exact query remains settings")
+PY
+capture_checkpoint "search-results-ime-hidden"
 assert_visible 'Settings app icon'
 assert_visible 'Open search result'
 assert_visible 'Pin search result'
