@@ -52,6 +52,12 @@ public sealed class MainActivity : Activity
     private bool _taskbarExpanded;
     private List<string> _taskbarPinnedPackages = [];
     private const string TaskbarPinsKey = "taskbar-pinned-apps-v1";
+    private const string TaskbarCapacityKey = "taskbar-pin-capacity-v1";
+    private const string TaskbarDensityKey = "taskbar-density-v1";
+    private const string TaskbarLabelsKey = "taskbar-show-labels-v1";
+    private int _taskbarPinCapacity = 8;
+    private bool _taskbarCompactDensity;
+    private bool _taskbarShowLabels = true;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -59,6 +65,11 @@ public sealed class MainActivity : Activity
         var preferences = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private);
         _lightTheme = preferences?.GetBoolean("light-theme", false) ?? false;
         _appsGridView = preferences?.GetBoolean("apps-grid-view", true) ?? true;
+        _taskbarPinCapacity = preferences?.GetInt(TaskbarCapacityKey, 8) ?? 8;
+        if (_taskbarPinCapacity is not (4 or 6 or 8 or 12)) _taskbarPinCapacity = 8;
+        _taskbarCompactDensity = StringComparer.Ordinal.Equals(
+            preferences?.GetString(TaskbarDensityKey, "comfortable"), "compact");
+        _taskbarShowLabels = preferences?.GetBoolean(TaskbarLabelsKey, true) ?? true;
         LoadTaskbarPins(preferences);
         _appCatalog = new InstalledAppCatalog(PackageManager!);
         _searchCoordinator = new SearchCoordinator([
@@ -1288,17 +1299,21 @@ public sealed class MainActivity : Activity
         try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
         catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
-        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { BottomMargin = Dp(4) });
-        var label = new TextView(this)
+        var iconSize = _taskbarCompactDensity ? 30 : 40;
+        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(iconSize), Dp(iconSize)) { BottomMargin = Dp(4) });
+        if (_taskbarShowLabels)
         {
-            Text = app.Label,
-            TextSize = 11,
-            Gravity = GravityFlags.Center,
-            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
-        };
-        label.SetMaxLines(2);
-        label.SetTextColor(_primary);
-        cell.AddView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
+            var label = new TextView(this)
+            {
+                Text = app.Label,
+                TextSize = _taskbarCompactDensity ? 9 : 11,
+                Gravity = GravityFlags.Center,
+                Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+            };
+            label.SetMaxLines(2);
+            label.SetTextColor(_primary);
+            cell.AddView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
+        }
         cell.Click += (_, _) => LaunchApp(app.PackageName);
         cell.LongClick += (_, args) =>
         {
@@ -1328,6 +1343,11 @@ public sealed class MainActivity : Activity
             ("Add apps to Home", "Choose installed apps to pin", (Action)(() =>
                 ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id))),
             ("Create group", "Organize your Start screen", (Action)CreateGroup));
+
+        AddSettingSection(body, "TASKBAR",
+            ("Pinned app capacity", GetTaskbarCapacityLabel(), (Action)ShowTaskbarCapacityPicker),
+            ("Taskbar density", _taskbarCompactDensity ? "Compact" : "Comfortable", (Action)ShowTaskbarDensityPicker),
+            ("App labels", _taskbarShowLabels ? "Shown" : "Icons only", (Action)ToggleTaskbarLabels));
 
         AddSettingSection(body, "PROFILES & BACKUP",
             ("Profiles", _profileCatalog is null ? "Manage launcher configurations" : $"{_profileCatalog.Profiles.Count} saved profiles", (Action)(() => ShowScreen("profiles"))),
@@ -1738,6 +1758,68 @@ public sealed class MainActivity : Activity
         dialog.Show();
     }
 
+
+    private string GetTaskbarCapacityLabel() => _taskbarPinCapacity switch
+    {
+        4 => "Minimal · 4 apps",
+        6 => "Compact · 6 apps",
+        8 => "Balanced · 8 apps",
+        12 => "Expanded · 12 apps",
+        _ => "Balanced · 8 apps"
+    };
+
+    private void ShowTaskbarCapacityPicker()
+    {
+        var capacities = new[] { 4, 6, 8, 12 };
+        var labels = new[] { "Minimal · 4 apps", "Compact · 6 apps", "Balanced · 8 apps", "Expanded · 12 apps" };
+        new AlertDialog.Builder(this)
+            .SetTitle("Pinned app capacity")
+            .SetItems(labels, (_, args) =>
+            {
+                var capacity = capacities[args.Which];
+                if (_taskbarPinnedPackages.Count > capacity)
+                {
+                    Toast.MakeText(this,
+                        $"Unpin {_taskbarPinnedPackages.Count - capacity} app(s) before reducing capacity.",
+                        ToastLength.Short)?.Show();
+                    return;
+                }
+                _taskbarPinCapacity = capacity;
+                GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                    ?.Edit()?.PutInt(TaskbarCapacityKey, capacity)?.Apply();
+                RefreshDock();
+                ShowScreen("customize");
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private void ShowTaskbarDensityPicker()
+    {
+        var values = new[] { "Comfortable", "Compact" };
+        new AlertDialog.Builder(this)
+            .SetTitle("Taskbar density")
+            .SetItems(values, (_, args) =>
+            {
+                _taskbarCompactDensity = args.Which == 1;
+                GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                    ?.Edit()?.PutString(TaskbarDensityKey, _taskbarCompactDensity ? "compact" : "comfortable")?.Apply();
+                RefreshDock();
+                ShowScreen("customize");
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private void ToggleTaskbarLabels()
+    {
+        _taskbarShowLabels = !_taskbarShowLabels;
+        GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+            ?.Edit()?.PutBoolean(TaskbarLabelsKey, _taskbarShowLabels)?.Apply();
+        RefreshDock();
+        ShowScreen("customize");
+    }
+
     private void ShowTileDensityPicker()
     {
         var values = new[] { "Compact", "Balanced", "Comfortable" };
@@ -1944,7 +2026,7 @@ public sealed class MainActivity : Activity
                     StringComparer.Ordinal.Equals(app.PackageName, packageName)))
                 .Where(app => app is not null)
                 .Cast<InstalledApp>()
-                .Take(8)
+                .Take(_taskbarPinCapacity)
                 .ToArray();
             if (pinned.Length == 0)
             {
@@ -1969,7 +2051,7 @@ public sealed class MainActivity : Activity
                         var index = offset + column;
                         if (index < pinned.Length)
                             gridRow.AddView(CreateTaskbarAppCell(pinned[index]),
-                                new LinearLayout.LayoutParams(0, Dp(76), 1)
+                                new LinearLayout.LayoutParams(0, Dp(_taskbarCompactDensity ? 64 : 76), 1)
                                 { LeftMargin = Dp(2), RightMargin = Dp(2) });
                         else
                             gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, Dp(1), 1));
@@ -2062,7 +2144,7 @@ public sealed class MainActivity : Activity
         _taskbarPinnedPackages = _taskbarPinnedPackages
             .Where(packageName => !string.IsNullOrWhiteSpace(packageName))
             .Distinct(StringComparer.Ordinal)
-            .Take(8)
+            .Take(_taskbarPinCapacity)
             .ToList();
     }
 
@@ -2080,9 +2162,9 @@ public sealed class MainActivity : Activity
             Toast.MakeText(this, app.Label + " is already pinned to the taskbar.", ToastLength.Short)?.Show();
             return;
         }
-        if (_taskbarPinnedPackages.Count >= 8)
+        if (_taskbarPinnedPackages.Count >= _taskbarPinCapacity)
         {
-            Toast.MakeText(this, "Taskbar is full. Remove a pin before adding another app.", ToastLength.Short)?.Show();
+            Toast.MakeText(this, $"Taskbar is full ({_taskbarPinCapacity} apps). Increase capacity or remove a pin.", ToastLength.Short)?.Show();
             return;
         }
         _taskbarPinnedPackages.Add(app.PackageName);
