@@ -5,7 +5,10 @@ public sealed record LauncherProfile(
     string Id,
     string Name,
     LauncherState State,
-    DateTimeOffset UpdatedAtUtc);
+    DateTimeOffset UpdatedAtUtc)
+{
+    public TaskbarConfiguration Taskbar { get; init; } = TaskbarConfiguration.CreateDefault();
+}
 
 /// <summary>Versioned profile catalog. The active profile is always an existing entry.</summary>
 public sealed record LauncherProfileCatalog(
@@ -23,12 +26,17 @@ public static class LauncherProfileManager
     public const int MaximumProfiles = 20;
     public const int MaximumNameLength = 40;
 
-    public static LauncherProfileCatalog CreateDefault(LauncherState state, DateTimeOffset? now = null)
+    public static LauncherProfileCatalog CreateDefault(
+        LauncherState state, DateTimeOffset? now = null, TaskbarConfiguration? taskbar = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         EnsureValidState(state);
+        EnsureValidTaskbar(taskbar ?? TaskbarConfiguration.CreateDefault());
         var profile = new LauncherProfile("default", "Default", state,
-            (now ?? DateTimeOffset.UtcNow).ToUniversalTime());
+            (now ?? DateTimeOffset.UtcNow).ToUniversalTime())
+        {
+            Taskbar = taskbar ?? TaskbarConfiguration.CreateDefault()
+        };
         return new LauncherProfileCatalog(CurrentSchemaVersion, profile.Id, [profile]);
     }
 
@@ -66,6 +74,9 @@ public static class LauncherProfileManager
             else
                 errors.AddRange(LauncherStateValidator.Validate(profile.State)
                     .Select(error => $"Profile '{profile.Id}': {error}"));
+
+            errors.AddRange(TaskbarConfiguration.Validate(profile.Taskbar)
+                .Select(error => $"Profile '{profile.Id}' taskbar: {error}"));
         }
 
         if (string.IsNullOrWhiteSpace(catalog.ActiveProfileId) || !ids.Contains(catalog.ActiveProfileId))
@@ -75,7 +86,8 @@ public static class LauncherProfileManager
 
     public static LauncherProfileCatalog Create(
         LauncherProfileCatalog catalog, string id, string name, LauncherState state,
-        DateTimeOffset? now = null)
+        DateTimeOffset? now = null,
+        TaskbarConfiguration? taskbar = null)
     {
         EnsureValidCatalog(catalog);
         if (string.IsNullOrWhiteSpace(id))
@@ -88,8 +100,13 @@ public static class LauncherProfileManager
         if (catalog.Profiles.Any(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, name.Trim())))
             throw new InvalidOperationException("A profile with this name already exists.");
         EnsureValidState(state);
+        var selectedTaskbar = taskbar ?? TaskbarConfiguration.CreateDefault();
+        EnsureValidTaskbar(selectedTaskbar);
         var profile = new LauncherProfile(id, name.Trim(), state,
-            (now ?? DateTimeOffset.UtcNow).ToUniversalTime());
+            (now ?? DateTimeOffset.UtcNow).ToUniversalTime())
+        {
+            Taskbar = selectedTaskbar
+        };
         return catalog with { Profiles = catalog.Profiles.Append(profile).ToArray() };
     }
 
@@ -147,6 +164,22 @@ public static class LauncherProfileManager
         };
     }
 
+
+    public static LauncherProfileCatalog UpdateActiveTaskbarConfiguration(
+        LauncherProfileCatalog catalog, TaskbarConfiguration taskbar, DateTimeOffset? now = null)
+    {
+        EnsureValidCatalog(catalog);
+        EnsureValidTaskbar(taskbar);
+        var updatedAt = (now ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        return catalog with
+        {
+            Profiles = catalog.Profiles.Select(profile =>
+                StringComparer.Ordinal.Equals(profile.Id, catalog.ActiveProfileId)
+                    ? profile with { Taskbar = taskbar, UpdatedAtUtc = updatedAt }
+                    : profile).ToArray()
+        };
+    }
+
     public static LauncherState GetActiveState(LauncherProfileCatalog catalog)
     {
         EnsureValidCatalog(catalog);
@@ -157,6 +190,13 @@ public static class LauncherProfileManager
     {
         var errors = Validate(catalog);
         if (errors.Count != 0) throw new ArgumentException(string.Join(" ", errors), nameof(catalog));
+    }
+
+    private static void EnsureValidTaskbar(TaskbarConfiguration taskbar)
+    {
+        var errors = TaskbarConfiguration.Validate(taskbar);
+        if (errors.Count != 0)
+            throw new ArgumentException(string.Join(" ", errors), nameof(taskbar));
     }
 
     private static void EnsureValidState(LauncherState state)
