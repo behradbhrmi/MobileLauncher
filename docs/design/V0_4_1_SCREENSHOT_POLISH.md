@@ -98,3 +98,23 @@ Observed in `Screenshot_2026-12-26-13-25-08-940_...`:
 3. **P1 Apps and Customize:** compact catalog cells, improved settings surfaces, persistent presentation preferences and bottom-scroll verification.
 4. **P1 Fluent system pass:** pack-aware surfaces, typography, spacing, focus/pressed states and light/dark audit across all four destinations.
 5. **P2 Tile capabilities:** configurable colors, richer real-data providers, privacy/freshness states, group management, undo and optional secondary dashboard.
+
+
+## Additional concrete observations from the five captured screens
+
+The image files were opened and reviewed at full resolution, not inferred from filenames:
+
+- **Customize** (`13-25-08`): the page uses a tall introductory header and large saturated section surfaces. The Restore profile row is only partly visible at the bottom of the captured viewport. The row may simply require scrolling, so the defect is recorded as a scroll/reachability verification rather than a confirmed dock overlap. The new Tile density setting in this implementation should be checked in the next capture.
+- **Apps** (`13-25-17`): the three-column catalog displays real app icons and alphabetic headings across a 170-app library. Individual cells are tall relative to their icon and label; a compact density option and label/large-font review would improve scan speed. Verify that the final rows can be reached without being hidden by the dock.
+- **Search** (`13-25-32`): the query `gi` returns three app matches with repeated generic grid glyphs. Video rows already display thumbnails, MIME/date and file-size/duration/dimensions. More category results continue below the visible area, so bottom-of-list reachability and dock clearance need an explicit swipe-to-end test.
+- **Home edit mode** (`13-25-34`): the two-tile configuration (wide clock and battery) leaves substantial unused vertical space. This is not a reason to synthesize content; it is an opportunity to make edit mode controls more contextual and make tile composition feel intentional with small tile counts.
+- **Home populated state** (`13-26-48`): four tiles across two groups create a more balanced composition. App tiles have distinct app icons and pack colors. The clock tile dominates the first group; review whether Wide/Large content proportions and group spacing remain coherent across different mixes.
+- **Theme consistency**: the screenshots show a saturated blue XP Nostalgia surface treatment with yellow section accents, while the app header still says Metro Fluent. Treat this as a pack styling state; ensure the pack identity is deliberate across all destinations rather than forcing identical blue surfaces on every component.
+
+## Follow-up verification after this implementation
+
+- Capture Customize after selecting each density and verify the setting is visible and persists.
+- Scroll Customize fully to the bottom; confirm Restore profile is completely visible, clickable and not obscured by the dock or system navigation.
+- Scroll Search through every result group to the true end; confirm the last row and Load more control can be reached and tapped.
+- Scroll Apps through all 170 entries; confirm the last alphabetic section is reachable and labels remain usable at font scale 1.3 and RTL.
+- Compare Home with 1, 2, 4 and 8 tiles across mixed sizes; avoid artificial filler and confirm edit controls remain discoverable without dominating sparse layouts.
