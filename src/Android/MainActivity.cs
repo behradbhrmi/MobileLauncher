@@ -1859,7 +1859,8 @@ public sealed class MainActivity : Activity
             container.RemoveAllViews();
             for (var index = 0; index < actions.Count; index++)
             {
-                var action = actions[index];
+                var rowIndex = index;
+                var action = actions[rowIndex];
                 var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
                 row.SetGravity(GravityFlags.CenterVertical);
                 var check = new CheckBox(this)
@@ -1878,22 +1879,22 @@ public sealed class MainActivity : Activity
 
                 var up = new Button(this) { Text = "↑", ContentDescription = $"Move {action.Title} earlier" };
                 up.SetAllCaps(false);
-                up.Enabled = index > 0;
+                up.Enabled = rowIndex > 0;
                 up.Click += (_, _) =>
                 {
-                    if (index <= 0) return;
-                    (actions[index - 1], actions[index]) = (actions[index], actions[index - 1]);
+                    if (rowIndex <= 0) return;
+                    (actions[rowIndex - 1], actions[rowIndex]) = (actions[rowIndex], actions[rowIndex - 1]);
                     RebuildRows();
                 };
                 row.AddView(up, new LinearLayout.LayoutParams(Dp(44), Dp(44)));
 
                 var down = new Button(this) { Text = "↓", ContentDescription = $"Move {action.Title} later" };
                 down.SetAllCaps(false);
-                down.Enabled = index < actions.Count - 1;
+                down.Enabled = rowIndex < actions.Count - 1;
                 down.Click += (_, _) =>
                 {
-                    if (index >= actions.Count - 1) return;
-                    (actions[index + 1], actions[index]) = (actions[index], actions[index + 1]);
+                    if (rowIndex >= actions.Count - 1) return;
+                    (actions[rowIndex + 1], actions[rowIndex]) = (actions[rowIndex], actions[rowIndex + 1]);
                     RebuildRows();
                 };
                 row.AddView(down, new LinearLayout.LayoutParams(Dp(44), Dp(44)));
@@ -1902,10 +1903,13 @@ public sealed class MainActivity : Activity
         }
 
         RebuildRows();
+        var scroll = new ScrollView(this) { FillViewport = false };
+        scroll.AddView(container, new global::Android.Widget.FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         new AlertDialog.Builder(this)
             .SetTitle("Taskbar quick actions")
             .SetMessage("Choose visible actions and use the arrows to set their order.")
-            .SetView(container)
+            .SetView(scroll)
             .SetPositiveButton("Save", (_, _) =>
             {
                 _taskbarQuickActionIds = actions
