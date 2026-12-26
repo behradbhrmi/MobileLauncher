@@ -44,6 +44,7 @@ The design work is organized around these documents:
 5. [Component inventory](COMPONENT_INVENTORY.md)
 6. [Core wireframes](CORE_WIREFRAMES.md)
 7. [Project roadmap](../ROADMAP.md)
+8. [v0.5.0 screenshot-driven visual rebase](V0_5_0_VISUAL_REBASE.md)
 
 Documents will be added and refined incrementally as the prototype is validated.
 
