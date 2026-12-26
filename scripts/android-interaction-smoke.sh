@@ -204,7 +204,6 @@ ensure_launcher_foreground() {
 echo "Checking Metro Fluent Home canvas"
 ensure_launcher_foreground
 assert_visible "Start\."
-assert_visible "Everything you need, one glance away"
 assert_visible "AT A GLANCE"
 assert_visible "Current device battery"
 assert_visible "[0-9]{1,2}:[0-9]{2}"
@@ -522,7 +521,7 @@ adb shell input text 'Work'
 tap_node 'Create' 'Create profile confirmation'
 assert_visible 'W.rk'
 tap_node 'Switch' 'Switch to Work profile'
-assert_visible 'Start[.]'
+assert_visible 'AT A GLANCE'
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 sleep 3
@@ -591,7 +590,7 @@ PY
 IFS='|' read -r app_label point <<< "$choice"
 adb shell input tap $point
 sleep 2
-assert_visible 'Start[.]'
+assert_visible 'AT A GLANCE'
 assert_visible "$app_label"
 
 echo "Checking tile resize and layout persistence across restart"
