@@ -137,7 +137,8 @@ public sealed class MainActivity : Activity
             {
                 var activeProfile = _profileCatalog?.Profiles.FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, _profileCatalog.ActiveProfileId));
                 var archive = LauncherProfileArchiveCodec.Export(_state,
-                    activeProfile?.Id ?? "default", activeProfile?.Name ?? "Default");
+                    activeProfile?.Id ?? "default", activeProfile?.Name ?? "Default",
+                    taskbar: GetTaskbarConfiguration());
                 using var output = ContentResolver?.OpenOutputStream(data.Data);
                 if (output is null) throw new IOException("The selected destination could not be opened.");
                 output.Write(archive, 0, archive.Length);
@@ -167,10 +168,17 @@ public sealed class MainActivity : Activity
                 var importedState = imported.Document.State;
                 new AlertDialog.Builder(this)
                     .SetTitle("Restore launcher profile?")
-                    .SetMessage("This replaces the current Home layout and experience preferences with the selected backup.")
+                    .SetMessage("This replaces the current Home layout, experience and taskbar configuration with the selected backup.")
                     .SetPositiveButton("Restore", (_, _) =>
                     {
                         _state = importedState;
+                        ApplyTaskbarConfiguration(imported.Document.Taskbar);
+                        if (_profileCatalog is null)
+                            _profileCatalog = LauncherProfileManager.CreateDefault(
+                                _state, taskbar: GetTaskbarConfiguration());
+                        else
+                            _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarConfiguration(
+                                _profileCatalog, GetTaskbarConfiguration());
                         _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
                         GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
                             ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Apply();
@@ -352,6 +360,29 @@ public sealed class MainActivity : Activity
                 {
                     _profileCatalog = catalog;
                     _state = LauncherProfileManager.GetActiveState(catalog);
+                    var activeProfile = catalog.Profiles.First(profile =>
+                        StringComparer.Ordinal.Equals(profile.Id, catalog.ActiveProfileId));
+                    var defaultTaskbar = TaskbarConfiguration.CreateDefault();
+                    var hasLegacyTaskbarPreferences = preferences is not null &&
+                        (preferences.Contains(TaskbarPinsKey) || preferences.Contains(TaskbarCapacityKey) ||
+                         preferences.Contains(TaskbarDensityKey) || preferences.Contains(TaskbarLabelsKey) ||
+                         preferences.Contains(TaskbarQuickActionsKey));
+                    var activeTaskbarIsDefault =
+                        activeProfile.Taskbar.Capacity == defaultTaskbar.Capacity &&
+                        activeProfile.Taskbar.PinnedAppIds.Count == 0 &&
+                        activeProfile.Taskbar.QuickActionIds.SequenceEqual(defaultTaskbar.QuickActionIds, StringComparer.Ordinal) &&
+                        activeProfile.Taskbar.Density == defaultTaskbar.Density &&
+                        activeProfile.Taskbar.ShowAppLabels == defaultTaskbar.ShowAppLabels;
+                    if (hasLegacyTaskbarPreferences && activeTaskbarIsDefault)
+                    {
+                        _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarConfiguration(
+                            _profileCatalog, GetTaskbarConfiguration());
+                        PersistProfileCatalog();
+                    }
+                    else
+                    {
+                        ApplyTaskbarConfiguration(activeProfile.Taskbar);
+                    }
                     return;
                 }
             }
@@ -360,16 +391,62 @@ public sealed class MainActivity : Activity
         }
 
         // One-time migration: preserve the existing single-profile state as Default.
-        _profileCatalog = LauncherProfileManager.CreateDefault(_state);
+        _profileCatalog = LauncherProfileManager.CreateDefault(
+            _state, taskbar: GetTaskbarConfiguration());
         PersistProfileCatalog();
     }
 
     private void SaveState()
     {
         if (_profileCatalog is null)
-            _profileCatalog = LauncherProfileManager.CreateDefault(_state);
+            _profileCatalog = LauncherProfileManager.CreateDefault(
+                _state, taskbar: GetTaskbarConfiguration());
         else
+        {
             _profileCatalog = LauncherProfileManager.UpdateActiveState(_profileCatalog, _state);
+            _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarConfiguration(
+                _profileCatalog, GetTaskbarConfiguration());
+        }
+        PersistProfileCatalog();
+    }
+
+    private TaskbarConfiguration GetTaskbarConfiguration() =>
+        new(TaskbarConfiguration.CurrentSchemaVersion,
+            (TaskbarPinCapacity)_taskbarPinCapacity,
+            _taskbarPinnedPackages.ToArray(),
+            _taskbarQuickActionIds.ToArray())
+        {
+            Density = _taskbarCompactDensity ? TaskbarDensity.Compact : TaskbarDensity.Comfortable,
+            ShowAppLabels = _taskbarShowLabels
+        };
+
+    private void ApplyTaskbarConfiguration(TaskbarConfiguration configuration)
+    {
+        var errors = TaskbarConfiguration.Validate(configuration);
+        if (errors.Count != 0)
+            throw new ArgumentException("Invalid taskbar profile: " + string.Join(" ", errors));
+
+        _taskbarPinCapacity = (int)configuration.Capacity;
+        _taskbarPinnedPackages = configuration.PinnedAppIds.ToList();
+        _taskbarQuickActionIds = configuration.QuickActionIds.ToList();
+        _taskbarCompactDensity = configuration.Density == TaskbarDensity.Compact;
+        _taskbarShowLabels = configuration.ShowAppLabels;
+
+        GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+            ?.Edit()
+            ?.PutString(TaskbarPinsKey, JsonSerializer.Serialize(_taskbarPinnedPackages))
+            ?.PutInt(TaskbarCapacityKey, _taskbarPinCapacity)
+            ?.PutString(TaskbarDensityKey, _taskbarCompactDensity ? "compact" : "comfortable")
+            ?.PutBoolean(TaskbarLabelsKey, _taskbarShowLabels)
+            ?.PutString(TaskbarQuickActionsKey, JsonSerializer.Serialize(_taskbarQuickActionIds))
+            ?.Commit();
+    }
+
+    private void PersistTaskbarProfile()
+    {
+        if (_profileCatalog is null) return;
+        _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarConfiguration(
+            _profileCatalog, GetTaskbarConfiguration());
         PersistProfileCatalog();
     }
 
@@ -387,7 +464,7 @@ public sealed class MainActivity : Activity
     {
         AddText(body, "PROFILES", 12, _accent, true, 0, 8);
         AddText(body, "Your launcher, your setups.", 27, _primary, true, 0, 10);
-        AddText(body, "Each profile keeps its own Home layout and appearance. Switching never merges or overwrites another profile.", 13, _muted, false, 0, 18);
+        AddText(body, "Each profile keeps its own Home layout, appearance, pinned apps and quick actions. Switching never merges or overwrites another profile.", 13, _muted, false, 0, 18);
         var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         AddSmallButton(actions, "New profile", CreateProfileDialog);
         AddSmallButton(actions, "Back", () => ShowScreen("customize"));
@@ -404,7 +481,7 @@ public sealed class MainActivity : Activity
             };
             row.SetPadding(Dp(14), Dp(12), Dp(14), Dp(12));
             AddText(row, profile.Name + (isActive ? "  ·  ACTIVE" : ""), 16, isActive ? _accent : _primary, true, 0, 4);
-            AddText(row, $"{profile.State.Groups.Sum(x => x.Tiles.Count)} tiles · Updated {profile.UpdatedAtUtc.ToLocalTime():g}", 12, _muted, false, 0, 8);
+            AddText(row, $"{profile.State.Groups.Sum(x => x.Tiles.Count)} tiles · {profile.Taskbar.PinnedAppIds.Count} taskbar pins · Updated {profile.UpdatedAtUtc.ToLocalTime():g}", 12, _muted, false, 0, 8);
             var rowActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             if (!isActive) AddSmallButton(rowActions, "Switch", () => SwitchProfile(profile.Id));
             AddSmallButton(rowActions, "Rename", () => RenameProfileDialog(profile.Id));
@@ -419,7 +496,7 @@ public sealed class MainActivity : Activity
         var input = new EditText(this) { Hint = "Profile name", InputType = global::Android.Text.InputTypes.ClassText };
         input.SetPadding(Dp(16), Dp(10), Dp(16), Dp(10));
         new AlertDialog.Builder(this).SetTitle("Create profile")
-            .SetMessage("A copy of your current Home layout and preferences will be saved.")
+            .SetMessage("A copy of your current Home layout, appearance, taskbar pins and quick actions will be saved.")
             .SetView(input)
             .SetPositiveButton("Create", (_, _) =>
             {
@@ -427,7 +504,8 @@ public sealed class MainActivity : Activity
                 {
                     var name = input.Text ?? "";
                     var id = Guid.NewGuid().ToString("N");
-                    _profileCatalog = LauncherProfileManager.Create(_profileCatalog!, id, name, _state);
+                    _profileCatalog = LauncherProfileManager.Create(
+                        _profileCatalog!, id, name, _state, taskbar: GetTaskbarConfiguration());
                     PersistProfileCatalog();
                     ShowScreen("profiles");
                 }
@@ -462,6 +540,9 @@ public sealed class MainActivity : Activity
         {
             _profileCatalog = LauncherProfileManager.Switch(_profileCatalog!, profileId);
             _state = LauncherProfileManager.GetActiveState(_profileCatalog);
+            var selectedProfile = _profileCatalog.Profiles.First(profile =>
+                StringComparer.Ordinal.Equals(profile.Id, _profileCatalog.ActiveProfileId));
+            ApplyTaskbarConfiguration(selectedProfile.Taskbar);
             _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
             GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
                 ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Commit();
@@ -479,7 +560,7 @@ public sealed class MainActivity : Activity
         var profile = _profileCatalog?.Profiles.FirstOrDefault(x => x.Id == profileId);
         if (profile is null) return;
         new AlertDialog.Builder(this).SetTitle("Delete profile?")
-            .SetMessage($"Delete “{profile.Name}”? Its saved Home layout will be removed.")
+            .SetMessage($"Delete “{profile.Name}”? Its saved Home layout and taskbar settings will be removed.")
             .SetPositiveButton("Delete", (_, _) =>
             {
                 try
@@ -489,6 +570,9 @@ public sealed class MainActivity : Activity
                     if (wasActive)
                     {
                         _state = LauncherProfileManager.GetActiveState(_profileCatalog);
+                        var selectedProfile = _profileCatalog.Profiles.First(profile =>
+                            StringComparer.Ordinal.Equals(profile.Id, _profileCatalog.ActiveProfileId));
+                        ApplyTaskbarConfiguration(selectedProfile.Taskbar);
                         _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
                         ApplyThemeColors();
                         ApplySystemBars();
@@ -1791,6 +1875,7 @@ public sealed class MainActivity : Activity
                 _taskbarPinCapacity = capacity;
                 GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
                     ?.Edit()?.PutInt(TaskbarCapacityKey, capacity)?.Apply();
+                PersistTaskbarProfile();
                 RefreshDock();
                 ShowScreen("customize");
             })
@@ -1808,6 +1893,7 @@ public sealed class MainActivity : Activity
                 _taskbarCompactDensity = args.Which == 1;
                 GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
                     ?.Edit()?.PutString(TaskbarDensityKey, _taskbarCompactDensity ? "compact" : "comfortable")?.Apply();
+                PersistTaskbarProfile();
                 RefreshDock();
                 ShowScreen("customize");
             })
@@ -1915,6 +2001,7 @@ public sealed class MainActivity : Activity
                 var json = JsonSerializer.Serialize(_taskbarQuickActionIds);
                 GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
                     ?.Edit()?.PutString(TaskbarQuickActionsKey, json)?.Apply();
+                PersistTaskbarProfile();
                 RefreshDock();
                 ShowScreen("customize");
             })
@@ -1927,6 +2014,7 @@ public sealed class MainActivity : Activity
         _taskbarShowLabels = !_taskbarShowLabels;
         GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
             ?.Edit()?.PutBoolean(TaskbarLabelsKey, _taskbarShowLabels)?.Apply();
+        PersistTaskbarProfile();
         RefreshDock();
         ShowScreen("customize");
     }
@@ -2354,6 +2442,7 @@ public sealed class MainActivity : Activity
         var json = JsonSerializer.Serialize(_taskbarPinnedPackages);
         GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
             ?.Edit()?.PutString(TaskbarPinsKey, json)?.Apply();
+        PersistTaskbarProfile();
     }
 
     private void PinAppToTaskbar(InstalledApp app)
