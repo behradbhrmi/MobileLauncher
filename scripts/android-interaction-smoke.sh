@@ -225,11 +225,13 @@ assert_visible "Search"
 assert_visible "Apps"
 assert_visible "Customize"
 assert_visible "Expand taskbar"
+capture_checkpoint "home-start-canvas"
 echo "Checking expandable taskbar foundation"
 tap_node 'Expand taskbar' 'taskbar expansion handle'
 assert_visible 'PINNED APPS'
 assert_visible 'No pinned apps yet'
 assert_visible 'Collapse taskbar'
+capture_checkpoint "taskbar-expanded-workspace"
 adb shell input keyevent 4
 sleep 1
 assert_visible 'Expand taskbar'
@@ -301,6 +303,7 @@ assert_visible 'Settings'
 assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
 assert_visible 'Bluetooth'
+capture_checkpoint "taskbar-expanded-pinned-apps"
 assert_visible 'Display settings'
 assert_visible 'Sound settings'
 assert_visible 'Collapse taskbar'
@@ -351,6 +354,7 @@ sleep 1
 echo "Checking dedicated App Library"
 tap_node 'Apps' 'Apps dock destination'
 assert_visible "All your apps"
+capture_checkpoint "apps-library"
 dump_ui
 python3 - <<'PY'
 import xml.etree.ElementTree as ET
@@ -431,14 +435,17 @@ label=os.environ['TASKBAR_SMOKE_APP_LABEL']
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
 cells=[n for n in root.iter('node')
        if n.attrib.get('content-desc') == f'Launch {label} from taskbar']
-if not cells or not any(n.attrib.get('text','').strip() == label for n in root.iter('node')):
-    raise SystemExit('Taskbar app label was not restored after enabling labels')
-print('Taskbar app label restored successfully')
+if len(cells) != 1:
+    raise SystemExit(f'Expected exactly one pinned taskbar cell after restoring labels, found {len(cells)}')
+if not any(n.attrib.get('text','').strip() == label for n in cells[0].iter()):
+    raise SystemExit('Taskbar app label was not restored inside its pinned cell')
+print('Taskbar app label restored successfully inside its pinned cell')
 PY
 collapse_taskbar_if_expanded 'Collapse after restoring taskbar labels'
 
 echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
+capture_checkpoint "customize-settings"
 assert_visible 'Appearance'
 assert_visible 'Dark'
 tap_node 'Theme' 'Theme setting'
