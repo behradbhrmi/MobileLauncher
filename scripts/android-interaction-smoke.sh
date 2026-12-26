@@ -64,15 +64,13 @@ assert_visible() {
 
 ensure_launcher_foreground() {
   for attempt in 1 2 3 4; do
-    echo "Launching the launcher activity directly (attempt $attempt)"
-    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -c android.intent.category.DEFAULT -p "$PACKAGE" || true
+    adb shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
     sleep 4
     dump_ui
     if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
       return 0
     fi
     if grep -Eiq "Pixel Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
-      echo "System launcher is unresponsive; dismissing its dialog before retrying the app launch."
       local wait_point
       wait_point="$(find_point 'Wait')"
       adb shell input tap $wait_point
@@ -95,6 +93,15 @@ assert_visible "Home"
 assert_visible "Search"
 assert_visible "Apps"
 assert_visible "Customize"
+assert_visible "Expand taskbar"
+echo "Checking expandable taskbar foundation"
+tap_node 'Expand taskbar' 'taskbar expansion handle'
+assert_visible 'Pinned apps'
+assert_visible 'No pinned apps yet'
+assert_visible 'Collapse taskbar'
+adb shell input keyevent 4
+sleep 1
+assert_visible 'Expand taskbar'
 
 echo "Checking dedicated Search destination and keyboard"
 tap_node 'Search' 'Search dock destination'
@@ -113,9 +120,36 @@ sleep 3
 assert_visible 'Settings app icon'
 assert_visible 'Open search result'
 assert_visible 'Pin search result'
-tap_node 'Pin search result' 'Pin Settings directly from Search'
+assert_visible 'Taskbar search result'
+tap_node 'Taskbar search result' 'Pin Settings to the taskbar from Search'
+assert_visible 'Pinned apps'
 assert_visible 'Settings'
-tap_node 'Search' 'Return to Search after pinning'
+assert_visible 'QUICK ACTIONS'
+assert_visible 'Internet'
+assert_visible 'Bluetooth'
+assert_visible 'Display settings'
+assert_visible 'Sound settings'
+assert_visible 'Collapse taskbar'
+adb shell input keyevent 4
+sleep 1
+assert_visible 'Expand taskbar'
+tap_node 'Search' 'Return to Search after taskbar pinning'
+tap_node 'Pin search result' 'Pin Settings to Home from Search'
+assert_visible 'Settings'
+adb shell input keyevent 4
+sleep 1
+echo "Checking taskbar pin persistence after process restart"
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1 >/dev/null
+sleep 3
+tap_node 'Expand taskbar' 'Taskbar after launcher restart'
+assert_visible 'Pinned apps'
+assert_visible 'Settings'
+adb shell input keyevent 4
+sleep 1
+tap_node 'Expand taskbar' 'Reopen taskbar before unpin test'
+long_press_node 'Launch Settings from taskbar' 'pinned Settings shortcut'
+assert_visible 'No pinned apps yet'
 adb shell input keyevent 4
 sleep 1
 
@@ -134,8 +168,13 @@ PY
 long_press_node 'Long press for app actions' 'an installed app cell'
 assert_visible 'Launch'
 assert_visible 'Pin to Home'
+assert_visible 'Pin to Taskbar'
 assert_visible 'App info'
-tap_node 'Cancel' 'Dismiss app actions'
+tap_node 'Pin to Taskbar' 'Pin app from Apps to taskbar'
+assert_visible 'PINNED APPS'
+assert_visible 'QUICK ACTIONS'
+assert_visible 'Internet'
+tap_node 'Collapse taskbar' 'Collapse after pinning from Apps'
 
 echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
@@ -145,6 +184,39 @@ tap_node 'Theme' 'Theme setting'
 assert_visible 'Light'
 tap_node 'Theme' 'Theme setting (restore dark)'
 assert_visible 'Dark'
+echo "Checking taskbar capacity, density and label preferences"
+assert_visible 'Pinned app capacity'
+tap_node 'Pinned app capacity' 'Taskbar capacity preference'
+assert_visible 'Minimal'
+assert_visible 'Compact'
+assert_visible 'Balanced'
+assert_visible 'Expanded'
+tap_node 'Expanded' 'Set expanded taskbar capacity'
+assert_visible 'Expanded.*12 apps'
+tap_node 'Taskbar density' 'Taskbar density preference'
+assert_visible 'Compact'
+tap_node 'Compact' 'Set compact taskbar density'
+assert_visible 'Compact'
+tap_node 'App labels' 'Taskbar app label preference'
+assert_visible 'Icons only'
+tap_node 'App labels' 'Restore taskbar app labels'
+assert_visible 'Shown'
+tap_node 'Taskbar density' 'Restore comfortable taskbar density'
+tap_node 'Comfortable' 'Set comfortable taskbar density'
+assert_visible 'Comfortable'
+echo "Checking taskbar quick-action visibility and ordering"
+assert_visible 'Quick actions'
+tap_node 'Quick actions' 'Open quick-action customization'
+assert_visible 'Show Internet in the taskbar'
+assert_visible 'Move Bluetooth earlier'
+tap_node 'Move Bluetooth earlier' 'Move Bluetooth before Internet'
+tap_node 'Show Do Not Disturb in the taskbar' 'Enable Do Not Disturb quick action'
+tap_node 'Save' 'Save quick-action selection and order'
+assert_visible '5 enabled'
+tap_node 'Quick actions' 'Reopen quick-action customization'
+tap_node 'Show Do Not Disturb in the taskbar' 'Disable Do Not Disturb quick action'
+tap_node 'Save' 'Save quick-action visibility'
+assert_visible '4 enabled'
 echo "Checking persistent Home tile density choices"
 tap_node 'Tile density' 'Home tile density setting'
 assert_visible 'Compact'
