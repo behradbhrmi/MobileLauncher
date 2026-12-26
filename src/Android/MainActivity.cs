@@ -2292,7 +2292,7 @@ public sealed class MainActivity : Activity
         while (_root.ChildCount > 1)
             _root.RemoveViewAt(1);
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 252 : 76)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 344 : 76)));
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
