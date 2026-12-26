@@ -19,7 +19,11 @@ if (LauncherStateValidator.Validate(invalid).Count == 0)
 Console.WriteLine("Launcher Core smoke checks passed: schema, references, five sample tiles, unique identity and duplicate rejection.");
 
 
-var archiveTaskbar = TaskbarConfiguration.CreateDefault()
+var archiveTaskbar = TaskbarConfiguration.CreateDefault() with
+{
+    QuickActionIds = Array.Empty<string>()
+};
+archiveTaskbar = archiveTaskbar
     .Pin("com.example.calendar")
     .PinQuickAction("internet");
 var archive = LauncherProfileArchiveCodec.Export(
@@ -110,6 +114,7 @@ if (taskbar.Capacity != TaskbarPinCapacity.Balanced || taskbar.PinnedAppIds.Coun
 if (!taskbar.QuickActionIds.SequenceEqual(
     ["internet", "bluetooth", "display-settings", "sound-settings"], StringComparer.Ordinal))
     throw new InvalidOperationException("Taskbar defaults do not include the supported starter quick actions.");
+taskbar = taskbar with { QuickActionIds = Array.Empty<string>() };
 taskbar = taskbar.Pin("com.example.alpha").Pin("com.example.beta").Pin("com.example.gamma");
 if (!taskbar.PinnedAppIds.SequenceEqual(
     ["com.example.alpha", "com.example.beta", "com.example.gamma"], StringComparer.Ordinal))
