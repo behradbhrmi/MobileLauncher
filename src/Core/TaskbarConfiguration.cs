@@ -32,7 +32,7 @@ public sealed record TaskbarConfiguration(
 
     public static TaskbarConfiguration CreateDefault() =>
         new(CurrentSchemaVersion, TaskbarPinCapacity.Balanced,
-            Array.Empty<string>(), Array.Empty<string>());
+            Array.Empty<string>(), ["internet", "bluetooth", "display-settings", "sound-settings"]);
 
     public static IReadOnlyList<string> Validate(TaskbarConfiguration configuration)
     {
