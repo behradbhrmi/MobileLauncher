@@ -78,7 +78,23 @@ scroll_to_node() {
   for direction in down up; do
     for attempt in 1 2 3 4 5 6; do
       dump_ui
-      if grep -Eiq "$pattern" /tmp/mobile-launcher-ui.xml; then
+      if python3 - "$pattern" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+pattern=re.compile(sys.argv[1], re.I)
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+for node in root.iter('node'):
+    value=node.attrib.get('text','')+' '+node.attrib.get('content-desc','')
+    if not pattern.search(value):
+        continue
+    match=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.attrib.get('bounds',''))
+    if not match:
+        continue
+    x1,y1,x2,y2=map(int,match.groups())
+    if x2>x1 and y2>y1 and y1>=100 and y2<=1700 and y2-y1>=30:
+        raise SystemExit(0)
+raise SystemExit(1)
+PY
+      then
         tap_node "$pattern" "$description"
         return 0
       fi
