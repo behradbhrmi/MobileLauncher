@@ -2372,7 +2372,7 @@ public sealed class MainActivity : Activity
         PersistTaskbarPins();
         Toast.MakeText(this, app.Label + " pinned to taskbar.", ToastLength.Short)?.Show();
         _taskbarExpanded = true;
-        RefreshDock();
+        ShowScreen(_screen);
     }
 
     private void RemoveTaskbarPin(string packageName)
