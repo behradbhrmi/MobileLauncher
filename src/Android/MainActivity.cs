@@ -384,7 +384,7 @@ public sealed class MainActivity : Activity
             AddSmallButton(rowActions, "Rename", () => RenameProfileDialog(profile.Id));
             AddSmallButton(rowActions, "Delete", () => ConfirmDeleteProfile(profile.Id));
             row.AddView(rowActions, MatchWrap());
-            body.AddView(row, MatchWrap(bottom: 10));
+            body.AddView(row, MatchWrap(bottom: tileGap));
         }
     }
 
@@ -617,12 +617,13 @@ public sealed class MainActivity : Activity
     {
         var tiles = source.OrderBy(x => x.Order).ToArray();
         var columns = GetHomeTileColumnCount();
+        var tileGap = GetTileGapDp();
         var index = 0;
         while (index < tiles.Length)
         {
             if (tiles[index].Size is LauncherTileSize.Wide or LauncherTileSize.Large)
             {
-                body.AddView(CreateTile(tiles[index]), MatchWrap(bottom: 10));
+                body.AddView(CreateTile(tiles[index]), MatchWrap(bottom: tileGap));
                 index++;
                 continue;
             }
@@ -634,7 +635,7 @@ public sealed class MainActivity : Activity
                 tiles[index].Size is not (LauncherTileSize.Wide or LauncherTileSize.Large))
             {
                 if (rowItems > 0)
-                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(8), Dp(1)));
+                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(tileGap), Dp(1)));
                 row.AddView(CreateTile(tiles[index]), new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WrapContent, 1));
                 rowItems++;
@@ -1294,6 +1295,7 @@ public sealed class MainActivity : Activity
                 _editMode = true;
                 ShowScreen("home");
             })),
+            ("Tile density", _state.Preferences.Density, (Action)ShowTileDensityPicker),
             ("Add apps to Home", "Choose installed apps to pin", (Action)(() =>
                 ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id))),
             ("Create group", "Organize your Start screen", (Action)CreateGroup));
@@ -1369,15 +1371,8 @@ public sealed class MainActivity : Activity
                 : $"{displayTitle}. {displayDetail}. Long press for tile options."
         };
         card.SetGravity(GravityFlags.CenterVertical);
-        var tileHeight = tile.Size switch
-        {
-            LauncherTileSize.Compact => 68,
-            LauncherTileSize.Standard => 86,
-            LauncherTileSize.Wide => 108,
-            LauncherTileSize.Large => 132,
-            _ => 86
-        };
-        card.SetPadding(Dp(18), Dp(tileHeight / 5), Dp(14), Dp(tileHeight / 5));
+        var tileHeight = GetTileHeight(tile.Size);
+        card.SetPadding(Dp(16), Dp(tileHeight / 6), Dp(14), Dp(tileHeight / 6));
         View symbol;
         if (tile.Content.Provider == "android")
         {
@@ -1393,12 +1388,25 @@ public sealed class MainActivity : Activity
             glyph.SetTextColor(_experiencePack.UseStrongTileColor ? Color.White : _accent);
             symbol = glyph;
         }
-        card.AddView(symbol, new LinearLayout.LayoutParams(Dp(42), Dp(46)));
+        card.AddView(symbol, new LinearLayout.LayoutParams(Dp(tile.Size is LauncherTileSize.Large ? 54 : 48), Dp(48)));
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetPadding(Dp(12), 0, 0, 0);
-        var title = new TextView(this) { Text = displayTitle, TextSize = tile.Content.Provider == "system" && tile.Content.Key == "clock" ? 23 : _experiencePack.BodySp + 2, Typeface = Typeface.DefaultBold };
+        var title = new TextView(this)
+        {
+            Text = displayTitle,
+            TextSize = tile.Content.Provider == "system" && tile.Content.Key == "clock" ? 25 : _experiencePack.BodySp + 2,
+            Typeface = Typeface.DefaultBold,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
+        title.SetMaxLines(1);
         title.SetTextColor(tileForeground);
-        var detail = new TextView(this) { Text = displayDetail, TextSize = 12 };
+        var detail = new TextView(this)
+        {
+            Text = displayDetail,
+            TextSize = 12,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
+        detail.SetMaxLines(tile.Size is LauncherTileSize.Compact ? 1 : 2);
         detail.SetTextColor(_experiencePack.UseStrongTileColor ? Color.Argb(220, 255, 255, 255) : _muted);
         labels.AddView(title);
         labels.AddView(detail);
@@ -1651,6 +1659,57 @@ public sealed class MainActivity : Activity
         });
         dialog.SetNegativeButton("Cancel", (_, _) => { });
         dialog.Show();
+    }
+
+    private void ShowTileDensityPicker()
+    {
+        var values = new[] { "Compact", "Balanced", "Comfortable" };
+        var current = _state.Preferences.Density.ToLowerInvariant() switch
+        {
+            "compact" => 0,
+            "comfortable" => 2,
+            _ => 1
+        };
+        new AlertDialog.Builder(this)
+            .SetTitle("Home tile density")
+            .SetSingleChoiceItems(values, current, (_, args) =>
+            {
+                var density = values[args.Which].ToLowerInvariant();
+                _state = _state with
+                {
+                    Preferences = _state.Preferences with { Density = density }
+                };
+                SaveState();
+                ShowScreen("customize");
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private int GetTileGapDp() => _state.Preferences.Density.ToLowerInvariant() switch
+    {
+        "compact" => Math.Max(4, _experiencePack.TileGapDp - 2),
+        "comfortable" => _experiencePack.TileGapDp + 4,
+        _ => _experiencePack.TileGapDp
+    };
+
+    private int GetTileHeight(LauncherTileSize size)
+    {
+        var baseHeight = size switch
+        {
+            LauncherTileSize.Compact => 68,
+            LauncherTileSize.Standard => 86,
+            LauncherTileSize.Wide => 108,
+            LauncherTileSize.Large => 132,
+            _ => 86
+        };
+        var adjustment = _state.Preferences.Density.ToLowerInvariant() switch
+        {
+            "compact" => -10,
+            "comfortable" => 12,
+            _ => 0
+        };
+        return Math.Max(56, baseHeight + adjustment);
     }
 
     private void MoveTile(LauncherTile tile, int direction)
