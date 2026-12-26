@@ -2111,7 +2111,11 @@ public sealed class MainActivity : Activity
             .ToHashSet(StringComparer.Ordinal);
         var before = _taskbarPinnedPackages.Count;
         _taskbarPinnedPackages.RemoveAll(packageName => !installed.Contains(packageName));
-        if (_taskbarPinnedPackages.Count != before) PersistTaskbarPins();
+        if (_taskbarPinnedPackages.Count != before)
+        {
+            PersistTaskbarPins();
+            RefreshDock();
+        }
     }
 
     private void RefreshDock()
