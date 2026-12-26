@@ -85,3 +85,38 @@ try { _ = LauncherProfileManager.Create(catalog, "", "Invalid", state); }
 catch (ArgumentException) { emptyIdRejected = true; }
 if (!emptyIdRejected) throw new InvalidOperationException("An empty profile ID was accepted.");
 Console.WriteLine("Corrupt catalog and empty profile ID checks passed.");
+
+// Mobile Fluent Taskbar configuration: capacity, stable pin identity, ordering and quick actions.
+var taskbar = TaskbarConfiguration.CreateDefault();
+if (taskbar.Capacity != TaskbarPinCapacity.Balanced || taskbar.PinnedAppIds.Count != 0)
+    throw new InvalidOperationException("Taskbar defaults are not Balanced with no implicit app pins.");
+taskbar = taskbar.Pin("com.example.alpha").Pin("com.example.beta").Pin("com.example.gamma");
+if (!taskbar.PinnedAppIds.SequenceEqual(
+    ["com.example.alpha", "com.example.beta", "com.example.gamma"], StringComparer.Ordinal))
+    throw new InvalidOperationException("Taskbar pin order was not preserved.");
+var duplicatePin = taskbar.Pin("com.example.beta");
+if (duplicatePin.PinnedAppIds.Count != 3)
+    throw new InvalidOperationException("Duplicate taskbar pins were not idempotent.");
+taskbar = taskbar.MovePin("com.example.gamma", 0);
+if (!taskbar.PinnedAppIds.SequenceEqual(
+    ["com.example.gamma", "com.example.alpha", "com.example.beta"], StringComparer.Ordinal))
+    throw new InvalidOperationException("Taskbar pin reordering failed.");
+taskbar = taskbar.Unpin("com.example.alpha");
+if (taskbar.PinnedAppIds.Contains("com.example.alpha", StringComparer.Ordinal))
+    throw new InvalidOperationException("Taskbar unpin failed.");
+taskbar = taskbar.PinQuickAction("internet").PinQuickAction("sound").PinQuickAction("internet");
+if (!taskbar.QuickActionIds.SequenceEqual(["internet", "sound"], StringComparer.Ordinal))
+    throw new InvalidOperationException("Taskbar quick-action identity or de-duplication failed.");
+taskbar = taskbar.WithCapacity(TaskbarPinCapacity.Expanded)
+    .Pin("com.example.delta").Pin("com.example.epsilon").Pin("com.example.zeta");
+if (TaskbarConfiguration.Validate(taskbar).Count != 0)
+    throw new InvalidOperationException("A valid expanded taskbar configuration was rejected.");
+bool capacityReductionRejected = false;
+try { _ = taskbar.WithCapacity(TaskbarPinCapacity.Minimal); }
+catch (InvalidOperationException) { capacityReductionRejected = true; }
+if (!capacityReductionRejected)
+    throw new InvalidOperationException("Taskbar capacity reduction did not guard existing pins.");
+var invalidTaskbar = taskbar with { PinnedAppIds = ["duplicate", "duplicate"] };
+if (TaskbarConfiguration.Validate(invalidTaskbar).Count == 0)
+    throw new InvalidOperationException("Duplicate taskbar app IDs were accepted.");
+Console.WriteLine("Taskbar configuration checks passed: defaults, identity, capacity, reorder, unpin and quick-action deduplication.");
