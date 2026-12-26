@@ -1,7 +1,8 @@
 # Metro Fluent Mobile 2.0 — UI Refinement Specification
 
-Status: Accepted product direction; implementation not yet started
-Baseline: v0.3.2 device screenshots in `docs/test-results/v0.3.2/`
+Status: Accepted product direction; visual rebase in progress (see `V0_5_0_VISUAL_REBASE.md`)
+Original baseline: v0.3.2 device screenshots in `docs/test-results/v0.3.2/`
+Current regression evidence: v0.5.0 device screenshots in `docs/test-results/v0.5.0/`
 Platform priority: Android, touch-first
 
 ## Product intent
