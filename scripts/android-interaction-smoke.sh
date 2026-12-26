@@ -214,6 +214,15 @@ tap_node 'Show Do Not Disturb in the taskbar' 'Enable Do Not Disturb quick actio
 tap_node 'Save' 'Save quick-action selection and order'
 assert_visible '5 enabled'
 tap_node 'Quick actions' 'Reopen quick-action customization'
+dump_ui
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+node=next((n for n in root.iter('node')
+           if n.attrib.get('content-desc') == 'Move Internet earlier'), None)
+if node is None or node.attrib.get('enabled') != 'true':
+    raise SystemExit('Saved quick-action order was not restored in the picker')
+PY
 tap_node 'Show Do Not Disturb in the taskbar' 'Disable Do Not Disturb quick action'
 tap_node 'Save' 'Save quick-action visibility'
 assert_visible '4 enabled'
