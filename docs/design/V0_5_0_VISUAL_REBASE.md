@@ -22,6 +22,7 @@ The approved design contract remains authoritative:
 
 ### Home
 - The current screen is still a header + search card + generic tile cards, not a deliberate Start canvas.
+- The oversized “Start.” hero and subtitle repeat the destination identity and push the tile canvas down; the approved wireframe calls for a compact date/time header.
 - The default Metro Fluent pack uses a hash-selected eight-color palette, producing unrelated orange, magenta and purple tiles. This contradicts the approved coherent theme palette.
 - Tiles use the same horizontal icon-and-copy composition regardless of content type. Clock, battery and app shortcuts need distinct content hierarchy and size-aware layouts.
 - The clock tile dominates while the remaining tiles do not form a recognizable, balanced tile mosaic.
@@ -39,7 +40,7 @@ The approved design contract remains authoritative:
 ## Implementation scope
 
 1. Remove the redundant native title/action bar while preserving Android status/navigation bars and system gesture behavior.
-2. Apply the active experience pack's screen-gutter token instead of a fixed oversized page inset.
+2. Replace the oversized Home hero with the compact date header defined in the Start Screen wireframe; apply the active experience pack's screen-gutter token instead of a fixed oversized page inset.
 3. Replace the arbitrary Metro Fluent tile palette with a coordinated blue/teal family; keep XP Nostalgia's distinct palette isolated to that pack.
 4. Give clock, battery and app tiles content-specific layouts and restore a recognizable compact/wide/large tile mosaic. Preserve saved tile IDs, order, groups and semantic sizes.
 5. Make Search rows compact and tappable. Move Pin to Home, Pin to Taskbar, tile Options and Share into a single contextual action surface. Keep category identity, app icons, thumbnails, metadata, query state and pagination.
