@@ -170,6 +170,21 @@ if len(rows) < 5:
     raise SystemExit('App Library did not expose at least 5 launchable apps')
 PY
 long_press_node 'Long press for app actions' 'an installed app cell'
+dump_ui
+app_label="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+for node in root.iter('node'):
+    value=node.attrib.get('content-desc','')
+    match=re.fullmatch(r'Launch (.+)\\. Long press for app actions\\.', value)
+    if match:
+        print(match.group(1))
+        break
+else:
+    raise SystemExit('Could not identify the selected app for taskbar label coverage')
+PY
+)"
+export TASKBAR_SMOKE_APP_LABEL="$app_label"
 assert_visible 'Launch'
 assert_visible 'Pin to Home'
 assert_visible 'Pin to Taskbar'
@@ -178,9 +193,11 @@ tap_node 'Pin to Taskbar' 'Pin app from Apps to taskbar'
 assert_visible 'PINNED APPS'
 assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
-export TASKBAR_SMOKE_APP_LABEL="$app_label"
 tap_node 'Collapse taskbar' 'Collapse after pinning from Apps'
-tap_node 'Home' 'Home after pinning from Apps'
+tap_node 'Customize' 'Customize before icon-only verification'
+tap_node 'App labels' 'Hide taskbar app labels'
+assert_visible 'Icons only'
+tap_node 'Home' 'Home before icon-only verification'
 tap_node 'Expand taskbar' 'Expand taskbar to verify icon-only mode'
 dump_ui
 python3 - <<'PY'
@@ -197,13 +214,21 @@ print('Taskbar icon-only mode hides the visible app label')
 PY
 tap_node 'Collapse taskbar' 'Collapse after icon-only verification'
 tap_node 'Customize' 'Customize after taskbar icon-only verification'
-tap_node 'App labels' 'Taskbar app label preference'
-assert_visible 'Icons only'
 tap_node 'App labels' 'Restore taskbar app labels'
 assert_visible 'Shown'
 tap_node 'Home' 'Return Home after restoring taskbar labels'
 tap_node 'Expand taskbar' 'Expand taskbar after restoring labels'
-assert_visible "$app_label"
+dump_ui
+python3 - <<'PY'
+import os, xml.etree.ElementTree as ET
+label=os.environ['TASKBAR_SMOKE_APP_LABEL']
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+cells=[n for n in root.iter('node')
+       if n.attrib.get('content-desc') == f'Launch {label} from taskbar']
+if not cells or not any(n.attrib.get('text','').strip() == label for n in root.iter('node')):
+    raise SystemExit('Taskbar app label was not restored after enabling labels')
+print('Taskbar app label restored successfully')
+PY
 tap_node 'Collapse taskbar' 'Collapse after restoring taskbar labels'
 
 echo "Checking Customize and persistent appearance preference"
