@@ -2337,17 +2337,20 @@ public sealed class MainActivity : Activity
         catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
         cell.AddView(icon, new LinearLayout.LayoutParams(Dp(36), Dp(36)));
-        var label = new TextView(this)
+        if (_taskbarShowLabels)
         {
-            Text = app.Label,
-            TextSize = 10,
-            Gravity = GravityFlags.Center,
-            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
-        };
-        label.SetMaxLines(1);
-        label.SetTextColor(_primary);
-        cell.AddView(label, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(22)));
+            var label = new TextView(this)
+            {
+                Text = app.Label,
+                TextSize = 10,
+                Gravity = GravityFlags.Center,
+                Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+            };
+            label.SetMaxLines(1);
+            label.SetTextColor(_primary);
+            cell.AddView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, Dp(22)));
+        }
         cell.Click += (_, _) => LaunchApp(app.PackageName);
         cell.LongClick += (_, args) =>
         {
