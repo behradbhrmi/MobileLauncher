@@ -64,13 +64,15 @@ assert_visible() {
 
 ensure_launcher_foreground() {
   for attempt in 1 2 3 4; do
-    adb shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
+    echo "Launching the launcher activity directly (attempt $attempt)"
+    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$PACKAGE" || true
     sleep 4
     dump_ui
     if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
       return 0
     fi
     if grep -Eiq "Pixel Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
+      echo "System launcher is unresponsive; dismissing its dialog before retrying the app launch."
       local wait_point
       wait_point="$(find_point 'Wait')"
       adb shell input tap $wait_point
