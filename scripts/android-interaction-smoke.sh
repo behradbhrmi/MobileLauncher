@@ -435,7 +435,7 @@ tap_node 'Taskbar density' 'Restore comfortable taskbar density'
 tap_node 'Comfortable' 'Set comfortable taskbar density'
 assert_visible 'Comfortable'
 echo "Checking taskbar quick-action visibility and ordering"
-assert_visible 'Quick actions'
+scroll_until_visible 'Quick actions'
 scroll_to_node 'Quick actions' 'Open quick-action customization'
 assert_visible 'Show Internet in the taskbar'
 assert_visible 'Move Bluetooth earlier'
