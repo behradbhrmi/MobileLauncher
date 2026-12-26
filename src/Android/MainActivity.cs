@@ -1322,7 +1322,7 @@ public sealed class MainActivity : Activity
         cell.LongClick += (_, args) =>
         {
             args.Handled = true;
-            ShowAppActions(app);
+            ShowTaskbarPinActions(app);
         };
         return cell;
     }
@@ -2131,6 +2131,75 @@ public sealed class MainActivity : Activity
             RemoveTaskbarPin(app.PackageName);
         };
         return cell;
+    }
+
+
+    private void ShowTaskbarPinActions(InstalledApp app)
+    {
+        var currentIndex = _taskbarPinnedPackages.FindIndex(
+            packageName => StringComparer.Ordinal.Equals(packageName, app.PackageName));
+        if (currentIndex < 0) return;
+
+        var options = new List<string> { "Launch" };
+        if (currentIndex > 0) options.Add("Move earlier");
+        if (currentIndex < _taskbarPinnedPackages.Count - 1) options.Add("Move later");
+        options.Add("Unpin from Taskbar");
+        options.Add("App info");
+
+        new AlertDialog.Builder(this)
+            .SetTitle(app.Label)
+            .SetItems(options.ToArray(), (_, args) =>
+            {
+                switch (options[args.Which])
+                {
+                    case "Launch":
+                        LaunchApp(app.PackageName);
+                        break;
+                    case "Move earlier":
+                        MoveTaskbarPin(app.PackageName, -1);
+                        break;
+                    case "Move later":
+                        MoveTaskbarPin(app.PackageName, 1);
+                        break;
+                    case "Unpin from Taskbar":
+                        RemoveTaskbarPin(app.PackageName);
+                        break;
+                    case "App info":
+                        OpenTaskbarAppInfo(app.PackageName);
+                        break;
+                }
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private void MoveTaskbarPin(string packageName, int direction)
+    {
+        var currentIndex = _taskbarPinnedPackages.FindIndex(
+            value => StringComparer.Ordinal.Equals(value, packageName));
+        var nextIndex = currentIndex + direction;
+        if (currentIndex < 0 || nextIndex < 0 || nextIndex >= _taskbarPinnedPackages.Count)
+            return;
+
+        (_taskbarPinnedPackages[currentIndex], _taskbarPinnedPackages[nextIndex]) =
+            (_taskbarPinnedPackages[nextIndex], _taskbarPinnedPackages[currentIndex]);
+        PersistTaskbarPins();
+        RefreshDock();
+    }
+
+    private void OpenTaskbarAppInfo(string packageName)
+    {
+        try
+        {
+            var intent = new global::Android.Content.Intent(
+                "android.settings.APPLICATION_DETAILS_SETTINGS",
+                global::Android.Net.Uri.Parse("package:" + packageName));
+            StartActivity(intent);
+        }
+        catch (global::Android.Content.ActivityNotFoundException)
+        {
+            Toast.MakeText(this, "App details are not available on this device.", ToastLength.Short)?.Show();
+        }
     }
 
     private void LoadTaskbarPins(global::Android.Content.ISharedPreferences? preferences)
