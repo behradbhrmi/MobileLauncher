@@ -228,9 +228,21 @@ assert_visible 'Bluetooth'
 assert_visible 'Display settings'
 assert_visible 'Sound settings'
 assert_visible 'Collapse taskbar'
-# Search keeps its EditText focused after the IME is dismissed. Back can clear
-# that focus without collapsing the taskbar, so use the explicit taskbar handle
-# for a deterministic transition before continuing the Search/Home pin checks.
+# Refreshing Search after the pin action can restore the IME because its EditText
+# retains focus. Hide it again, navigate away to clear Search focus, and only
+# then tap the bottom-right taskbar handle (which otherwise overlaps the IME
+# switcher affordance in the emulator navigation area).
+adb shell input keyevent 4
+sleep 1
+adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested=true' && {
+  echo "Search keyboard did not hide after taskbar pinning"
+  exit 1
+}
+tap_node 'Home' 'Navigate Home to clear Search field focus'
+adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested=true' && {
+  echo "Search keyboard reappeared after navigating Home"
+  exit 1
+}
 tap_node 'Collapse taskbar' 'Collapse taskbar after pinning from Search'
 assert_visible 'Expand taskbar'
 tap_node 'Search' 'Return to Search after taskbar pinning'
