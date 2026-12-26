@@ -889,23 +889,37 @@ public sealed class MainActivity : Activity
         var row = new LinearLayout(this)
         {
             Orientation = Orientation.Horizontal,
-            Background = RoundedSurface(_surface, 14),
+            Background = RoundedSurface(_surface, 16),
             Clickable = true,
             Focusable = true,
             ContentDescription = result.Title + ". " + result.Description
         };
         row.SetGravity(GravityFlags.CenterVertical);
-        row.SetPadding(Dp(12), Dp(11), Dp(12), Dp(11));
-        var identity = new TextView(this)
+        row.SetPadding(Dp(10), Dp(10), Dp(8), Dp(10));
+
+        var hasIdentityIcon = false;
+        if (result.Category == SearchCategory.Apps && !string.IsNullOrWhiteSpace(result.ActionKey))
         {
-            Text = SearchCategoryGlyph(result.Category),
-            TextSize = 18,
-            Gravity = GravityFlags.Center,
-            ContentDescription = result.Category.ToString()
-        };
-        identity.SetTextColor(_accent);
-        identity.Background = RoundedSurface(_canvas, 10);
-        if (!string.IsNullOrWhiteSpace(result.ThumbnailUri) &&
+            try
+            {
+                var drawable = PackageManager?.GetApplicationIcon(result.ActionKey);
+                if (drawable is not null)
+                {
+                    var appIcon = new ImageView(this) { ContentDescription = result.Title + " app icon" };
+                    appIcon.SetImageDrawable(drawable);
+                    appIcon.SetScaleType(ImageView.ScaleType.FitCenter);
+                    row.AddView(appIcon, new LinearLayout.LayoutParams(Dp(44), Dp(44))
+                    { RightMargin = Dp(10) });
+                    hasIdentityIcon = true;
+                }
+            }
+            catch (global::Android.Content.PM.PackageManager.NameNotFoundException)
+            {
+                // A package can be removed between indexing and rendering; use the category fallback.
+            }
+        }
+
+        if (!hasIdentityIcon && !string.IsNullOrWhiteSpace(result.ThumbnailUri) &&
             (result.Category is SearchCategory.Photos or SearchCategory.Videos))
         {
             var thumbnailFrame = new FrameLayout(this)
@@ -931,20 +945,45 @@ public sealed class MainActivity : Activity
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
             thumbnailFrame.AddView(thumbnail, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
-            row.AddView(thumbnailFrame, new LinearLayout.LayoutParams(Dp(48), Dp(48)) { RightMargin = Dp(12) });
+            row.AddView(thumbnailFrame, new LinearLayout.LayoutParams(Dp(48), Dp(48))
+            { RightMargin = Dp(10) });
             LoadSearchThumbnailAsync(thumbnail, placeholder, result.ThumbnailUri);
+            hasIdentityIcon = true;
         }
-        else
+
+        if (!hasIdentityIcon)
         {
-            row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { RightMargin = Dp(12) });
+            var identity = new TextView(this)
+            {
+                Text = SearchCategoryGlyph(result.Category),
+                TextSize = 18,
+                Gravity = GravityFlags.Center,
+                ContentDescription = result.Category.ToString()
+            };
+            identity.SetTextColor(_accent);
+            identity.Background = RoundedSurface(_canvas, 10);
+            row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40))
+            { RightMargin = Dp(10) });
         }
+
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetGravity(GravityFlags.CenterVertical);
-        var title = new TextView(this) { Text = result.Title, TextSize = 14, Typeface = Typeface.DefaultBold, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
+        var title = new TextView(this)
+        {
+            Text = result.Title,
+            TextSize = 14,
+            Typeface = Typeface.DefaultBold,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
         title.SetMaxLines(2);
         title.SetTextColor(_primary);
-        var description = new TextView(this) { Text = result.Description, TextSize = 11, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
-        description.SetMaxLines(2);
+        var description = new TextView(this)
+        {
+            Text = result.Description,
+            TextSize = 11,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
+        description.SetMaxLines(1);
         description.SetTextColor(_muted);
         labels.AddView(title);
         if (!string.IsNullOrWhiteSpace(result.Description)) labels.AddView(description);
@@ -963,8 +1002,83 @@ public sealed class MainActivity : Activity
         row.ContentDescription = result.Title + ". " + result.Description +
             (string.IsNullOrWhiteSpace(result.Metadata) ? string.Empty : ". " + result.Metadata);
         row.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+
+        var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        actions.SetGravity(GravityFlags.CenterVertical);
+        actions.AddView(CreateSearchResultAction("Open", () => OpenSearchResult(result), true),
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(36)));
+        switch (result.Category)
+        {
+            case SearchCategory.Apps when !string.IsNullOrWhiteSpace(result.ActionKey):
+                actions.AddView(CreateSearchResultAction("Pin", () =>
+                {
+                    var group = _state.Groups.OrderBy(x => x.Order).FirstOrDefault();
+                    if (group is not null)
+                        PinApp(new InstalledApp(result.ActionKey!, result.Title), group.Id);
+                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(36))
+                { LeftMargin = Dp(4) });
+                break;
+            case SearchCategory.Home:
+                actions.AddView(CreateSearchResultAction("Options", () =>
+                {
+                    var tile = _state.Groups.SelectMany(x => x.Tiles)
+                        .FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, result.ActionKey));
+                    if (tile is not null) ShowTileOptions(tile);
+                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(36))
+                { LeftMargin = Dp(4) });
+                break;
+            case SearchCategory.Files:
+            case SearchCategory.Photos:
+            case SearchCategory.Videos:
+            case SearchCategory.Audio:
+                actions.AddView(CreateSearchResultAction("Share", () => ShareSearchResult(result)),
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(36))
+                    { LeftMargin = Dp(4) });
+                break;
+        }
+        row.AddView(actions, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
+        { LeftMargin = Dp(6) });
         row.Click += (_, _) => OpenSearchResult(result);
         return row;
+    }
+
+    private View CreateSearchResultAction(string label, Action action, bool primary = false)
+    {
+        var button = new TextView(this)
+        {
+            Text = label,
+            TextSize = 10,
+            Gravity = GravityFlags.Center,
+            Clickable = true,
+            Focusable = true,
+            ContentDescription = label + " search result"
+        };
+        button.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
+        button.SetTextColor(primary ? _canvas : _accent);
+        button.SetPadding(Dp(8), 0, Dp(8), 0);
+        button.Background = RoundedSurface(primary ? _accent : _canvas, 10);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    private void ShareSearchResult(SearchResult result)
+    {
+        if (string.IsNullOrWhiteSpace(result.ActionKey)) return;
+        try
+        {
+            var share = new global::Android.Content.Intent(global::Android.Content.Intent.ActionSend);
+            share.SetType(string.IsNullOrWhiteSpace(result.Icon) ? "*/*" : result.Icon);
+            share.PutExtra(global::Android.Content.Intent.ExtraStream,
+                global::Android.Net.Uri.Parse(result.ActionKey));
+            share.PutExtra(global::Android.Content.Intent.ExtraSubject, result.Title);
+            share.AddFlags(global::Android.Content.ActivityFlags.GrantReadUriPermission);
+            StartActivity(global::Android.Content.Intent.CreateChooser(share, "Share " + result.Title));
+        }
+        catch (global::Android.Content.ActivityNotFoundException)
+        {
+            Toast.MakeText(this, "No app can share this item.", ToastLength.Short)?.Show();
+        }
     }
 
     private void LoadSearchThumbnailAsync(ImageView image, TextView placeholder, string uriText)
