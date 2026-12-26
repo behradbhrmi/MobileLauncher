@@ -197,3 +197,19 @@ The accepted direction is one **Mobile Fluent Taskbar** with a compact navigatio
 - No fake toggles, hidden APIs, process enumeration or Usage Access requirement for the MVP. Running indicators, badges, suggestions, brightness and auto-hide remain deferred.
 - Delivery phases: compact foundation; pinned-app workspace; supported quick actions; advanced customization/backup; optional intelligence.
 - PR #76 Search/Home polish is merged. The taskbar runtime implementation remains a separate workstream.
+
+
+### Implementation and validation update — 26 December 2026
+
+The taskbar work is now split into independently reviewable tracks. PR #82 (configuration model) and PR #83 (quick-action capability catalog) are merged. The following work remains under review:
+
+- [PR #81](https://github.com/behradbhrmi/MobileLauncher/pull/81): Android expanded taskbar with pinned-app workspace, real app icons, launch, pin/unpin and stale-package handling. Its Android Release build passed; its first emulator interaction run did not reach the app because the test attempted a MAIN/LAUNCHER intent while this launcher declares a MAIN/HOME entry point. The test harness correction is in PR #85 and must be rerun before acceptance.
+- [PR #84](https://github.com/behradbhrmi/MobileLauncher/pull/84): Core configuration adds Compact/Comfortable density and app-label visibility preferences.
+- [PR #85](https://github.com/behradbhrmi/MobileLauncher/pull/85): emulator startup now launches the declared HOME intent explicitly. The corrected exact-head emulator run is pending.
+- [PR #86](https://github.com/behradbhrmi/MobileLauncher/pull/86): reusable Android quick-action panel for Internet, Bluetooth, Display, Sound, Airplane mode and Do Not Disturb. It routes to Android-owned panels/Settings and deliberately omits permission-gated flashlight until a dedicated permission flow exists.
+- [PR #87](https://github.com/behradbhrmi/MobileLauncher/pull/87): Customize UI for 4/6/8/12 pin capacity, Compact/Comfortable density and app-label visibility.
+- [PR #88](https://github.com/behradbhrmi/MobileLauncher/pull/88): accessible long-press actions for launch, move earlier/later, unpin and App info.
+- [PR #89](https://github.com/behradbhrmi/MobileLauncher/pull/89): emulator interaction coverage for taskbar pinning, expansion, capacity, density and labels.
+- [PR #90](https://github.com/behradbhrmi/MobileLauncher/pull/90): taskbar settings are added to independent profile state and portable profile archive export/import, with isolation and corruption tests.
+
+The Core configuration and quick-action catalog tracks passed their exact-head Android build and emulator interaction checks before merge. Other tracks remain pending their current exact-head checks. Do not describe the expanded taskbar as release-ready until the Android emulator flow passes on the merged main commit. Physical-device acceptance remains with the user after a new GitHub Release. The current published APK remains v0.4.1; no taskbar release has been published.
