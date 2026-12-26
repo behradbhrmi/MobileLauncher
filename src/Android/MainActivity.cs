@@ -1017,7 +1017,7 @@ public sealed class MainActivity : Activity
                     var group = _state.Groups.OrderBy(x => x.Order).FirstOrDefault();
                     if (group is not null)
                         PinApp(new InstalledApp(result.ActionKey!, result.Title), group.Id);
-                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(36))
+                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
                 { LeftMargin = Dp(4) });
                 break;
             case SearchCategory.Home:
@@ -1026,7 +1026,7 @@ public sealed class MainActivity : Activity
                     var tile = _state.Groups.SelectMany(x => x.Tiles)
                         .FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, result.ActionKey));
                     if (tile is not null) ShowTileOptions(tile);
-                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(36))
+                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
                 { LeftMargin = Dp(4) });
                 break;
             case SearchCategory.Files:
@@ -1034,7 +1034,7 @@ public sealed class MainActivity : Activity
             case SearchCategory.Videos:
             case SearchCategory.Audio:
                 actions.AddView(CreateSearchResultAction("Share", () => ShareSearchResult(result)),
-                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(36))
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
                     { LeftMargin = Dp(4) });
                 break;
         }
