@@ -633,7 +633,7 @@ public sealed class MainActivity : Activity
 
         var scroll = new ScrollView(this) { FillViewport = true };
         var body = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        // The dock is a sibling below the scroll viewport, not an overlay; keep only a modest content tail.
+        // Keep a modest scroll tail so the final tile group clears the fixed floating dock and Android navigation.
         var gutter = Dp(_experiencePack.ScreenGutterDp);
         body.SetPadding(gutter, Dp(14), gutter, Dp(24));
         body.SetBackgroundColor(_canvas);
