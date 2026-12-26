@@ -385,7 +385,7 @@ public sealed class MainActivity : Activity
             AddSmallButton(rowActions, "Rename", () => RenameProfileDialog(profile.Id));
             AddSmallButton(rowActions, "Delete", () => ConfirmDeleteProfile(profile.Id));
             row.AddView(rowActions, MatchWrap());
-            body.AddView(row, MatchWrap(bottom: tileGap));
+            body.AddView(row, MatchWrap(bottom: 10));
         }
     }
 
@@ -646,12 +646,12 @@ public sealed class MainActivity : Activity
             while (rowItems < columns)
             {
                 if (rowItems > 0)
-                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(8), Dp(1)));
+                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(tileGap), Dp(1)));
                 row.AddView(new View(this), new LinearLayout.LayoutParams(0, Dp(1), 1));
                 rowItems++;
             }
 
-            body.AddView(row, MatchWrap(bottom: 10));
+            body.AddView(row, MatchWrap(bottom: tileGap));
         }
     }
 
@@ -1723,12 +1723,6 @@ public sealed class MainActivity : Activity
     private void ShowTileDensityPicker()
     {
         var values = new[] { "Compact", "Balanced", "Comfortable" };
-        var current = _state.Preferences.Density.ToLowerInvariant() switch
-        {
-            "compact" => 0,
-            "comfortable" => 2,
-            _ => 1
-        };
         new AlertDialog.Builder(this)
             .SetTitle("Home tile density")
             .SetItems(values, (_, args) =>
