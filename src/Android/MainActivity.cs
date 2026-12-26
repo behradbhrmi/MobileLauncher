@@ -55,6 +55,7 @@ public sealed class MainActivity : Activity
         base.OnCreate(savedInstanceState);
         var preferences = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private);
         _lightTheme = preferences?.GetBoolean("light-theme", false) ?? false;
+        _appsGridView = preferences?.GetBoolean("apps-grid-view", true) ?? true;
         _appCatalog = new InstalledAppCatalog(PackageManager!);
         _searchCoordinator = new SearchCoordinator([
             new InstalledAppsSearchProvider(_appCatalog),
@@ -1204,7 +1205,7 @@ public sealed class MainActivity : Activity
                 var sectionApps = section.ToArray();
                 if (_appsGridView)
                 {
-                    const int columns = 3;
+                    var columns = GetAppLibraryColumnCount();
                     for (var index = 0; index < sectionApps.Length; index += columns)
                     {
                         var gridRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
@@ -1213,7 +1214,7 @@ public sealed class MainActivity : Activity
                         {
                             if (index + column < sectionApps.Length)
                                 gridRow.AddView(CreateAppGridCell(sectionApps[index + column]),
-                                    new LinearLayout.LayoutParams(0, Dp(112), 1)
+                                    new LinearLayout.LayoutParams(0, Dp(104), 1)
                                     { LeftMargin = Dp(3), RightMargin = Dp(3), BottomMargin = Dp(8) });
                             else
                                 gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
@@ -1236,16 +1237,27 @@ public sealed class MainActivity : Activity
         AddSmallButton(controls, _appsGridView ? "✓ Grid" : "Grid", () =>
         {
             _appsGridView = true;
+            GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                ?.Edit()?.PutBoolean("apps-grid-view", true)?.Apply();
             Update();
         });
         AddSmallButton(controls, !_appsGridView ? "✓ List" : "List", () =>
         {
             _appsGridView = false;
+            GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                ?.Edit()?.PutBoolean("apps-grid-view", false)?.Apply();
             Update();
         });
         body.AddView(controls, MatchWrap(bottom: 8));
         input.TextChanged += (_, _) => Update();
         Update();
+    }
+
+    private int GetAppLibraryColumnCount()
+    {
+        var density = Resources?.DisplayMetrics?.Density ?? 1f;
+        var widthDp = (Resources?.DisplayMetrics?.WidthPixels ?? 0) / density;
+        return widthDp >= 600 ? 4 : 3;
     }
 
     private View CreateAppGridCell(InstalledApp app)
@@ -1256,7 +1268,8 @@ public sealed class MainActivity : Activity
             Background = RoundedSurface(_surface, 16),
             Clickable = true,
             Focusable = true,
-            ContentDescription = "Launch " + app.Label
+            LongClickable = true,
+            ContentDescription = "Launch " + app.Label + ". Long press for app actions."
         };
         cell.SetGravity(GravityFlags.Center);
         cell.SetPadding(Dp(5), Dp(9), Dp(5), Dp(7));
@@ -1264,7 +1277,7 @@ public sealed class MainActivity : Activity
         try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
         catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
-        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(48), Dp(48)) { BottomMargin = Dp(5) });
+        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(44), Dp(44)) { BottomMargin = Dp(5) });
         var label = new TextView(this)
         {
             Text = app.Label,
@@ -1276,6 +1289,11 @@ public sealed class MainActivity : Activity
         label.SetTextColor(_primary);
         cell.AddView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
         cell.Click += (_, _) => LaunchApp(app.PackageName);
+        cell.LongClick += (_, args) =>
+        {
+            args.Handled = true;
+            ShowAppActions(app);
+        };
         return cell;
     }
 
@@ -1554,7 +1572,8 @@ public sealed class MainActivity : Activity
             Background = RoundedSurface(_surface, 14),
             Clickable = true,
             Focusable = true,
-            ContentDescription = "Launch " + app.Label
+            LongClickable = true,
+            ContentDescription = "Launch " + app.Label + ". Long press for app actions."
         };
         row.SetGravity(GravityFlags.CenterVertical);
         row.SetPadding(Dp(14), Dp(10), Dp(10), Dp(10));
@@ -1576,6 +1595,11 @@ public sealed class MainActivity : Activity
         label.SetTextColor(_primary);
         row.AddView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
         row.Click += (_, _) => LaunchApp(app.PackageName);
+        row.LongClick += (_, args) =>
+        {
+            args.Handled = true;
+            ShowAppActions(app);
+        };
         if (showPin)
         {
             var pin = new TextView(this) { Text = "+", TextSize = 24, Gravity = GravityFlags.Center, ContentDescription = "Pin " + app.Label };
@@ -1584,6 +1608,41 @@ public sealed class MainActivity : Activity
             pin.Click += (_, _) => ShowAppPickerForSingle(app);
         }
         return row;
+    }
+
+    private void ShowAppActions(InstalledApp app)
+    {
+        var options = new[] { "Launch", "Pin to Home", "App info" };
+        new AlertDialog.Builder(this)
+            .SetTitle(app.Label)
+            .SetItems(options, (_, args) =>
+            {
+                switch (args.Which)
+                {
+                    case 0:
+                        LaunchApp(app.PackageName);
+                        break;
+                    case 1:
+                        var group = _state.Groups.OrderBy(x => x.Order).FirstOrDefault();
+                        if (group is not null) PinApp(app, group.Id);
+                        break;
+                    case 2:
+                        try
+                        {
+                            var intent = new global::Android.Content.Intent(
+                                "android.settings.APPLICATION_DETAILS_SETTINGS",
+                                global::Android.Net.Uri.Parse("package:" + app.PackageName));
+                            StartActivity(intent);
+                        }
+                        catch (global::Android.Content.ActivityNotFoundException)
+                        {
+                            Toast.MakeText(this, "App details are not available on this device.", ToastLength.Short)?.Show();
+                        }
+                        break;
+                }
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
     }
 
     private void ShowAppPicker(string groupId)
