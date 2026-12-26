@@ -110,7 +110,7 @@ ensure_launcher_foreground() {
     if grep -Eiq "Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
       local activity_state
       activity_state="$(adb shell dumpsys activity activities 2>/dev/null || true)"
-      if grep -Fq 'topResumedActivity=' <<< "$activity_state" && grep -Fq 'com.behradbhrmi.mobilelauncher' <<< "$activity_state"; then
+      if grep -Eq 'topResumedActivity=.*com\.behradbhrmi\.mobilelauncher' <<< "$activity_state"; then
         echo "System HOME launcher is unresponsive in the background; MobileLauncher is resumed. Dismissing only the system HOME ANR."
         local close_point
         close_point="$(find_point 'Close app')"
