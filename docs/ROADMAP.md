@@ -218,3 +218,18 @@ The Core configuration and quick-action catalog tracks passed their exact-head A
 - [PR #92](https://github.com/behradbhrmi/MobileLauncher/pull/92): taskbar interaction coverage is now based on the runtime branch, so its APK includes the actual taskbar controls. It verifies app pinning, expansion, capacity presets, density and labels. PR #89 was closed because it was based on main without the taskbar runtime it attempted to test.
 - [PR #93](https://github.com/behradbhrmi/MobileLauncher/pull/93): integrates the Android quick-action panel into the expanded taskbar below pinned apps, with a scrollable workspace and assertions for the supported system actions. Exact-head validation is pending.
 - The Search smoke sequence was corrected: pin to Taskbar first while Search remains visible, then perform the separate Pin-to-Home action, which navigates to Home. This removes a false failure caused by trying to access a Search-row action after navigating away.
+
+
+### Consolidated taskbar implementation — 26 December 2026
+
+The parallel runtime branches have been consolidated to avoid competing MainActivity changes and redundant emulator runs.
+
+- [PR #82](https://github.com/behradbhrmi/MobileLauncher/pull/82) and [PR #83](https://github.com/behradbhrmi/MobileLauncher/pull/83) are merged: versioned configuration model and safe quick-action capability catalog.
+- [PR #85](https://github.com/behradbhrmi/MobileLauncher/pull/85) is merged: emulator launches the app through its declared HOME intent; main-branch Android smoke passed after this change.
+- [PR #96](https://github.com/behradbhrmi/MobileLauncher/pull/96): adds Compact/Comfortable density and app-label preferences to the Core configuration model.
+- [PR #97](https://github.com/behradbhrmi/MobileLauncher/pull/97): adds per-profile taskbar configuration and profile archive round-trip/corruption tests.
+- [PR #98](https://github.com/behradbhrmi/MobileLauncher/pull/98): consolidated Android implementation—expanded taskbar, real app pins, 4/6/8/12 capacity, density and labels, accessible reorder/unpin/app-info actions, quick-action panel and visibility/order customization, plus active-profile and backup/restore integration.
+
+The earlier runtime PRs #81, #87, #88, #92, #93, #94 and #95 were closed as superseded by the consolidated #98 branch. The older #84 and #90 drafts were likewise superseded by #96 and #97. Their work is carried forward in #98 or the replacement Core PRs.
+
+Validation gate: exact-head Android Release build, Core/prototype tests and emulator interaction smoke must all pass on #98 before merging. The test covers app pinning from Search and Apps, expansion/collapse, capacity/density/labels, quick-action visibility/order and app restart persistence. The current published APK remains v0.4.1; no new taskbar APK has been released.
