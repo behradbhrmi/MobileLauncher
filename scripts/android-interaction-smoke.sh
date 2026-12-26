@@ -275,14 +275,13 @@ print("Search keyboard hidden; exact query remains settings")
 PY
 capture_checkpoint "search-results-ime-hidden"
 assert_visible 'Settings app icon'
-assert_visible 'Open search result'
-assert_visible 'Pin search result'
-assert_visible 'Taskbar search result'
-capture_checkpoint "search-result-and-actions"
-echo "Taskbar action node before tap:"
-grep -Eio '.{0,180}Taskbar.{0,220}' /tmp/mobile-launcher-ui.xml || true
-capture_checkpoint "before-taskbar-action"
-tap_node 'Taskbar search result' 'Pin Settings to the taskbar from Search'
+assert_visible 'More actions for Settings'
+capture_checkpoint "search-result-and-context-menu"
+tap_node 'More actions for Settings' 'Open contextual actions for Settings search result'
+assert_visible 'Pin to Home'
+assert_visible 'Pin to Taskbar'
+capture_checkpoint "search-context-actions"
+tap_node 'Pin to Taskbar' 'Pin Settings to the taskbar from Search'
 sleep 2
 capture_checkpoint "after-taskbar-action"
 assert_visible 'PINNED APPS'
@@ -311,7 +310,8 @@ adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested
 tap_node 'Collapse taskbar' 'Collapse taskbar after pinning from Search'
 assert_visible 'Expand taskbar'
 tap_node 'Search' 'Return to Search after taskbar pinning'
-tap_node 'Pin search result' 'Pin Settings to Home from Search'
+tap_node 'More actions for Settings' 'Open Settings search result actions'
+tap_node 'Pin to Home' 'Pin Settings to Home from Search'
 assert_visible 'Settings'
 adb shell input keyevent 4
 sleep 1
