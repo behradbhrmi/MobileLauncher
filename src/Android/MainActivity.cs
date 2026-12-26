@@ -1016,7 +1016,7 @@ public sealed class MainActivity : Activity
                     var appIcon = new ImageView(this) { ContentDescription = result.Title + " app icon" };
                     appIcon.SetImageDrawable(drawable);
                     appIcon.SetScaleType(ImageView.ScaleType.FitCenter);
-                    row.AddView(appIcon, new LinearLayout.LayoutParams(Dp(44), Dp(44))
+                    row.AddView(appIcon, new LinearLayout.LayoutParams(Dp(48), Dp(48))
                     { RightMargin = Dp(10) });
                     hasIdentityIcon = true;
                 }
@@ -1976,7 +1976,7 @@ public sealed class MainActivity : Activity
                     (actions[rowIndex - 1], actions[rowIndex]) = (actions[rowIndex], actions[rowIndex - 1]);
                     RebuildRows();
                 };
-                row.AddView(up, new LinearLayout.LayoutParams(Dp(44), Dp(44)));
+                row.AddView(up, new LinearLayout.LayoutParams(Dp(48), Dp(48)));
 
                 var down = new Button(this) { Text = "↓", ContentDescription = $"Move {action.Title} later" };
                 down.SetAllCaps(false);
@@ -1987,7 +1987,7 @@ public sealed class MainActivity : Activity
                     (actions[rowIndex + 1], actions[rowIndex]) = (actions[rowIndex], actions[rowIndex + 1]);
                     RebuildRows();
                 };
-                row.AddView(down, new LinearLayout.LayoutParams(Dp(44), Dp(44)));
+                row.AddView(down, new LinearLayout.LayoutParams(Dp(48), Dp(48)));
                 container.AddView(row, MatchWrap(bottom: 2));
             }
         }
