@@ -168,8 +168,13 @@ PY
 long_press_node 'Long press for app actions' 'an installed app cell'
 assert_visible 'Launch'
 assert_visible 'Pin to Home'
+assert_visible 'Pin to Taskbar'
 assert_visible 'App info'
-tap_node 'Cancel' 'Dismiss app actions'
+tap_node 'Pin to Taskbar' 'Pin app from Apps to taskbar'
+assert_visible 'PINNED APPS'
+assert_visible 'QUICK ACTIONS'
+assert_visible 'Internet'
+tap_node 'Collapse taskbar' 'Collapse after pinning from Apps'
 
 echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
