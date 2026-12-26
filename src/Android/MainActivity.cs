@@ -919,7 +919,7 @@ public sealed class MainActivity : Activity
                 Visibility = ViewStates.Invisible,
                 Tag = result.ThumbnailUri
             };
-            thumbnail.SetScaleType(Android.Widget.ImageView.ScaleType.CenterCrop);
+            thumbnail.SetScaleType(global::Android.Widget.ImageView.ScaleType.CenterCrop);
             var placeholder = new TextView(this)
             {
                 Text = SearchCategoryGlyph(result.Category),
