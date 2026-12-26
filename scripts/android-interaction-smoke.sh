@@ -281,22 +281,31 @@ print(f'Visible launchable app rows: {len(rows)}')
 if len(rows) < 5:
     raise SystemExit('App Library did not expose at least 5 launchable apps')
 PY
-long_press_node 'Long press for app actions' 'an installed app cell'
 dump_ui
-app_label="$(python3 - <<'PY'
+app_choice="$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
 for node in root.iter('node'):
-    value=node.attrib.get('content-desc','')
-    match=re.fullmatch(r'Launch (.+)\. Long press for app actions\.', value)
-    if match:
-        print(match.group(1))
-        break
+    match=re.fullmatch(r'Launch (.+)\. Long press for app actions\.', node.attrib.get('content-desc',''))
+    if not match:
+        continue
+    bounds=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.attrib.get('bounds',''))
+    if not bounds:
+        continue
+    x1,y1,x2,y2=map(int,bounds.groups())
+    if x2 <= x1 or y2 <= y1 or y2 > 1720:
+        continue
+    print(match.group(1) + '|' + str((x1+x2)//2) + ' ' + str((y1+y2)//2))
+    break
 else:
-    raise SystemExit('Could not identify the selected app for taskbar label coverage')
+    raise SystemExit('Could not identify a fully visible App Library cell for long-press coverage')
 PY
 )"
+IFS='|' read -r app_label app_point <<< "$app_choice"
 export TASKBAR_SMOKE_APP_LABEL="$app_label"
+echo "Long-pressing App Library app '$app_label' at $app_point"
+adb shell input swipe $app_point $app_point 900
+sleep 1
 assert_visible 'Launch'
 assert_visible 'Pin to Home'
 assert_visible 'Pin to Taskbar'
