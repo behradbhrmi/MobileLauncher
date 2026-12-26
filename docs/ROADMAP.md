@@ -270,3 +270,5 @@ The next run successfully opened the App Library action sheet, pinned an app to 
 The scroll helper reached the App labels row and toggled the preference successfully. The follow-up assertion then failed because the preference update rebuilds Customize and resets its scroll position to the top; the new value was simply off-screen. A separate scroll-until-visible assertion helper now verifies post-update values without tapping or toggling the setting again.
 
 A later settings pass verified Home/App Library label toggling, capacity selection and density selection, then caught one remaining unconverted direct tap in the script: the second App labels control used the old non-scrolling helper. It now uses the same scroll-to-element path as the other off-screen Customize controls.
+
+The final settings pass had a duplicate App labels sequence later in the script that still used direct taps/assertions after Customize rerender. Both occurrences now use the scroll-aware action and visibility helpers, not only the first pass.
