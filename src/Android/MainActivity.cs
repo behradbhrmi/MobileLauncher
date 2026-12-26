@@ -49,6 +49,9 @@ public sealed class MainActivity : Activity
     private ExperiencePackTokens _experiencePack = ExperiencePackTokens.Resolve("metro-fluent");
     private bool _editMode;
     private bool _appsGridView = true;
+    private bool _taskbarExpanded;
+    private List<string> _taskbarPinnedPackages = [];
+    private const string TaskbarPinsKey = "taskbar-pinned-apps-v1";
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -56,6 +59,7 @@ public sealed class MainActivity : Activity
         var preferences = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private);
         _lightTheme = preferences?.GetBoolean("light-theme", false) ?? false;
         _appsGridView = preferences?.GetBoolean("apps-grid-view", true) ?? true;
+        LoadTaskbarPins(preferences);
         _appCatalog = new InstalledAppCatalog(PackageManager!);
         _searchCoordinator = new SearchCoordinator([
             new InstalledAppsSearchProvider(_appCatalog),
@@ -82,7 +86,7 @@ public sealed class MainActivity : Activity
         _root.AddView(_contentHost, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1));
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(76)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 252 : 76)));
         SetContentView(_root);
         ShowScreen("home");
     }
@@ -91,6 +95,7 @@ public sealed class MainActivity : Activity
     {
         base.OnResume();
         _appCatalog?.Refresh();
+        PruneTaskbarPins();
         if (_screen is "home" or "apps" or "search") ShowScreen(_screen);
     }
 
@@ -272,6 +277,12 @@ public sealed class MainActivity : Activity
 
     public override void OnBackPressed()
     {
+        if (_taskbarExpanded)
+        {
+            _taskbarExpanded = false;
+            RefreshDock();
+            return;
+        }
         if (_editMode)
         {
             _editMode = false;
@@ -515,12 +526,8 @@ public sealed class MainActivity : Activity
         _searchCancellation = null;
         _searchInput = null;
         if (_contentHost is null) return;
-        if (_root is not null && _root.ChildCount > 1)
-        {
-            _root.RemoveViewAt(1);
-            _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MatchParent, Dp(76)));
-        }
+        if (_root is not null)
+            RefreshDock();
         _contentHost.RemoveAllViews();
         _contentHost.SetBackgroundColor(_canvas);
 
@@ -1019,6 +1026,10 @@ public sealed class MainActivity : Activity
                         PinApp(new InstalledApp(result.ActionKey!, result.Title), group.Id);
                 }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
                 { LeftMargin = Dp(4) });
+                actions.AddView(CreateSearchResultAction("Taskbar", () =>
+                    PinAppToTaskbar(new InstalledApp(result.ActionKey!, result.Title))),
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
+                    { LeftMargin = Dp(4) });
                 break;
             case SearchCategory.Home:
                 actions.AddView(CreateSearchResultAction("Options", () =>
@@ -1612,7 +1623,10 @@ public sealed class MainActivity : Activity
 
     private void ShowAppActions(InstalledApp app)
     {
-        var options = new[] { "Launch", "Pin to Home", "App info" };
+        var isTaskbarPinned = _taskbarPinnedPackages.Contains(app.PackageName, StringComparer.Ordinal);
+        var options = isTaskbarPinned
+            ? new[] { "Launch", "Pin to Home", "Unpin from Taskbar", "App info" }
+            : new[] { "Launch", "Pin to Home", "Pin to Taskbar", "App info" };
         new AlertDialog.Builder(this)
             .SetTitle(app.Label)
             .SetItems(options, (_, args) =>
@@ -1627,6 +1641,10 @@ public sealed class MainActivity : Activity
                         if (group is not null) PinApp(app, group.Id);
                         break;
                     case 2:
+                        if (isTaskbarPinned) RemoveTaskbarPin(app.PackageName);
+                        else PinAppToTaskbar(app);
+                        break;
+                    case 3:
                         try
                         {
                             var intent = new global::Android.Content.Intent(
@@ -1880,6 +1898,11 @@ public sealed class MainActivity : Activity
                 Toast.MakeText(this, "This app is not currently launchable.", ToastLength.Short)?.Show();
                 return;
             }
+            if (_taskbarExpanded)
+            {
+                _taskbarExpanded = false;
+                RefreshDock();
+            }
             StartActivity(intent);
         }
         catch (global::Android.Content.ActivityNotFoundException)
@@ -1894,15 +1917,210 @@ public sealed class MainActivity : Activity
 
     private LinearLayout CreateDock()
     {
-        var dock = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        var dock = new LinearLayout(this) { Orientation = Orientation.Vertical };
         dock.SetGravity(GravityFlags.Center);
-        dock.SetPadding(Dp(8), Dp(6), Dp(8), Dp(8));
         dock.SetBackgroundColor(_canvas);
-        AddDockButton(dock, "⌂", "Home", "home");
-        AddDockButton(dock, "⌕", "Search", "search");
-        AddDockButton(dock, "▦", "Apps", "apps");
-        AddDockButton(dock, "◐", "Customize", "customize");
+
+        if (_taskbarExpanded)
+        {
+            var workspace = new LinearLayout(this) { Orientation = Orientation.Vertical };
+            workspace.SetPadding(Dp(14), Dp(8), Dp(14), Dp(4));
+            workspace.Background = RoundedSurface(_surface, 20);
+            var heading = new TextView(this)
+            {
+                Text = "PINNED APPS",
+                TextSize = 10,
+                Gravity = GravityFlags.CenterVertical,
+                ContentDescription = "Pinned apps"
+            };
+            heading.SetTypeface(null, global::Android.Graphics.TypefaceStyle.Bold);
+            heading.SetTextColor(_accent);
+            workspace.AddView(heading, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, Dp(22)));
+
+            var available = _appCatalog?.Search("") ?? Array.Empty<InstalledApp>();
+            var pinned = _taskbarPinnedPackages
+                .Select(packageName => available.FirstOrDefault(app =>
+                    StringComparer.Ordinal.Equals(app.PackageName, packageName)))
+                .Where(app => app is not null)
+                .Cast<InstalledApp>()
+                .Take(8)
+                .ToArray();
+            if (pinned.Length == 0)
+            {
+                var empty = new TextView(this)
+                {
+                    Text = "No pinned apps yet. Long-press an app in Apps to add it here.",
+                    TextSize = 12,
+                    Gravity = GravityFlags.CenterVertical,
+                    ContentDescription = "No pinned apps yet"
+                };
+                empty.SetTextColor(_muted);
+                workspace.AddView(empty, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MatchParent, Dp(66)));
+            }
+            else
+            {
+                for (var offset = 0; offset < pinned.Length; offset += 4)
+                {
+                    var gridRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                    for (var column = 0; column < 4; column++)
+                    {
+                        var index = offset + column;
+                        if (index < pinned.Length)
+                            gridRow.AddView(CreateTaskbarAppCell(pinned[index]),
+                                new LinearLayout.LayoutParams(0, Dp(76), 1)
+                                { LeftMargin = Dp(2), RightMargin = Dp(2) });
+                        else
+                            gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, Dp(1), 1));
+                    }
+                    workspace.AddView(gridRow, MatchWrap(bottom: 2));
+                }
+            }
+            dock.AddView(workspace, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, 0, 1));
+        }
+
+        var navigation = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        navigation.SetGravity(GravityFlags.Center);
+        navigation.SetPadding(Dp(8), Dp(4), Dp(8), Dp(6));
+        AddDockButton(navigation, "⌂", "Home", "home");
+        AddDockButton(navigation, "⌕", "Search", "search");
+        AddDockButton(navigation, "▦", "Apps", "apps");
+        AddDockButton(navigation, "◐", "Customize", "customize");
+        var handle = new TextView(this)
+        {
+            Text = _taskbarExpanded ? "⌄" : "⌃",
+            TextSize = 18,
+            Gravity = GravityFlags.Center,
+            Clickable = true,
+            Focusable = true,
+            ContentDescription = _taskbarExpanded ? "Collapse taskbar" : "Expand taskbar"
+        };
+        handle.SetTextColor(_accent);
+        handle.Background = RoundedSurface(_surface, 14);
+        handle.Click += (_, _) =>
+        {
+            _taskbarExpanded = !_taskbarExpanded;
+            RefreshDock();
+        };
+        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(48), Dp(48))
+        { LeftMargin = Dp(3), RightMargin = Dp(3) });
+        dock.AddView(navigation, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(64)));
         return dock;
+    }
+
+    private View CreateTaskbarAppCell(InstalledApp app)
+    {
+        var cell = new LinearLayout(this)
+        {
+            Orientation = Orientation.Vertical,
+            Clickable = true,
+            Focusable = true,
+            LongClickable = true,
+            ContentDescription = "Launch " + app.Label + " from taskbar"
+        };
+        cell.SetGravity(GravityFlags.Center);
+        var icon = new ImageView(this) { ContentDescription = app.Label };
+        try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
+        catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
+        icon.SetScaleType(ImageView.ScaleType.FitCenter);
+        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(36), Dp(36)));
+        var label = new TextView(this)
+        {
+            Text = app.Label,
+            TextSize = 10,
+            Gravity = GravityFlags.Center,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
+        label.SetMaxLines(1);
+        label.SetTextColor(_primary);
+        cell.AddView(label, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(22)));
+        cell.Click += (_, _) => LaunchApp(app.PackageName);
+        cell.LongClick += (_, args) =>
+        {
+            args.Handled = true;
+            RemoveTaskbarPin(app.PackageName);
+        };
+        return cell;
+    }
+
+    private void LoadTaskbarPins(global::Android.Content.ISharedPreferences? preferences)
+    {
+        var raw = preferences?.GetString(TaskbarPinsKey, null);
+        if (string.IsNullOrWhiteSpace(raw)) return;
+        try
+        {
+            _taskbarPinnedPackages = JsonSerializer.Deserialize<List<string>>(raw) ?? [];
+        }
+        catch (JsonException)
+        {
+            _taskbarPinnedPackages = [];
+        }
+        _taskbarPinnedPackages = _taskbarPinnedPackages
+            .Where(packageName => !string.IsNullOrWhiteSpace(packageName))
+            .Distinct(StringComparer.Ordinal)
+            .Take(8)
+            .ToList();
+    }
+
+    private void PersistTaskbarPins()
+    {
+        var json = JsonSerializer.Serialize(_taskbarPinnedPackages);
+        GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+            ?.Edit()?.PutString(TaskbarPinsKey, json)?.Apply();
+    }
+
+    private void PinAppToTaskbar(InstalledApp app)
+    {
+        if (_taskbarPinnedPackages.Contains(app.PackageName, StringComparer.Ordinal))
+        {
+            Toast.MakeText(this, app.Label + " is already pinned to the taskbar.", ToastLength.Short)?.Show();
+            return;
+        }
+        if (_taskbarPinnedPackages.Count >= 8)
+        {
+            Toast.MakeText(this, "Taskbar is full. Remove a pin before adding another app.", ToastLength.Short)?.Show();
+            return;
+        }
+        _taskbarPinnedPackages.Add(app.PackageName);
+        PersistTaskbarPins();
+        Toast.MakeText(this, app.Label + " pinned to taskbar.", ToastLength.Short)?.Show();
+        _taskbarExpanded = true;
+        RefreshDock();
+    }
+
+    private void RemoveTaskbarPin(string packageName)
+    {
+        _taskbarPinnedPackages.RemoveAll(value => StringComparer.Ordinal.Equals(value, packageName));
+        PersistTaskbarPins();
+        RefreshDock();
+        Toast.MakeText(this, "Removed from taskbar.", ToastLength.Short)?.Show();
+    }
+
+    private void PruneTaskbarPins()
+    {
+        var installed = (_appCatalog?.Search("") ?? Array.Empty<InstalledApp>())
+            .Select(app => app.PackageName)
+            .ToHashSet(StringComparer.Ordinal);
+        var before = _taskbarPinnedPackages.Count;
+        _taskbarPinnedPackages.RemoveAll(packageName => !installed.Contains(packageName));
+        if (_taskbarPinnedPackages.Count != before)
+        {
+            PersistTaskbarPins();
+            RefreshDock();
+        }
+    }
+
+    private void RefreshDock()
+    {
+        if (_root is null) return;
+        while (_root.ChildCount > 1)
+            _root.RemoveViewAt(1);
+        _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 252 : 76)));
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)

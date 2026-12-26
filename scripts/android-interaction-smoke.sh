@@ -93,6 +93,15 @@ assert_visible "Home"
 assert_visible "Search"
 assert_visible "Apps"
 assert_visible "Customize"
+assert_visible "Expand taskbar"
+echo "Checking expandable taskbar foundation"
+tap_node 'Expand taskbar' 'taskbar expansion handle'
+assert_visible 'Pinned apps'
+assert_visible 'No pinned apps yet'
+assert_visible 'Collapse taskbar'
+adb shell input keyevent 4
+sleep 1
+assert_visible 'Expand taskbar'
 
 echo "Checking dedicated Search destination and keyboard"
 tap_node 'Search' 'Search dock destination'
@@ -111,9 +120,31 @@ sleep 3
 assert_visible 'Settings app icon'
 assert_visible 'Open search result'
 assert_visible 'Pin search result'
-tap_node 'Pin search result' 'Pin Settings directly from Search'
+assert_visible 'Taskbar search result'
+tap_node 'Taskbar search result' 'Pin Settings to the taskbar from Search'
+assert_visible 'Pinned apps'
 assert_visible 'Settings'
-tap_node 'Search' 'Return to Search after pinning'
+assert_visible 'Collapse taskbar'
+adb shell input keyevent 4
+sleep 1
+assert_visible 'Expand taskbar'
+tap_node 'Search' 'Return to Search after taskbar pinning'
+tap_node 'Pin search result' 'Pin Settings to Home from Search'
+assert_visible 'Settings'
+adb shell input keyevent 4
+sleep 1
+echo "Checking taskbar pin persistence after process restart"
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1 >/dev/null
+sleep 3
+tap_node 'Expand taskbar' 'Taskbar after launcher restart'
+assert_visible 'Pinned apps'
+assert_visible 'Settings'
+adb shell input keyevent 4
+sleep 1
+tap_node 'Expand taskbar' 'Reopen taskbar before unpin test'
+long_press_node 'Launch Settings from taskbar' 'pinned Settings shortcut'
+assert_visible 'No pinned apps yet'
 adb shell input keyevent 4
 sleep 1
 
