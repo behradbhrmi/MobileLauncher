@@ -118,3 +118,8 @@ The image files were opened and reviewed at full resolution, not inferred from f
 - Scroll Search through every result group to the true end; confirm the last row and Load more control can be reached and tapped.
 - Scroll Apps through all 170 entries; confirm the last alphabetic section is reachable and labels remain usable at font scale 1.3 and RTL.
 - Compare Home with 1, 2, 4 and 8 tiles across mixed sizes; avoid artificial filler and confirm edit controls remain discoverable without dominating sparse layouts.
+
+
+### Additional Apps density adjustment
+
+Based on the 170-app screenshot, the three-column grid cells were tightened from 104dp to 96dp and icon frames from 44dp to 40dp, with slightly reduced internal padding. This keeps the familiar three-column layout while showing more apps per screen. Recheck readability at large font scale and RTL; the List view remains available.
