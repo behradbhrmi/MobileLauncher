@@ -90,6 +90,10 @@ Console.WriteLine("Corrupt catalog and empty profile ID checks passed.");
 var taskbar = TaskbarConfiguration.CreateDefault();
 if (taskbar.Capacity != TaskbarPinCapacity.Balanced || taskbar.PinnedAppIds.Count != 0)
     throw new InvalidOperationException("Taskbar defaults are not Balanced with no implicit app pins.");
+if (!taskbar.QuickActionIds.SequenceEqual(
+    ["internet", "bluetooth", "display-settings", "sound-settings"], StringComparer.Ordinal))
+    throw new InvalidOperationException("Taskbar defaults do not include the supported starter quick actions.");
+taskbar = taskbar with { QuickActionIds = Array.Empty<string>() };
 taskbar = taskbar.Pin("com.example.alpha").Pin("com.example.beta").Pin("com.example.gamma");
 if (!taskbar.PinnedAppIds.SequenceEqual(
     ["com.example.alpha", "com.example.beta", "com.example.gamma"], StringComparer.Ordinal))
@@ -146,3 +150,16 @@ if (TaskbarQuickActionCatalog.Find("not-a-real-action") is not null ||
     TaskbarQuickActionCatalog.Find(" ") is not null)
     throw new InvalidOperationException("Unknown or blank quick actions should not resolve.");
 Console.WriteLine("Taskbar quick-action catalog checks passed: public API, system panel, settings destination and unavailable capability.");
+
+var displayDefaults = TaskbarConfiguration.CreateDefault();
+if (displayDefaults.Density != TaskbarDensity.Comfortable || !displayDefaults.ShowAppLabels)
+    throw new InvalidOperationException("Taskbar display defaults should be Comfortable with labels enabled.");
+displayDefaults = displayDefaults.WithDensity(TaskbarDensity.Compact).WithAppLabels(false);
+if (displayDefaults.Density != TaskbarDensity.Compact || displayDefaults.ShowAppLabels)
+    throw new InvalidOperationException("Taskbar density or label preferences did not update.");
+if (TaskbarConfiguration.Validate(displayDefaults).Count != 0)
+    throw new InvalidOperationException("Valid taskbar display preferences were rejected.");
+var invalidDensity = displayDefaults with { Density = (TaskbarDensity)999 };
+if (TaskbarConfiguration.Validate(invalidDensity).Count == 0)
+    throw new InvalidOperationException("Unsupported taskbar density was accepted.");
+Console.WriteLine("Taskbar display preference checks passed: density presets, label visibility and invalid values.");
