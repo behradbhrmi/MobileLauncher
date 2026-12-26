@@ -153,3 +153,15 @@ This section supersedes earlier dated status entries above where they conflict.
 - Review Home density at realistic tile counts and different phone heights; do not fabricate glance data.
 - Validate Apps with large catalogs, long labels, RTL, font scaling, and both Grid/List layouts.
 - Automated emulator validation is not a substitute for user physical-device acceptance.
+
+
+## Expandable Action Panel — proposed feature
+
+A new [Expandable Action Panel specification](design/EXPANDABLE_ACTION_PANEL.md) captures the user's Microsoft Launcher v5 reference and the proposed Metro Fluent Mobile adaptation.
+
+- Add an expandable/collapsible surface attached to the existing floating dock; preserve Home, Search, Apps and Customize as the four dock destinations.
+- Phase 1: dock handle/gesture, pinned app shortcuts with real icons, app-drawer route, persistence and accessibility.
+- Later phases: capability-aware quick actions, optional brightness control, panel customization, backup/restore profiles and opt-in contextual suggestions.
+- Adapt styling across Fluent Mobile, Modern Metro, Classic Mobile and XP Nostalgia without changing core behavior.
+- Respect Android API/OEM restrictions: use supported direct actions, system panels or Settings deep links; never fake toggle state or seek elevated privileges just to imitate Quick Settings.
+- This is a separate proposed feature track; do not let it delay critical Search correctness or Home tile usability work.
