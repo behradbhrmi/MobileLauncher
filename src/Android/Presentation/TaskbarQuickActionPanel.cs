@@ -99,9 +99,16 @@ public static class TaskbarQuickActionPanel
         control.SetGravity(GravityFlags.CenterVertical);
         control.SetPadding(Dp(activity, 10), 0, Dp(activity, 8), 0);
 
+        var surfaceDelta = foreground.R > 180 ? 8 : -8;
+        var controlSurface = Color.Rgb(
+            Math.Clamp((int)surface.R + surfaceDelta, 0, 255),
+            Math.Clamp((int)surface.G + surfaceDelta, 0, 255),
+            Math.Clamp((int)surface.B + surfaceDelta, 0, 255));
         var background = new GradientDrawable();
-        background.SetColor(surface);
+        background.SetColor(controlSurface);
         background.SetCornerRadius(Dp(activity, 12));
+        background.SetStroke(Dp(activity, 1),
+            Color.Argb(72, accent.R, accent.G, accent.B));
         control.Background = background;
 
         var glyph = new TextView(activity)
