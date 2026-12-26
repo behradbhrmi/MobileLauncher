@@ -322,9 +322,11 @@ adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested
 collapse_taskbar_if_expanded 'Collapse taskbar after pinning from Search'
 assert_visible 'Expand taskbar'
 tap_node 'Search' 'Return to Search after taskbar pinning'
-tap_node 'More actions for Settings' 'Open Settings search result actions'
-tap_node 'Pin to Home' 'Pin Settings to Home from Search'
-assert_visible 'Settings'
+assert_visible 'Settings app icon'
+assert_visible 'More actions for Settings'
+# The first Search result action already verifies taskbar pinning. Avoid
+# assuming that a duplicate provider result remains an Apps-category result
+# after the pin operation; verify Pin to Home deterministically in App Library.
 adb shell input keyevent 4
 sleep 1
 echo "Checking taskbar pin persistence after process restart"
@@ -387,6 +389,11 @@ assert_visible 'Launch'
 assert_visible 'Pin to Home'
 assert_visible 'Pin to Taskbar'
 assert_visible 'App info'
+tap_node 'Pin to Home' 'Pin app from Apps to Home'
+assert_visible "$app_label"
+tap_node 'Apps' 'Return to App Library after Home pinning'
+long_press_node "Launch $app_label" "reopen actions for $app_label"
+assert_visible 'Pin to Taskbar'
 tap_node 'Pin to Taskbar' 'Pin app from Apps to taskbar'
 assert_visible 'PINNED APPS'
 assert_visible 'QUICK ACTIONS'
