@@ -153,3 +153,18 @@ This section supersedes earlier dated status entries above where they conflict.
 - Review Home density at realistic tile counts and different phone heights; do not fabricate glance data.
 - Validate Apps with large catalogs, long labels, RTL, font scaling, and both Grid/List layouts.
 - Automated emulator validation is not a substitute for user physical-device acceptance.
+
+
+## Mobile Fluent Taskbar — accepted design track (26 December 2026)
+
+The accepted direction is a single **Mobile Fluent Taskbar** with a compact navigation state and an expanded quick-access workspace. The former Action Panel is folded into the expanded state; it is not a separate dock-attached feature.
+
+- Design specification: `docs/design/MOBILE_FLUENT_TASKBAR.md`.
+- Preserve the four compact destinations: Home, Search, Apps and Customize. The expansion handle is not a fifth destination.
+- Keep app shortcuts out of the compact navigation row; pinned apps and quick actions live in the expanded workspace.
+- Use an adaptive four-column phone baseline, reducing columns on narrow screens and increasing only when touch targets remain comfortable.
+- Balanced pin capacity defaults to 8, with Minimal 4, Compact 6 and Expanded 12 options.
+- Search, Apps and taskbar share app identity/pin state while Home tile placement remains independent.
+- Android capability boundaries are explicit: no fake system toggles, no hidden APIs, no process enumeration, and no Usage Access requirement for MVP. Running indicators, badges, suggestions, brightness and auto-hide are deferred until justified.
+- Delivery is phased: compact foundation; pinned-app workspace; supported quick actions; advanced customization/backup; optional intelligence.
+- This is a design-only track at this stage. No runtime taskbar behavior is claimed implemented or validated. Existing Search/Home work in PR #76 remains isolated.
