@@ -1178,7 +1178,12 @@ public sealed class MainActivity : Activity
         button.SetTextColor(primary ? _canvas : _accent);
         button.SetPadding(Dp(8), 0, Dp(8), 0);
         button.Background = RoundedSurface(primary ? _accent : _canvas, 10);
-        button.Click += (_, _) => action();
+        button.Click += (_, _) =>
+        {
+            global::Android.Util.Log.Info("ML.TaskbarSmoke",
+                $"ACTION_CLICK label={label} screen={_screen} query={_searchQuery}");
+            action();
+        };
         return button;
     }
 
@@ -2466,6 +2471,8 @@ public sealed class MainActivity : Activity
 
     private void PinAppToTaskbar(InstalledApp app)
     {
+        global::Android.Util.Log.Info("ML.TaskbarSmoke",
+            $"PIN_BEGIN package={app.PackageName} label={app.Label} screen={_screen} query={_searchQuery} pins={_taskbarPinnedPackages.Count} expanded={_taskbarExpanded}");
         if (_taskbarPinnedPackages.Contains(app.PackageName, StringComparer.Ordinal))
         {
             Toast.MakeText(this, app.Label + " is already pinned to the taskbar.", ToastLength.Short)?.Show();
@@ -2482,6 +2489,8 @@ public sealed class MainActivity : Activity
         PersistTaskbarPins();
         Toast.MakeText(this, app.Label + " pinned to taskbar.", ToastLength.Short)?.Show();
         _taskbarExpanded = true;
+        global::Android.Util.Log.Info("ML.TaskbarSmoke",
+            $"PIN_COMMIT package={app.PackageName} pins={_taskbarPinnedPackages.Count} expanded={_taskbarExpanded} screen={_screen}");
         ShowScreen(_screen);
     }
 
