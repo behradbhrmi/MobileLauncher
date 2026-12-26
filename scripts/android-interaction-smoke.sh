@@ -115,8 +115,25 @@ adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowRequested=true
   exit 1
 }
 echo "Checking Search app identity and inline actions"
+# The Search EditText can retain text/cursor state across navigation or emulator IME
+# interactions. Move to the end and clear it before typing so this test always
+# exercises the exact query rather than appending to a stale suffix.
+tap_node 'Search apps, media' 'Search query field before deterministic input'
+delete_keys="$(printf '67 %.0s' {1..64})"
+adb shell input keyevent 123 $delete_keys
 adb shell input text 'settings'
 sleep 3
+dump_ui
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+fields=[n for n in root.iter('node')
+        if n.attrib.get('class','').endswith('EditText')]
+values=[n.attrib.get('text','') for n in fields]
+if 'settings' not in values:
+    raise SystemExit(f"Search input did not contain exact query 'settings'; EditText values: {values!r}")
+print("Search input contains exact query: settings")
+PY
 assert_visible 'Settings app icon'
 assert_visible 'Open search result'
 assert_visible 'Pin search result'
