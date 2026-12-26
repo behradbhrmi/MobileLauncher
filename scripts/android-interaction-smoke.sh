@@ -149,6 +149,10 @@ adb shell input keyevent 4
 sleep 1
 tap_node 'Expand taskbar' 'Reopen taskbar before unpin test'
 long_press_node 'Launch Settings from taskbar' 'pinned Settings shortcut'
+assert_visible 'Launch'
+assert_visible 'Unpin from Taskbar'
+assert_visible 'App info'
+tap_node 'Unpin from Taskbar' 'Remove Settings pin from taskbar'
 assert_visible 'No pinned apps yet'
 adb shell input keyevent 4
 sleep 1
