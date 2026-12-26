@@ -13,12 +13,21 @@ public enum TaskbarPinCapacity
 /// Platform-neutral, versioned taskbar configuration. App IDs are stable package/component
 /// identifiers; Android adapters resolve labels and icons dynamically at render time.
 /// </summary>
+public enum TaskbarDensity
+{
+    Compact,
+    Comfortable
+}
+
 public sealed record TaskbarConfiguration(
     int SchemaVersion,
     TaskbarPinCapacity Capacity,
     IReadOnlyList<string> PinnedAppIds,
     IReadOnlyList<string> QuickActionIds)
 {
+    public TaskbarDensity Density { get; init; } = TaskbarDensity.Comfortable;
+    public bool ShowAppLabels { get; init; } = true;
+
     public const int CurrentSchemaVersion = 1;
 
     public static TaskbarConfiguration CreateDefault() =>
@@ -33,6 +42,8 @@ public sealed record TaskbarConfiguration(
             errors.Add($"Unsupported taskbar schema version {configuration.SchemaVersion}.");
         if (!Enum.IsDefined(configuration.Capacity))
             errors.Add("Taskbar pin capacity is not supported.");
+        if (!Enum.IsDefined(configuration.Density))
+            errors.Add("Taskbar density is not supported.");
         if (configuration.PinnedAppIds is null)
             errors.Add("Taskbar app pins are missing.");
         else
@@ -99,6 +110,20 @@ public sealed record TaskbarConfiguration(
         if (PinnedAppIds.Count > (int)capacity)
             throw new InvalidOperationException("Remove taskbar pins before reducing capacity.");
         return this with { Capacity = capacity };
+    }
+
+    public TaskbarConfiguration WithDensity(TaskbarDensity density)
+    {
+        EnsureValid();
+        if (!Enum.IsDefined(density))
+            throw new ArgumentOutOfRangeException(nameof(density));
+        return this with { Density = density };
+    }
+
+    public TaskbarConfiguration WithAppLabels(bool show)
+    {
+        EnsureValid();
+        return this with { ShowAppLabels = show };
     }
 
     public TaskbarConfiguration PinQuickAction(string actionId)
