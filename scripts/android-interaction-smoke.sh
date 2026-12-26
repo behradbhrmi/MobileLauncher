@@ -120,8 +120,7 @@ sleep 3
 assert_visible 'Settings app icon'
 assert_visible 'Open search result'
 assert_visible 'Pin search result'
-tap_node 'Pin search result' 'Pin Settings directly to Home from Search'
-assert_visible 'Settings'
+assert_visible 'Taskbar search result'
 tap_node 'Taskbar search result' 'Pin Settings to the taskbar from Search'
 assert_visible 'Pinned apps'
 assert_visible 'Settings'
@@ -129,7 +128,9 @@ assert_visible 'Collapse taskbar'
 adb shell input keyevent 4
 sleep 1
 assert_visible 'Expand taskbar'
-tap_node 'Search' 'Return to Search after pinning'
+tap_node 'Search' 'Return to Search after taskbar pinning'
+tap_node 'Pin search result' 'Pin Settings to Home from Search'
+assert_visible 'Settings'
 adb shell input keyevent 4
 sleep 1
 echo "Checking taskbar pin persistence after process restart"
