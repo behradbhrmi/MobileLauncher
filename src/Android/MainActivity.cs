@@ -537,12 +537,8 @@ public sealed class MainActivity : Activity
         _searchCancellation = null;
         _searchInput = null;
         if (_contentHost is null) return;
-        if (_root is not null && _root.ChildCount > 1)
-        {
-            _root.RemoveViewAt(1);
-            _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 252 : 76)));
-        }
+        if (_root is not null)
+            RefreshDock();
         _contentHost.RemoveAllViews();
         _contentHost.SetBackgroundColor(_canvas);
 
@@ -2292,8 +2288,9 @@ public sealed class MainActivity : Activity
 
     private void RefreshDock()
     {
-        if (_root is null || _root.ChildCount < 2) return;
-        _root.RemoveViewAt(1);
+        if (_root is null) return;
+        while (_root.ChildCount > 1)
+            _root.RemoveViewAt(1);
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 252 : 76)));
     }
