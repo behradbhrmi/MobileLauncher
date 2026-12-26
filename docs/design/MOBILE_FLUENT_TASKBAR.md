@@ -131,3 +131,13 @@ Persist a versioned config: ordered stable app IDs, quick-action IDs, capacity/d
 - No fake toggles, hidden APIs or process inference.
 - RTL, large font, themes and all experience packs remain supported.
 - Build, emulator and physical-device acceptance are reported separately.
+
+
+## Implementation status and current acceptance gaps — 26 December 2026
+
+- Core taskbar configuration and quick-action capability catalog are merged. The config supports ordered stable app IDs, quick-action IDs and the four capacity presets.
+- Android expanded workspace, pinning, capacity/density/label controls, non-drag reorder actions and quick-action panel are being implemented in separate PRs. These are not yet a single integrated release.
+- Quick-action panel currently routes only to public Android panels or Settings destinations. Flashlight remains excluded from the panel until a user-explained runtime permission and hardware-capability flow exists.
+- Taskbar capacity/density/label preferences have both a platform-neutral model and an Android UI implementation under review; reconcile these paths into one persisted configuration before release.
+- Profile backup/restore is being extended to preserve taskbar configuration independently per profile. Android export/import wiring must pass the active profile's taskbar config to the archive codec.
+- Emulator startup uses the declared HOME intent filter. A passing build alone is insufficient: the taskbar pin/expand/customize/reorder smoke checks must pass before release.
