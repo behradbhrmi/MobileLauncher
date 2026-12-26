@@ -272,3 +272,5 @@ The scroll helper reached the App labels row and toggled the preference successf
 A later settings pass verified Home/App Library label toggling, capacity selection and density selection, then caught one remaining unconverted direct tap in the script: the second App labels control used the old non-scrolling helper. It now uses the same scroll-to-element path as the other off-screen Customize controls.
 
 The final settings pass had a duplicate App labels sequence later in the script that still used direct taps/assertions after Customize rerender. Both occurrences now use the scroll-aware action and visibility helpers, not only the first pass.
+
+The next pass successfully validated taskbar density and label visibility in both directions. It then hit another post-rerender viewport assumption: the Quick actions summary is below the initial Customize viewport. Its assertion now scrolls to the visible summary before opening the ordering/visibility editor.
