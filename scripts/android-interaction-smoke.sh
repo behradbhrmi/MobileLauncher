@@ -178,7 +178,33 @@ tap_node 'Pin to Taskbar' 'Pin app from Apps to taskbar'
 assert_visible 'PINNED APPS'
 assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
+export TASKBAR_SMOKE_APP_LABEL="$app_label"
 tap_node 'Collapse taskbar' 'Collapse after pinning from Apps'
+tap_node 'Home' 'Home after pinning from Apps'
+tap_node 'Expand taskbar' 'Expand taskbar to verify icon-only mode'
+dump_ui
+python3 - <<'PY'
+import os, xml.etree.ElementTree as ET
+label=os.environ.get('TASKBAR_SMOKE_APP_LABEL')
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+cells=[n for n in root.iter('node')
+       if n.attrib.get('content-desc') == f'Launch {label} from taskbar']
+if not cells:
+    raise SystemExit('Pinned app cell was not found for icon-only verification')
+if any(n.attrib.get('text','').strip() == label for n in root.iter('node')):
+    raise SystemExit('Taskbar app label remained visible while icon-only mode was enabled')
+print('Taskbar icon-only mode hides the visible app label')
+PY
+tap_node 'Collapse taskbar' 'Collapse after icon-only verification'
+tap_node 'Customize' 'Customize after taskbar icon-only verification'
+tap_node 'App labels' 'Taskbar app label preference'
+assert_visible 'Icons only'
+tap_node 'App labels' 'Restore taskbar app labels'
+assert_visible 'Shown'
+tap_node 'Home' 'Return Home after restoring taskbar labels'
+tap_node 'Expand taskbar' 'Expand taskbar after restoring labels'
+assert_visible "$app_label"
+tap_node 'Collapse taskbar' 'Collapse after restoring taskbar labels'
 
 echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
