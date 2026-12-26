@@ -1008,7 +1008,7 @@ public sealed class MainActivity : Activity
         var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         actions.SetGravity(GravityFlags.CenterVertical);
         actions.AddView(CreateSearchResultAction("Open", () => OpenSearchResult(result), true),
-            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(36)));
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48)));
         switch (result.Category)
         {
             case SearchCategory.Apps when !string.IsNullOrWhiteSpace(result.ActionKey):
@@ -1051,12 +1051,12 @@ public sealed class MainActivity : Activity
         {
             Text = label,
             TextSize = 10,
+            Typeface = Typeface.DefaultBold,
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true,
             ContentDescription = label + " search result"
         };
-        button.SetTypeface(Typeface.DefaultBold, TypefaceStyle.Bold);
         button.SetTextColor(primary ? _canvas : _accent);
         button.SetPadding(Dp(8), 0, Dp(8), 0);
         button.Background = RoundedSurface(primary ? _accent : _canvas, 10);
@@ -1313,7 +1313,7 @@ public sealed class MainActivity : Activity
                 _editMode = true;
                 ShowScreen("home");
             })),
-            ("Tile density", _state.Preferences.Density, (Action)ShowTileDensityPicker),
+            ("Tile density", GetTileDensityLabel(), (Action)ShowTileDensityPicker),
             ("Add apps to Home", "Choose installed apps to pin", (Action)(() =>
                 ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id))),
             ("Create group", "Organize your Start screen", (Action)CreateGroup));
@@ -1731,7 +1731,7 @@ public sealed class MainActivity : Activity
         };
         new AlertDialog.Builder(this)
             .SetTitle("Home tile density")
-            .SetSingleChoiceItems(values, current, (_, args) =>
+            .SetItems(values, (_, args) =>
             {
                 var density = values[args.Which].ToLowerInvariant();
                 _state = _state with
@@ -1743,6 +1743,14 @@ public sealed class MainActivity : Activity
             })
             .SetNegativeButton("Cancel", (_, _) => { })
             .Show();
+    }
+
+    private string GetTileDensityLabel()
+    {
+        var value = _state.Preferences.Density;
+        return string.IsNullOrWhiteSpace(value)
+            ? "Balanced"
+            : char.ToUpperInvariant(value[0]) + value[1..].ToLowerInvariant();
     }
 
     private int GetTileGapDp() => _state.Preferences.Density.ToLowerInvariant() switch
