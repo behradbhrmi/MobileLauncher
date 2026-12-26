@@ -146,3 +146,16 @@ if (TaskbarQuickActionCatalog.Find("not-a-real-action") is not null ||
     TaskbarQuickActionCatalog.Find(" ") is not null)
     throw new InvalidOperationException("Unknown or blank quick actions should not resolve.");
 Console.WriteLine("Taskbar quick-action catalog checks passed: public API, system panel, settings destination and unavailable capability.");
+
+var displayDefaults = TaskbarConfiguration.CreateDefault();
+if (displayDefaults.Density != TaskbarDensity.Comfortable || !displayDefaults.ShowAppLabels)
+    throw new InvalidOperationException("Taskbar display defaults should be Comfortable with labels enabled.");
+displayDefaults = displayDefaults.WithDensity(TaskbarDensity.Compact).WithAppLabels(false);
+if (displayDefaults.Density != TaskbarDensity.Compact || displayDefaults.ShowAppLabels)
+    throw new InvalidOperationException("Taskbar density or label preferences did not update.");
+if (TaskbarConfiguration.Validate(displayDefaults).Count != 0)
+    throw new InvalidOperationException("Valid taskbar display preferences were rejected.");
+var invalidDensity = displayDefaults with { Density = (TaskbarDensity)999 };
+if (TaskbarConfiguration.Validate(invalidDensity).Count == 0)
+    throw new InvalidOperationException("Unsupported taskbar density was accepted.");
+Console.WriteLine("Taskbar display preference checks passed: density presets, label visibility and invalid values.");
