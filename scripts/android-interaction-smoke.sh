@@ -542,7 +542,7 @@ for attempt in 1 2 3; do
   adb shell input swipe "$((width/2))" "$((height*4/5))" "$((width/2))" "$((height/4))" 500
   sleep 1
 done
-scroll_to_node 'Restore profile' 'Reach final profile setting'
+scroll_until_visible 'Restore profile'
 dump_ui
 python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
