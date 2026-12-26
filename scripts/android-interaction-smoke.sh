@@ -96,7 +96,7 @@ assert_visible "Customize"
 assert_visible "Expand taskbar"
 echo "Checking expandable taskbar foundation"
 tap_node 'Expand taskbar' 'taskbar expansion handle'
-assert_visible 'Pinned apps'
+assert_visible 'PINNED APPS'
 assert_visible 'No pinned apps yet'
 assert_visible 'Collapse taskbar'
 adb shell input keyevent 4
@@ -122,7 +122,7 @@ assert_visible 'Open search result'
 assert_visible 'Pin search result'
 assert_visible 'Taskbar search result'
 tap_node 'Taskbar search result' 'Pin Settings to the taskbar from Search'
-assert_visible 'Pinned apps'
+assert_visible 'PINNED APPS'
 assert_visible 'Settings'
 assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
@@ -143,7 +143,7 @@ adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1 >/dev/null
 sleep 3
 tap_node 'Expand taskbar' 'Taskbar after launcher restart'
-assert_visible 'Pinned apps'
+assert_visible 'PINNED APPS'
 assert_visible 'Settings'
 adb shell input keyevent 4
 sleep 1
