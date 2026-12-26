@@ -9,7 +9,10 @@ public sealed record LauncherProfileArchiveDocument(
     string ProfileId,
     string ProfileName,
     DateTimeOffset ExportedAtUtc,
-    LauncherState State);
+    LauncherState State)
+{
+    public TaskbarConfiguration Taskbar { get; init; } = TaskbarConfiguration.CreateDefault();
+}
 
 public sealed record LauncherProfileImportResult(
     LauncherProfileArchiveDocument? Document,
@@ -37,7 +40,8 @@ public static class LauncherProfileArchiveCodec
         LauncherState state,
         string profileId,
         string profileName,
-        DateTimeOffset? exportedAtUtc = null)
+        DateTimeOffset? exportedAtUtc = null,
+        TaskbarConfiguration? taskbar = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         var errors = LauncherStateValidator.Validate(state);
@@ -47,13 +51,20 @@ public static class LauncherProfileArchiveCodec
             throw new ArgumentException("A profile ID is required.", nameof(profileId));
         if (string.IsNullOrWhiteSpace(profileName))
             throw new ArgumentException("A profile name is required.", nameof(profileName));
+        var selectedTaskbar = taskbar ?? TaskbarConfiguration.CreateDefault();
+        var taskbarErrors = TaskbarConfiguration.Validate(selectedTaskbar);
+        if (taskbarErrors.Count != 0)
+            throw new ArgumentException("Taskbar configuration is invalid: " + string.Join(" ", taskbarErrors), nameof(taskbar));
 
         var document = new LauncherProfileArchiveDocument(
             CurrentFormatVersion,
             profileId.Trim(),
             profileName.Trim(),
             (exportedAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime(),
-            state);
+            state)
+        {
+            Taskbar = selectedTaskbar
+        };
         return JsonSerializer.SerializeToUtf8Bytes(document, JsonOptions);
     }
 
@@ -91,6 +102,10 @@ public static class LauncherProfileArchiveCodec
         var stateErrors = LauncherStateValidator.Validate(document.State);
         if (stateErrors.Count != 0)
             return new LauncherProfileImportResult(null, stateErrors);
+
+        var taskbarErrors = TaskbarConfiguration.Validate(document.Taskbar);
+        if (taskbarErrors.Count != 0)
+            return new LauncherProfileImportResult(null, taskbarErrors);
 
         return new LauncherProfileImportResult(document, Array.Empty<string>());
     }
