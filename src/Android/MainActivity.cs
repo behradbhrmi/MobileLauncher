@@ -1158,7 +1158,10 @@ public sealed class MainActivity : Activity
 
     private View CreateSearchResultAction(string label, Action action, bool primary = false)
     {
-        var button = new TextView(this)
+        // Use a native Button for these compact inline actions. TextView's clickable
+        // accessibility node was present in the emulator hierarchy, but taps were not
+        // consistently dispatched through the nested Search result layout.
+        var button = new Button(this)
         {
             Text = label,
             TextSize = 10,
@@ -1168,6 +1171,10 @@ public sealed class MainActivity : Activity
             Focusable = true,
             ContentDescription = label + " search result"
         };
+        button.SetAllCaps(false);
+        button.SetMinHeight(Dp(48));
+        button.SetMinimumHeight(Dp(48));
+        button.SetMinimumWidth(Dp(48));
         button.SetTextColor(primary ? _canvas : _accent);
         button.SetPadding(Dp(8), 0, Dp(8), 0);
         button.Background = RoundedSurface(primary ? _accent : _canvas, 10);
