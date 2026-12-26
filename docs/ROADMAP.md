@@ -166,3 +166,5 @@ Five new screenshots are recorded in `docs/test-results/v0.4.1/`. The detailed r
 - The active XP Nostalgia pack in the screenshots should have its own intentional identity; do not make all packs share identical large blue cards.
 - Follow-on tile work includes per-tile accent controls, richer real-data providers, freshness/privacy states, better edit previews, undo, and optional secondary dashboard. These remain planned until implemented and validated.
 - Physical-device acceptance remains pending; screenshots are visual evidence, not automated interaction proof.
+
+- The Apps catalog now remembers Grid/List mode, adapts grid columns on wider screens, and exposes Launch / Pin to Home / App info from a long-press context surface. Emulator smoke coverage is extended for the Search app icon/actions, app context actions and Home tile density.
