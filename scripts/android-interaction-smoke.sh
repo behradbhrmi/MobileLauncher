@@ -70,6 +70,31 @@ tap_node() {
   sleep 1
 }
 
+scroll_to_node() {
+  local pattern="$1"
+  local description="${2:-$pattern}"
+  local direction
+  local attempt
+  for direction in down up; do
+    for attempt in 1 2 3 4 5 6; do
+      dump_ui
+      if grep -Eiq "$pattern" /tmp/mobile-launcher-ui.xml; then
+        tap_node "$pattern" "$description"
+        return 0
+      fi
+      if [[ "$direction" == "down" ]]; then
+        adb shell input swipe 540 1500 540 600 450
+      else
+        adb shell input swipe 540 600 540 1500 450
+      fi
+      sleep 1
+    done
+  done
+  echo "Could not scroll to UI element: $pattern"
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+
 long_press_node() {
   local pattern="$1"
   local description="$2"
@@ -316,7 +341,7 @@ assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
 tap_node 'Collapse taskbar' 'Collapse after pinning from Apps'
 tap_node 'Customize' 'Customize before icon-only verification'
-tap_node 'App labels' 'Hide taskbar app labels'
+scroll_to_node 'App labels' 'Hide taskbar app labels'
 assert_visible 'Icons only'
 tap_node 'Home' 'Home before icon-only verification'
 tap_node 'Expand taskbar' 'Expand taskbar to verify icon-only mode'
@@ -335,7 +360,7 @@ print('Taskbar icon-only mode hides the visible app label')
 PY
 tap_node 'Collapse taskbar' 'Collapse after icon-only verification'
 tap_node 'Customize' 'Customize after taskbar icon-only verification'
-tap_node 'App labels' 'Restore taskbar app labels'
+scroll_to_node 'App labels' 'Restore taskbar app labels'
 assert_visible 'Shown'
 tap_node 'Home' 'Return Home after restoring taskbar labels'
 tap_node 'Expand taskbar' 'Expand taskbar after restoring labels'
@@ -362,14 +387,14 @@ tap_node 'Theme' 'Theme setting (restore dark)'
 assert_visible 'Dark'
 echo "Checking taskbar capacity, density and label preferences"
 assert_visible 'Pinned app capacity'
-tap_node 'Pinned app capacity' 'Taskbar capacity preference'
+scroll_to_node 'Pinned app capacity' 'Taskbar capacity preference'
 assert_visible 'Minimal'
 assert_visible 'Compact'
 assert_visible 'Balanced'
 assert_visible 'Expanded'
 tap_node 'Expanded' 'Set expanded taskbar capacity'
 assert_visible 'Expanded.*12 apps'
-tap_node 'Taskbar density' 'Taskbar density preference'
+scroll_to_node 'Taskbar density' 'Taskbar density preference'
 assert_visible 'Compact'
 tap_node 'Compact' 'Set compact taskbar density'
 assert_visible 'Compact'
@@ -382,14 +407,14 @@ tap_node 'Comfortable' 'Set comfortable taskbar density'
 assert_visible 'Comfortable'
 echo "Checking taskbar quick-action visibility and ordering"
 assert_visible 'Quick actions'
-tap_node 'Quick actions' 'Open quick-action customization'
+scroll_to_node 'Quick actions' 'Open quick-action customization'
 assert_visible 'Show Internet in the taskbar'
 assert_visible 'Move Bluetooth earlier'
 tap_node 'Move Bluetooth earlier' 'Move Bluetooth before Internet'
 tap_node 'Show Do Not Disturb in the taskbar' 'Enable Do Not Disturb quick action'
 tap_node 'Save' 'Save quick-action selection and order'
 assert_visible '5 enabled'
-tap_node 'Quick actions' 'Reopen quick-action customization'
+scroll_to_node 'Quick actions' 'Reopen quick-action customization'
 dump_ui
 python3 - <<'PY'
 import xml.etree.ElementTree as ET
@@ -403,7 +428,7 @@ tap_node 'Show Do Not Disturb in the taskbar' 'Disable Do Not Disturb quick acti
 tap_node 'Save' 'Save quick-action visibility'
 assert_visible '4 enabled'
 echo "Checking persistent Home tile density choices"
-tap_node 'Tile density' 'Home tile density setting'
+scroll_to_node 'Tile density' 'Home tile density setting'
 assert_visible 'Compact'
 tap_node 'Compact' 'Compact tile density'
 assert_visible 'compact'
@@ -444,7 +469,7 @@ sleep 3
 tap_node 'Customize' 'Customize after RTL/font-scale test'
 
 echo "Checking named-profile creation, switching and safe deletion"
-tap_node 'Profiles' 'Profiles setting'
+scroll_to_node 'Profiles' 'Profiles setting'
 assert_visible 'Your launcher, your setups'
 assert_visible 'Default'
 tap_node 'New profile' 'New profile action'
@@ -457,7 +482,7 @@ adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 sleep 3
 tap_node 'Customize' 'Customize after profile restart'
-tap_node 'Profiles' 'Profiles after profile restart'
+scroll_to_node 'Profiles' 'Profiles after profile restart'
 assert_visible 'W.rk.*ACTIVE'
 tap_node 'Delete' 'Delete active Work profile'
 tap_node 'Delete' 'Confirm profile deletion'
@@ -472,7 +497,7 @@ for attempt in 1 2 3; do
   adb shell input swipe "$((width/2))" "$((height*4/5))" "$((width/2))" "$((height/4))" 500
   sleep 1
 done
-assert_visible 'Restore profile'
+scroll_to_node 'Restore profile' 'Reach final profile setting'
 dump_ui
 python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
@@ -496,7 +521,7 @@ print(f'Customize final setting clears dock: {restore[3]} <= {dock[1]}')
 PY
 
 echo "Pinning an installed app to Home"
-tap_node 'Add apps to Home' 'Add apps to Home setting'
+scroll_to_node 'Add apps to Home' 'Add apps to Home setting'
 assert_visible 'Pin an app'
 dump_ui
 choice="$(python3 - <<'PY'
