@@ -59,6 +59,20 @@ print(*matches[-1])
 PY
 }
 
+collapse_taskbar_if_expanded() {
+  local description="$1"
+  dump_ui
+  if grep -Fq 'Collapse taskbar' /tmp/mobile-launcher-ui.xml; then
+    tap_node 'Collapse taskbar' "$description"
+  elif grep -Fq 'Expand taskbar' /tmp/mobile-launcher-ui.xml; then
+    echo "Taskbar is already collapsed; skipping collapse action."
+  else
+    echo "Taskbar expansion control is not visible while attempting: $description"
+    cat /tmp/mobile-launcher-ui.xml
+    return 1
+  fi
+}
+
 tap_node() {
   local pattern="$1"
   local description="${2:-$pattern}"
@@ -305,7 +319,7 @@ adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested
   echo "Search keyboard reappeared after navigating Home"
   exit 1
 }
-tap_node 'Collapse taskbar' 'Collapse taskbar after pinning from Search'
+collapse_taskbar_if_expanded 'Collapse taskbar after pinning from Search'
 assert_visible 'Expand taskbar'
 tap_node 'Search' 'Return to Search after taskbar pinning'
 tap_node 'More actions for Settings' 'Open Settings search result actions'
@@ -377,7 +391,7 @@ tap_node 'Pin to Taskbar' 'Pin app from Apps to taskbar'
 assert_visible 'PINNED APPS'
 assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
-tap_node 'Collapse taskbar' 'Collapse after pinning from Apps'
+collapse_taskbar_if_expanded 'Collapse after pinning from Apps'
 tap_node 'Customize' 'Customize before icon-only verification'
 scroll_to_node 'App labels' 'Hide taskbar app labels'
 scroll_until_visible 'Icons only'
@@ -396,7 +410,7 @@ if any(n.attrib.get('text','').strip() == label for n in root.iter('node')):
     raise SystemExit('Taskbar app label remained visible while icon-only mode was enabled')
 print('Taskbar icon-only mode hides the visible app label')
 PY
-tap_node 'Collapse taskbar' 'Collapse after icon-only verification'
+collapse_taskbar_if_expanded 'Collapse after icon-only verification'
 tap_node 'Customize' 'Customize after taskbar icon-only verification'
 scroll_to_node 'App labels' 'Restore taskbar app labels'
 scroll_until_visible 'Shown'
@@ -413,7 +427,7 @@ if not cells or not any(n.attrib.get('text','').strip() == label for n in root.i
     raise SystemExit('Taskbar app label was not restored after enabling labels')
 print('Taskbar app label restored successfully')
 PY
-tap_node 'Collapse taskbar' 'Collapse after restoring taskbar labels'
+collapse_taskbar_if_expanded 'Collapse after restoring taskbar labels'
 
 echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
