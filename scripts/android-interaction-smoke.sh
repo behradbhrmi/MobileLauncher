@@ -228,8 +228,10 @@ assert_visible 'Bluetooth'
 assert_visible 'Display settings'
 assert_visible 'Sound settings'
 assert_visible 'Collapse taskbar'
-adb shell input keyevent 4
-sleep 1
+# Search keeps its EditText focused after the IME is dismissed. Back can clear
+# that focus without collapsing the taskbar, so use the explicit taskbar handle
+# for a deterministic transition before continuing the Search/Home pin checks.
+tap_node 'Collapse taskbar' 'Collapse taskbar after pinning from Search'
 assert_visible 'Expand taskbar'
 tap_node 'Search' 'Return to Search after taskbar pinning'
 tap_node 'Pin search result' 'Pin Settings to Home from Search'
