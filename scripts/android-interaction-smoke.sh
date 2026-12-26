@@ -204,7 +204,6 @@ ensure_launcher_foreground() {
 echo "Checking Metro Fluent Home canvas"
 ensure_launcher_foreground
 assert_visible "AT A GLANCE"
-assert_visible "AT A GLANCE"
 assert_visible "Current device battery"
 assert_visible "[0-9]{1,2}:[0-9]{2}"
 assert_visible "Home"
