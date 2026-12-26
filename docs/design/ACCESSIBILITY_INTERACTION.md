@@ -7,6 +7,18 @@
 - Changing between Home and Apps must not reset Home tile data or its undo/redo history.
 - Search is an overlay task, not a separate content page; closing it returns focus to the control that opened it.
 
+## Mobile Fluent Taskbar
+
+- The compact taskbar exposes exactly four primary destinations: Home, Search, Apps and Customize.
+- The expansion handle is a separate control, not a fifth destination; it exposes an accessible name and expanded/collapsed state.
+- The expanded workspace follows a logical focus order from the compact navigation to the handle and then pinned apps and quick actions.
+- Every app shortcut and icon-only quick action has a meaningful TalkBack label, role and state.
+- App shortcut reorder supports non-drag alternatives; drag is never the only interaction.
+- Android Back collapses the expanded workspace before other launcher navigation.
+- The expanded surface respects system-navigation, keyboard and display-cutout insets and never steals Android edge gestures.
+- Optional suggestions, notification indicators and usage-derived signals are off by default and expose clear/disable controls.
+- Quick actions announce only states the launcher can reliably read; unsupported actions route to system UI or are omitted.
+
 ## Search dialog
 
 - Search is exposed as a modal dialog with an accessible name and aria-modal semantics.
