@@ -1929,7 +1929,7 @@ public sealed class MainActivity : Activity
         {
             var workspace = new LinearLayout(this) { Orientation = Orientation.Vertical };
             workspace.SetPadding(Dp(14), Dp(8), Dp(14), Dp(4));
-            workspace.SetBackground(RoundedSurface(_surface, 20));
+            workspace.Background = RoundedSurface(_surface, 20);
             var heading = new TextView(this)
             {
                 Text = "PINNED APPS",
@@ -2020,12 +2020,12 @@ public sealed class MainActivity : Activity
         var cell = new LinearLayout(this)
         {
             Orientation = Orientation.Vertical,
-            Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true,
             LongClickable = true,
             ContentDescription = "Launch " + app.Label + " from taskbar"
         };
+        cell.SetGravity(GravityFlags.Center);
         var icon = new ImageView(this) { ContentDescription = app.Label };
         try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
         catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
