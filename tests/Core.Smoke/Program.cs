@@ -137,3 +137,17 @@ var invalidTaskbar = taskbar with { PinnedAppIds = ["duplicate", "duplicate"] };
 if (TaskbarConfiguration.Validate(invalidTaskbar).Count == 0)
     throw new InvalidOperationException("Duplicate taskbar app IDs were accepted.");
 Console.WriteLine("Taskbar configuration checks passed: defaults, identity, capacity, reorder, unpin and quick-action deduplication.");
+
+var nullTaskbarProfileRejected = LauncherProfileManager.Validate(
+    catalog with
+    {
+        Profiles = catalog.Profiles.Select(profile => profile with { Taskbar = null! }).ToArray()
+    });
+if (nullTaskbarProfileRejected.Count == 0)
+    throw new InvalidOperationException("A profile with a missing taskbar configuration was accepted.");
+var nullTaskbarArchive = Encoding.UTF8.GetString(archive)
+    .Replace("\"taskbar\": {", "\"taskbar\": null", StringComparison.Ordinal);
+var nullTaskbarImport = LauncherProfileArchiveCodec.Import(Encoding.UTF8.GetBytes(nullTaskbarArchive));
+if (nullTaskbarImport.Success || nullTaskbarImport.Errors.Count == 0)
+    throw new InvalidOperationException("An archive with a null taskbar configuration was accepted.");
+Console.WriteLine("Taskbar backup corruption checks passed: missing profile and archive taskbar settings rejected.");
