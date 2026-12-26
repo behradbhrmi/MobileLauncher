@@ -998,8 +998,10 @@ public sealed class MainActivity : Activity
         {
             Orientation = Orientation.Horizontal,
             Background = RoundedSurface(_surface, 16),
-            Clickable = true,
-            Focusable = true,
+            // Keep the result container passive so nested Open/Pin/Taskbar actions
+            // receive touch input reliably instead of competing with the parent row.
+            Clickable = false,
+            Focusable = false,
             ContentDescription = result.Title + ". " + result.Description
         };
         row.SetGravity(GravityFlags.CenterVertical);
@@ -1151,7 +1153,6 @@ public sealed class MainActivity : Activity
         row.AddView(actions, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
         { LeftMargin = Dp(6) });
-        row.Click += (_, _) => OpenSearchResult(result);
         return row;
     }
 
