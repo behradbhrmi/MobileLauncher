@@ -3,6 +3,35 @@ set -euo pipefail
 
 PACKAGE="com.behradbhrmi.mobilelauncher"
 DUMP="/sdcard/mobile-launcher-interactions.xml"
+DIAG_DIR="artifacts/android-smoke-diagnostics"
+mkdir -p "$DIAG_DIR"
+adb logcat -c || true
+
+capture_checkpoint() {
+  local name="$1"
+  local safe_name
+  safe_name="$(printf '%s' "$name" | tr -cs 'A-Za-z0-9._-' '_')"
+  dump_ui
+  cp /tmp/mobile-launcher-ui.xml "$DIAG_DIR/${safe_name}.xml"
+  adb exec-out screencap -p > "$DIAG_DIR/${safe_name}.png" || true
+  echo "Captured emulator checkpoint: $safe_name"
+}
+
+capture_diagnostics_on_exit() {
+  local status="$?"
+  mkdir -p "$DIAG_DIR"
+  dump_ui >/dev/null 2>&1 || true
+  cp /tmp/mobile-launcher-ui.xml "$DIAG_DIR/final-ui.xml" 2>/dev/null || true
+  adb exec-out screencap -p > "$DIAG_DIR/final-screen.png" 2>/dev/null || true
+  adb logcat -d -v threadtime > "$DIAG_DIR/logcat.txt" 2>&1 || true
+  adb shell dumpsys input_method > "$DIAG_DIR/input-method.txt" 2>&1 || true
+  adb shell dumpsys activity activities > "$DIAG_DIR/activities.txt" 2>&1 || true
+  adb shell dumpsys window windows > "$DIAG_DIR/windows.txt" 2>&1 || true
+  printf 'exit_status=%s\\n' "$status" > "$DIAG_DIR/result.txt"
+  echo "Emulator diagnostics saved to $DIAG_DIR (exit=$status)"
+  return "$status"
+}
+trap capture_diagnostics_on_exit EXIT
 
 dump_ui() {
   adb shell uiautomator dump --compressed "$DUMP" >/dev/null
@@ -134,11 +163,18 @@ if 'settings' not in values:
     raise SystemExit(f"Search input did not contain exact query 'settings'; EditText values: {values!r}")
 print("Search input contains exact query: settings")
 PY
+capture_checkpoint "search-query-settings"
 assert_visible 'Settings app icon'
 assert_visible 'Open search result'
 assert_visible 'Pin search result'
 assert_visible 'Taskbar search result'
+capture_checkpoint "search-result-and-actions"
+echo "Taskbar action node before tap:"
+grep -Eio '.{0,180}Taskbar.{0,220}' /tmp/mobile-launcher-ui.xml || true
+capture_checkpoint "before-taskbar-action"
 tap_node 'Taskbar search result' 'Pin Settings to the taskbar from Search'
+sleep 2
+capture_checkpoint "after-taskbar-action"
 assert_visible 'PINNED APPS'
 assert_visible 'Settings'
 assert_visible 'QUICK ACTIONS'
