@@ -33,8 +33,8 @@ public static class TaskbarQuickActionPanel
         };
 
     /// <summary>
-    /// Creates a two-column quick-action surface. A null or empty selection shows all
-    /// supported panel/settings destinations; unsupported and permission-gated actions are
+    /// Creates a two-column quick-action surface. A null selection shows all supported
+    /// panel/settings destinations; an empty selection deliberately shows none; unsupported and permission-gated actions are
     /// deliberately omitted until a dedicated runtime permission flow exists.
     /// </summary>
     public static LinearLayout Create(
