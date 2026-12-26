@@ -1,6 +1,6 @@
 # Windows Mobile Launcher — Roadmap
 
-Last reconciled: 25 December 2026 — after v0.4.0 screenshot-driven hardening
+Last reconciled: 26 December 2026 — v0.4.1 release preparation
 
 ## Product direction
 
@@ -125,3 +125,31 @@ The published v0.4.0 preview supersedes the older release-status entries above. 
 ### Validation discipline
 
 Report Android build, emulator interaction, prototype/browser validation and physical-device acceptance separately. The user performs physical-device acceptance after a new GitHub Release is published. Publish a new installable APK only after the latest main-branch Android validation succeeds; an Actions artifact is not a release.
+
+
+## Current execution snapshot — 26 December 2026
+
+This section supersedes earlier dated status entries above where they conflict.
+
+### v0.4.0 screenshot follow-up
+
+- PRs #65–#72 are merged.
+- [PR #73](https://github.com/behradbhrmi/MobileLauncher/pull/73) is now merged as commit `49a1092`. It adds asynchronous Photos/Videos thumbnail rendering on Android 10+ with category-glyph fallback, lifecycle/stale-row guards, and compact media metadata.
+- Exact PR-head validation passed: Android Release APK build, Core smoke, Search pagination/provider-isolation smoke, Android emulator interaction smoke, and prototype/Chromium validation.
+- The emulator smoke exercised Home, Search, Apps, Customize, theme switching, RTL/font scaling, profile create/switch/delete, Customize dock clearance, app pinning, tile resize, and layout persistence.
+- Physical-device acceptance is still pending and belongs to the user after a new GitHub Release.
+
+### v0.4.1 release preparation
+
+- Current published release remains [v0.4.0](https://github.com/behradbhrmi/MobileLauncher/releases/tag/v0.4.0); no v0.4.1 release has been published yet.
+- Release preparation is on branch `release/v0.4.1-prep`: Android display version `0.4.1`, version code `7`, and the Android validation artifact/metadata names are aligned to `MobileLauncher-0.4.1.apk` and `0.4.1 (7)`.
+- The manual publishing workflow `.github/workflows/publish-android-release.yml` requires a successful **main-branch** Android validation run ID. It creates a non-overwriting prerelease with APK, SHA-256 and build metadata.
+- Do not publish from a PR artifact or call an Actions artifact a release. Merge release preparation only after its exact-head Android build, Search smoke, emulator interaction smoke and prototype validation pass. Then validate the merged main commit and publish using that successful main run ID.
+
+### Remaining product validation
+
+- Search thumbnail UI is implemented, but verify varied Photos/Videos, missing/revoked media access, and long metadata on a physical device.
+- Search provider large-corpus behavior still needs Android fixture/device validation; local scans are intentionally bounded.
+- Review Home density at realistic tile counts and different phone heights; do not fabricate glance data.
+- Validate Apps with large catalogs, long labels, RTL, font scaling, and both Grid/List layouts.
+- Automated emulator validation is not a substitute for user physical-device acceptance.
