@@ -19,12 +19,19 @@ if (LauncherStateValidator.Validate(invalid).Count == 0)
 Console.WriteLine("Launcher Core smoke checks passed: schema, references, five sample tiles, unique identity and duplicate rejection.");
 
 
-var archive = LauncherProfileArchiveCodec.Export(state, "default", "Default", DateTimeOffset.UnixEpoch);
+var archiveTaskbar = TaskbarConfiguration.CreateDefault()
+    .Pin("com.example.calendar")
+    .PinQuickAction("internet");
+var archive = LauncherProfileArchiveCodec.Export(
+    state, "default", "Default", DateTimeOffset.UnixEpoch, archiveTaskbar);
 var imported = LauncherProfileArchiveCodec.Import(archive);
 if (!imported.Success || imported.Document is null)
     throw new InvalidOperationException("A valid profile archive did not round-trip: " + string.Join(" ", imported.Errors));
 if (imported.Document.ProfileId != "default" || imported.Document.ProfileName != "Default")
     throw new InvalidOperationException("Profile metadata was not preserved.");
+if (!imported.Document.Taskbar.PinnedAppIds.SequenceEqual(["com.example.calendar"], StringComparer.Ordinal) ||
+    !imported.Document.Taskbar.QuickActionIds.SequenceEqual(["internet"], StringComparer.Ordinal))
+    throw new InvalidOperationException("Taskbar configuration was not preserved in the profile archive.");
 if (!imported.Document.State.Groups.Select(group => group.Id)
     .SequenceEqual(state.Groups.Select(group => group.Id), StringComparer.Ordinal))
     throw new InvalidOperationException("Profile group layout was not preserved.");
@@ -43,14 +50,24 @@ Console.WriteLine("Profile archive smoke checks passed: round-trip, metadata, fu
 
 
 // Named-profile catalog checks: independent snapshots, switching, renaming and safe deletion.
-var catalog = LauncherProfileManager.CreateDefault(state, DateTimeOffset.UnixEpoch);
+var catalogTaskbar = TaskbarConfiguration.CreateDefault().Pin("com.example.default");
+var catalog = LauncherProfileManager.CreateDefault(state, DateTimeOffset.UnixEpoch, catalogTaskbar);
 var alternateState = state with { Preferences = state.Preferences with { ThemeMode = "light" } };
 catalog = LauncherProfileManager.Create(catalog, "work", "Work", alternateState, DateTimeOffset.UnixEpoch);
 if (LauncherProfileManager.Validate(catalog).Count != 0)
     throw new InvalidOperationException("A valid two-profile catalog was rejected.");
 if (catalog.Profiles.Count != 2 || catalog.ActiveProfileId != "default")
     throw new InvalidOperationException("Creating a profile changed the active profile unexpectedly.");
+if (!catalog.Profiles.Single(x => x.Id == "default").Taskbar.PinnedAppIds.Contains("com.example.default"))
+    throw new InvalidOperationException("The default profile lost its taskbar pins.");
 catalog = LauncherProfileManager.Switch(catalog, "work");
+if (catalog.Profiles.Single(x => x.Id == "work").Taskbar.PinnedAppIds.Count != 0)
+    throw new InvalidOperationException("A newly created profile inherited another profile's taskbar pins.");
+var workTaskbar = TaskbarConfiguration.CreateDefault().Pin("com.example.work");
+catalog = LauncherProfileManager.UpdateActiveTaskbarConfiguration(catalog, workTaskbar);
+if (!catalog.Profiles.Single(x => x.Id == "work").Taskbar.PinnedAppIds.Contains("com.example.work") ||
+    !catalog.Profiles.Single(x => x.Id == "default").Taskbar.PinnedAppIds.Contains("com.example.default"))
+    throw new InvalidOperationException("Updating active taskbar preferences contaminated another profile.");
 if (LauncherProfileManager.GetActiveState(catalog).Preferences.ThemeMode != "light")
     throw new InvalidOperationException("Switching profiles did not load the selected profile state.");
 catalog = LauncherProfileManager.UpdateActiveState(catalog, state);
