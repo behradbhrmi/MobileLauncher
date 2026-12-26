@@ -431,6 +431,7 @@ public sealed class MainActivity : Activity
         _taskbarQuickActionIds = configuration.QuickActionIds.ToList();
         _taskbarCompactDensity = configuration.Density == TaskbarDensity.Compact;
         _taskbarShowLabels = configuration.ShowAppLabels;
+        _taskbarExpanded = false;
 
         GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
             ?.Edit()
