@@ -274,3 +274,5 @@ A later settings pass verified Home/App Library label toggling, capacity selecti
 The final settings pass had a duplicate App labels sequence later in the script that still used direct taps/assertions after Customize rerender. Both occurrences now use the scroll-aware action and visibility helpers, not only the first pass.
 
 The next pass successfully validated taskbar density and label visibility in both directions. It then hit another post-rerender viewport assumption: the Quick actions summary is below the initial Customize viewport. Its assertion now scrolls to the visible summary before opening the ordering/visibility editor.
+
+The quick-action visibility/order checks now pass, including saving five enabled actions and restoring the four-action selection. The following Home tile-density check exposed a clipped-target edge case: the scroll helper accepted a matching row whose bounds were only a few pixels tall at the viewport edge. The helper now requires a usable, fully visible target rectangle before tapping and keeps scrolling otherwise.
