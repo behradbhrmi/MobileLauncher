@@ -107,9 +107,10 @@ if (taskbar.PinnedAppIds.Contains("com.example.alpha", StringComparer.Ordinal))
 taskbar = taskbar.PinQuickAction("internet").PinQuickAction("sound").PinQuickAction("internet");
 if (!taskbar.QuickActionIds.SequenceEqual(["internet", "sound"], StringComparer.Ordinal))
     throw new InvalidOperationException("Taskbar quick-action identity or de-duplication failed.");
-taskbar = taskbar.WithCapacity(TaskbarPinCapacity.Minimal);
+taskbar = taskbar.WithCapacity(TaskbarPinCapacity.Expanded)
+    .Pin("com.example.delta").Pin("com.example.epsilon").Pin("com.example.zeta");
 if (TaskbarConfiguration.Validate(taskbar).Count != 0)
-    throw new InvalidOperationException("A valid taskbar configuration was rejected.");
+    throw new InvalidOperationException("A valid expanded taskbar configuration was rejected.");
 bool capacityReductionRejected = false;
 try { _ = taskbar.WithCapacity(TaskbarPinCapacity.Minimal); }
 catch (InvalidOperationException) { capacityReductionRejected = true; }
