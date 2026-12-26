@@ -154,3 +154,8 @@ The Android implementation is now consolidated in PR #98 rather than spread acro
 - Per-profile taskbar state, with backup export/import carrying pins and quick-action IDs.
 
 The current acceptance gate is exact-head Android Release build plus emulator interaction coverage. Physical-device acceptance still follows a published GitHub Release.
+
+
+## Runtime review follow-up
+
+The pinned-app long-press now opens the action sheet (Launch, Move earlier/later, Unpin, App info) instead of immediately unpinning. The emulator acceptance script checks the menu and explicitly selects Unpin. This keeps reorder and App info reachable from the expanded taskbar.
