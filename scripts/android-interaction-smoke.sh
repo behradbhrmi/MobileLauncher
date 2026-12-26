@@ -27,7 +27,7 @@ capture_diagnostics_on_exit() {
   adb shell dumpsys input_method > "$DIAG_DIR/input-method.txt" 2>&1 || true
   adb shell dumpsys activity activities > "$DIAG_DIR/activities.txt" 2>&1 || true
   adb shell dumpsys window windows > "$DIAG_DIR/windows.txt" 2>&1 || true
-  printf 'exit_status=%s\\n' "$status" > "$DIAG_DIR/result.txt"
+  printf 'exit_status=%s\n' "$status" > "$DIAG_DIR/result.txt"
   echo "Emulator diagnostics saved to $DIAG_DIR (exit=$status)"
   return "$status"
 }
@@ -93,20 +93,45 @@ assert_visible() {
 
 ensure_launcher_foreground() {
   for attempt in 1 2 3 4; do
+    echo "Starting MobileLauncher (attempt $attempt)"
     adb shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
     sleep 4
     dump_ui
     if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
+      echo "MobileLauncher Home is visible."
       return 0
     fi
-    if grep -Eiq "Pixel Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
-      local wait_point
-      wait_point="$(find_point 'Wait')"
-      adb shell input tap $wait_point
-      sleep 3
+
+    # The Android emulator can surface an ANR dialog for its background HOME
+    # app (Pixel/Nexus Launcher) while MobileLauncher is already resumed. That
+    # dialog steals accessibility focus and used to make the smoke test retry
+    # forever by selecting Wait. Confirm the foreground activity before acting:
+    # close only the unrelated system HOME process when our app owns the task.
+    if grep -Eiq "Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
+      local activity_state
+      activity_state="$(adb shell dumpsys activity activities 2>/dev/null || true)"
+      if grep -Fq 'topResumedActivity=' <<< "$activity_state" && grep -Fq 'com.behradbhrmi.mobilelauncher' <<< "$activity_state"; then
+        echo "System HOME launcher is unresponsive in the background; MobileLauncher is resumed. Dismissing only the system HOME ANR."
+        local close_point
+        close_point="$(find_point 'Close app')"
+        adb shell input tap $close_point
+        sleep 2
+        dump_ui
+        if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
+          echo "MobileLauncher remained foreground after dismissing the background system HOME ANR."
+          return 0
+        fi
+      else
+        echo "System HOME ANR is visible but MobileLauncher is not confirmed as resumed; waiting before retry."
+        local wait_point
+        wait_point="$(find_point 'Wait')"
+        adb shell input tap $wait_point
+        sleep 3
+      fi
     fi
   done
-  echo "Launcher did not reach its Home screen after retrying startup."
+  echo "MobileLauncher did not reach its Home screen after retrying startup."
+  adb shell dumpsys activity activities || true
   cat /tmp/mobile-launcher-ui.xml
   return 1
 }
