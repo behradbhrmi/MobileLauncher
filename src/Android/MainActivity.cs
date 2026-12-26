@@ -1419,7 +1419,7 @@ public sealed class MainActivity : Activity
         cell.LongClick += (_, args) =>
         {
             args.Handled = true;
-            ShowTaskbarPinActions(app);
+            ShowAppActions(app);
         };
         return cell;
     }
