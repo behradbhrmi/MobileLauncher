@@ -240,3 +240,15 @@ Validation gate: exact-head Android Release build, Core/prototype tests and emul
 A code review of the consolidated taskbar found that the pinned-app cell's long-press handler removed the pin immediately, bypassing the implemented action sheet. PR #98 now routes long-press to the action sheet and its emulator test explicitly verifies Launch, Unpin and App info before removing the pin. This is required for the Move earlier/later actions to be reachable as well.
 
 Dependency correction: PR #97 is merged into `feat/taskbar-display-preferences-v2`, not directly into `main`. PR #99 promotes the profile/archive foundation to `main`; after it lands, PR #98 must be retargeted to `main` so its Android runtime can merge without losing the profile dependency.
+
+
+### Emulator smoke diagnostics and startup hardening — 26 December 2026
+
+The v0.5.0 candidate's first fully instrumented emulator run confirmed that the launcher activity itself was healthy and resumed, but the emulator's background HOME app (Pixel/Nexus Launcher) raised a system ANR dialog. That unrelated dialog stole UI-automator focus and caused the smoke startup helper to retry until failure; the test had not yet reached Search or taskbar actions.
+
+- The diagnostic artifact now preserves the UI hierarchy, screenshots, logcat, input-method state, activity stack and window state on every emulator-smoke exit.
+- The startup helper now checks the exact `topResumedActivity` before responding to a system HOME ANR. It dismisses the unrelated HOME process only when MobileLauncher is confirmed as the resumed activity; otherwise it waits and retries.
+- Search input is reset deterministically and verified as exactly `settings` before result assertions.
+- Inline Search actions and taskbar pinning emit structured log markers so failures can be assigned to UI dispatch, callback entry, pin validation/persistence or workspace refresh.
+- The emulator diagnostics are uploaded even when the smoke test fails. The Android Release build and prototype/Chromium validation are independent gates and have passed on the preceding exact head; the new startup fix requires fresh exact-head validation before merge.
+- The v0.5.0 candidate APK is a CI artifact only. Do not publish a GitHub Release until exact-head Android emulator interaction smoke and prototype validation pass.
