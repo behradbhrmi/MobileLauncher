@@ -227,9 +227,16 @@ The parallel runtime branches have been consolidated to avoid competing MainActi
 - [PR #82](https://github.com/behradbhrmi/MobileLauncher/pull/82) and [PR #83](https://github.com/behradbhrmi/MobileLauncher/pull/83) are merged: versioned configuration model and safe quick-action capability catalog.
 - [PR #85](https://github.com/behradbhrmi/MobileLauncher/pull/85) is merged: emulator launches the app through its declared HOME intent; main-branch Android smoke passed after this change.
 - [PR #96](https://github.com/behradbhrmi/MobileLauncher/pull/96): adds Compact/Comfortable density and app-label preferences to the Core configuration model.
-- [PR #97](https://github.com/behradbhrmi/MobileLauncher/pull/97): adds per-profile taskbar configuration and profile archive round-trip/corruption tests.
+- [PR #97](https://github.com/behradbhrmi/MobileLauncher/pull/97): implements per-profile taskbar configuration and profile archive round-trip/corruption tests; it was merged into the stacked feature branch, not directly into `main`. [PR #99](https://github.com/behradbhrmi/MobileLauncher/pull/99) promotes this dependency into `main`.
 - [PR #98](https://github.com/behradbhrmi/MobileLauncher/pull/98): consolidated Android implementation—expanded taskbar, real app pins, 4/6/8/12 capacity, density and labels, accessible reorder/unpin/app-info actions, quick-action panel and visibility/order customization, plus active-profile and backup/restore integration.
 
-The earlier runtime PRs #81, #87, #88, #92, #93, #94 and #95 were closed as superseded by the consolidated #98 branch. The older #84 and #90 drafts were likewise superseded by #96 and #97. Their work is carried forward in #98 or the replacement Core PRs.
+The earlier runtime PRs #81, #87, #88, #92, #93, #94 and #95 were closed as superseded by the consolidated #98 branch. The older #84 and #90 drafts were likewise superseded by #96 and #97. PR #97 was merged into its stacked feature base; PR #99 is the promotion PR that brings its profile/archive changes into `main`. Their work is carried forward in #98 or the replacement Core PRs.
 
 Validation gate: exact-head Android Release build, Core/prototype tests and emulator interaction smoke must all pass on #98 before merging. The test covers app pinning from Search and Apps, expansion/collapse, capacity/density/labels, quick-action visibility/order and app restart persistence. The current published APK remains v0.4.1; no new taskbar APK has been released.
+
+
+### Follow-up review — 26 December 2026
+
+A code review of the consolidated taskbar found that the pinned-app cell's long-press handler removed the pin immediately, bypassing the implemented action sheet. PR #98 now routes long-press to the action sheet and its emulator test explicitly verifies Launch, Unpin and App info before removing the pin. This is required for the Move earlier/later actions to be reachable as well.
+
+Dependency correction: PR #97 is merged into `feat/taskbar-display-preferences-v2`, not directly into `main`. PR #99 promotes the profile/archive foundation to `main`; after it lands, PR #98 must be retargeted to `main` so its Android runtime can merge without losing the profile dependency.
