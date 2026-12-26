@@ -2082,7 +2082,7 @@ public sealed class MainActivity : Activity
                 FillViewport = false,
                 VerticalScrollBarEnabled = true
             };
-            scroll.AddView(workspace, new ScrollView.LayoutParams(
+            scroll.AddView(workspace, new global::Android.Widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
             dock.AddView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, 0, 1));
