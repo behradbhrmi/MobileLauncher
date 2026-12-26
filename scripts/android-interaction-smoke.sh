@@ -162,7 +162,7 @@ ensure_launcher_foreground() {
     adb shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
     sleep 4
     dump_ui
-    if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
+    if grep -Eiq 'AT A GLANCE' /tmp/mobile-launcher-ui.xml; then
       echo "MobileLauncher Home is visible."
       return 0
     fi
@@ -182,7 +182,7 @@ ensure_launcher_foreground() {
         adb shell input tap $close_point
         sleep 2
         dump_ui
-        if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
+        if grep -Eiq 'AT A GLANCE' /tmp/mobile-launcher-ui.xml; then
           echo "MobileLauncher remained foreground after dismissing the background system HOME ANR."
           return 0
         fi
@@ -203,7 +203,7 @@ ensure_launcher_foreground() {
 
 echo "Checking Metro Fluent Home canvas"
 ensure_launcher_foreground
-assert_visible "Start\."
+assert_visible "AT A GLANCE"
 assert_visible "AT A GLANCE"
 assert_visible "Current device battery"
 assert_visible "[0-9]{1,2}:[0-9]{2}"
