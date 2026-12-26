@@ -105,6 +105,15 @@ adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowRequested=true
   adb shell dumpsys input_method
   exit 1
 }
+echo "Checking Search app identity and inline actions"
+adb shell input text 'settings'
+sleep 3
+assert_visible 'Settings app icon'
+assert_visible 'Open search result'
+assert_visible 'Pin search result'
+tap_node 'Pin search result' 'Pin Settings directly from Search'
+assert_visible 'Settings'
+tap_node 'Search' 'Return to Search after pinning'
 adb shell input keyevent 4
 sleep 1
 
@@ -120,6 +129,11 @@ print(f'Visible launchable app rows: {len(rows)}')
 if len(rows) < 5:
     raise SystemExit('App Library did not expose at least 5 launchable apps')
 PY
+long_press_node 'Long press for app actions' 'an installed app cell'
+assert_visible 'Launch'
+assert_visible 'Pin to Home'
+assert_visible 'App info'
+tap_node 'Cancel' 'Dismiss app actions'
 
 echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
@@ -129,6 +143,14 @@ tap_node 'Theme' 'Theme setting'
 assert_visible 'Light'
 tap_node 'Theme' 'Theme setting (restore dark)'
 assert_visible 'Dark'
+echo "Checking persistent Home tile density choices"
+tap_node 'Tile density' 'Home tile density setting'
+assert_visible 'Compact'
+tap_node 'Compact' 'Compact tile density'
+assert_visible 'compact'
+tap_node 'Tile density' 'Home tile density setting'
+tap_node 'Balanced' 'Balanced tile density'
+assert_visible 'balanced'
 
 echo "Checking App Library under larger font scale and forced RTL"
 adb shell settings put system font_scale 1.3

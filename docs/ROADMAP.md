@@ -153,3 +153,32 @@ This section supersedes earlier dated status entries above where they conflict.
 - Review Home density at realistic tile counts and different phone heights; do not fabricate glance data.
 - Validate Apps with large catalogs, long labels, RTL, font scaling, and both Grid/List layouts.
 - Automated emulator validation is not a substitute for user physical-device acceptance.
+
+
+## v0.4.1 device screenshot review — 26 December 2026
+
+Five new screenshots are recorded in `docs/test-results/v0.4.1/`. The detailed review and acceptance criteria are in [V0_4_1_SCREENSHOT_POLISH.md](design/V0_4_1_SCREENSHOT_POLISH.md).
+
+- Search Apps results must show each installed app's actual launcher icon rather than a repeated category glyph.
+- Every Search result row must preview its available actions in place: Open and Pin for apps; Open and Options for Home tiles; Open and Share for files/media. Other categories expose only actions they actually support.
+- Home tiles need a coherent content hierarchy, predictable sizing and spacing, and user-selectable Compact/Balanced/Comfortable density that does not alter saved tile size/order.
+- Apps grid density and Customize surface weight remain follow-up polish items. Verify Customize's final profile actions remain reachable above the dock.
+- The active XP Nostalgia pack in the screenshots should have its own intentional identity; do not make all packs share identical large blue cards.
+- Follow-on tile work includes per-tile accent controls, richer real-data providers, freshness/privacy states, better edit previews, undo, and optional secondary dashboard. These remain planned until implemented and validated.
+- Physical-device acceptance remains pending; screenshots are visual evidence, not automated interaction proof.
+
+- The Apps catalog now remembers Grid/List mode, adapts grid columns on wider screens, and exposes Launch / Pin to Home / App info from a long-press context surface. Emulator smoke coverage is extended for the Search app icon/actions, app context actions and Home tile density.
+
+
+### Detailed v0.4.1 screenshot findings (26 Dec)
+
+The five images in `docs/test-results/v0.4.1/` have now been reviewed at full resolution and the specific observations are documented in [V0_4_1_SCREENSHOT_POLISH.md](design/V0_4_1_SCREENSHOT_POLISH.md).
+
+- Search: repeated generic icons for installed apps; no visible row actions; verify full result-list and Load more reachability.
+- Apps: real icons and alphabetic grouping work for 170 apps, but grid cells are tall; compact density and final-row reachability remain follow-up.
+- Home: sparse two-tile edit mode leaves large blank canvas; do not fabricate glance content. Compare sparse and populated mixed-size layouts.
+- Customize: Restore profile is only partly visible in the screenshot; verify full scroll reachability and clickability rather than assuming dock overlap.
+- Theme: screenshot's XP Nostalgia saturated-blue treatment must remain pack-specific and consistent across destinations.
+
+
+- Apps grid follow-up: tightened phone grid cells from 104dp to 96dp and app icon frames from 44dp to 40dp after reviewing the 170-app screenshot; retain List mode and verify font-scale/RTL accessibility.

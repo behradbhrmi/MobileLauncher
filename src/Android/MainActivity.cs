@@ -55,6 +55,7 @@ public sealed class MainActivity : Activity
         base.OnCreate(savedInstanceState);
         var preferences = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private);
         _lightTheme = preferences?.GetBoolean("light-theme", false) ?? false;
+        _appsGridView = preferences?.GetBoolean("apps-grid-view", true) ?? true;
         _appCatalog = new InstalledAppCatalog(PackageManager!);
         _searchCoordinator = new SearchCoordinator([
             new InstalledAppsSearchProvider(_appCatalog),
@@ -617,12 +618,13 @@ public sealed class MainActivity : Activity
     {
         var tiles = source.OrderBy(x => x.Order).ToArray();
         var columns = GetHomeTileColumnCount();
+        var tileGap = GetTileGapDp();
         var index = 0;
         while (index < tiles.Length)
         {
             if (tiles[index].Size is LauncherTileSize.Wide or LauncherTileSize.Large)
             {
-                body.AddView(CreateTile(tiles[index]), MatchWrap(bottom: 10));
+                body.AddView(CreateTile(tiles[index]), MatchWrap(bottom: tileGap));
                 index++;
                 continue;
             }
@@ -634,7 +636,7 @@ public sealed class MainActivity : Activity
                 tiles[index].Size is not (LauncherTileSize.Wide or LauncherTileSize.Large))
             {
                 if (rowItems > 0)
-                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(8), Dp(1)));
+                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(tileGap), Dp(1)));
                 row.AddView(CreateTile(tiles[index]), new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WrapContent, 1));
                 rowItems++;
@@ -644,12 +646,12 @@ public sealed class MainActivity : Activity
             while (rowItems < columns)
             {
                 if (rowItems > 0)
-                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(8), Dp(1)));
+                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(tileGap), Dp(1)));
                 row.AddView(new View(this), new LinearLayout.LayoutParams(0, Dp(1), 1));
                 rowItems++;
             }
 
-            body.AddView(row, MatchWrap(bottom: 10));
+            body.AddView(row, MatchWrap(bottom: tileGap));
         }
     }
 
@@ -889,23 +891,37 @@ public sealed class MainActivity : Activity
         var row = new LinearLayout(this)
         {
             Orientation = Orientation.Horizontal,
-            Background = RoundedSurface(_surface, 14),
+            Background = RoundedSurface(_surface, 16),
             Clickable = true,
             Focusable = true,
             ContentDescription = result.Title + ". " + result.Description
         };
         row.SetGravity(GravityFlags.CenterVertical);
-        row.SetPadding(Dp(12), Dp(11), Dp(12), Dp(11));
-        var identity = new TextView(this)
+        row.SetPadding(Dp(10), Dp(10), Dp(8), Dp(10));
+
+        var hasIdentityIcon = false;
+        if (result.Category == SearchCategory.Apps && !string.IsNullOrWhiteSpace(result.ActionKey))
         {
-            Text = SearchCategoryGlyph(result.Category),
-            TextSize = 18,
-            Gravity = GravityFlags.Center,
-            ContentDescription = result.Category.ToString()
-        };
-        identity.SetTextColor(_accent);
-        identity.Background = RoundedSurface(_canvas, 10);
-        if (!string.IsNullOrWhiteSpace(result.ThumbnailUri) &&
+            try
+            {
+                var drawable = PackageManager?.GetApplicationIcon(result.ActionKey);
+                if (drawable is not null)
+                {
+                    var appIcon = new ImageView(this) { ContentDescription = result.Title + " app icon" };
+                    appIcon.SetImageDrawable(drawable);
+                    appIcon.SetScaleType(ImageView.ScaleType.FitCenter);
+                    row.AddView(appIcon, new LinearLayout.LayoutParams(Dp(44), Dp(44))
+                    { RightMargin = Dp(10) });
+                    hasIdentityIcon = true;
+                }
+            }
+            catch (global::Android.Content.PM.PackageManager.NameNotFoundException)
+            {
+                // A package can be removed between indexing and rendering; use the category fallback.
+            }
+        }
+
+        if (!hasIdentityIcon && !string.IsNullOrWhiteSpace(result.ThumbnailUri) &&
             (result.Category is SearchCategory.Photos or SearchCategory.Videos))
         {
             var thumbnailFrame = new FrameLayout(this)
@@ -931,20 +947,45 @@ public sealed class MainActivity : Activity
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
             thumbnailFrame.AddView(thumbnail, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
-            row.AddView(thumbnailFrame, new LinearLayout.LayoutParams(Dp(48), Dp(48)) { RightMargin = Dp(12) });
+            row.AddView(thumbnailFrame, new LinearLayout.LayoutParams(Dp(48), Dp(48))
+            { RightMargin = Dp(10) });
             LoadSearchThumbnailAsync(thumbnail, placeholder, result.ThumbnailUri);
+            hasIdentityIcon = true;
         }
-        else
+
+        if (!hasIdentityIcon)
         {
-            row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { RightMargin = Dp(12) });
+            var identity = new TextView(this)
+            {
+                Text = SearchCategoryGlyph(result.Category),
+                TextSize = 18,
+                Gravity = GravityFlags.Center,
+                ContentDescription = result.Category.ToString()
+            };
+            identity.SetTextColor(_accent);
+            identity.Background = RoundedSurface(_canvas, 10);
+            row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40))
+            { RightMargin = Dp(10) });
         }
+
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetGravity(GravityFlags.CenterVertical);
-        var title = new TextView(this) { Text = result.Title, TextSize = 14, Typeface = Typeface.DefaultBold, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
+        var title = new TextView(this)
+        {
+            Text = result.Title,
+            TextSize = 14,
+            Typeface = Typeface.DefaultBold,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
         title.SetMaxLines(2);
         title.SetTextColor(_primary);
-        var description = new TextView(this) { Text = result.Description, TextSize = 11, Ellipsize = global::Android.Text.TextUtils.TruncateAt.End };
-        description.SetMaxLines(2);
+        var description = new TextView(this)
+        {
+            Text = result.Description,
+            TextSize = 11,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
+        description.SetMaxLines(1);
         description.SetTextColor(_muted);
         labels.AddView(title);
         if (!string.IsNullOrWhiteSpace(result.Description)) labels.AddView(description);
@@ -963,8 +1004,83 @@ public sealed class MainActivity : Activity
         row.ContentDescription = result.Title + ". " + result.Description +
             (string.IsNullOrWhiteSpace(result.Metadata) ? string.Empty : ". " + result.Metadata);
         row.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+
+        var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        actions.SetGravity(GravityFlags.CenterVertical);
+        actions.AddView(CreateSearchResultAction("Open", () => OpenSearchResult(result), true),
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48)));
+        switch (result.Category)
+        {
+            case SearchCategory.Apps when !string.IsNullOrWhiteSpace(result.ActionKey):
+                actions.AddView(CreateSearchResultAction("Pin", () =>
+                {
+                    var group = _state.Groups.OrderBy(x => x.Order).FirstOrDefault();
+                    if (group is not null)
+                        PinApp(new InstalledApp(result.ActionKey!, result.Title), group.Id);
+                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
+                { LeftMargin = Dp(4) });
+                break;
+            case SearchCategory.Home:
+                actions.AddView(CreateSearchResultAction("Options", () =>
+                {
+                    var tile = _state.Groups.SelectMany(x => x.Tiles)
+                        .FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, result.ActionKey));
+                    if (tile is not null) ShowTileOptions(tile);
+                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
+                { LeftMargin = Dp(4) });
+                break;
+            case SearchCategory.Files:
+            case SearchCategory.Photos:
+            case SearchCategory.Videos:
+            case SearchCategory.Audio:
+                actions.AddView(CreateSearchResultAction("Share", () => ShareSearchResult(result)),
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
+                    { LeftMargin = Dp(4) });
+                break;
+        }
+        row.AddView(actions, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
+        { LeftMargin = Dp(6) });
         row.Click += (_, _) => OpenSearchResult(result);
         return row;
+    }
+
+    private View CreateSearchResultAction(string label, Action action, bool primary = false)
+    {
+        var button = new TextView(this)
+        {
+            Text = label,
+            TextSize = 10,
+            Typeface = Typeface.DefaultBold,
+            Gravity = GravityFlags.Center,
+            Clickable = true,
+            Focusable = true,
+            ContentDescription = label + " search result"
+        };
+        button.SetTextColor(primary ? _canvas : _accent);
+        button.SetPadding(Dp(8), 0, Dp(8), 0);
+        button.Background = RoundedSurface(primary ? _accent : _canvas, 10);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    private void ShareSearchResult(SearchResult result)
+    {
+        if (string.IsNullOrWhiteSpace(result.ActionKey)) return;
+        try
+        {
+            var share = new global::Android.Content.Intent(global::Android.Content.Intent.ActionSend);
+            share.SetType(string.IsNullOrWhiteSpace(result.Icon) ? "*/*" : result.Icon);
+            share.PutExtra(global::Android.Content.Intent.ExtraStream,
+                global::Android.Net.Uri.Parse(result.ActionKey));
+            share.PutExtra(global::Android.Content.Intent.ExtraSubject, result.Title);
+            share.AddFlags(global::Android.Content.ActivityFlags.GrantReadUriPermission);
+            StartActivity(global::Android.Content.Intent.CreateChooser(share, "Share " + result.Title));
+        }
+        catch (global::Android.Content.ActivityNotFoundException)
+        {
+            Toast.MakeText(this, "No app can share this item.", ToastLength.Short)?.Show();
+        }
     }
 
     private void LoadSearchThumbnailAsync(ImageView image, TextView placeholder, string uriText)
@@ -1089,7 +1205,7 @@ public sealed class MainActivity : Activity
                 var sectionApps = section.ToArray();
                 if (_appsGridView)
                 {
-                    const int columns = 3;
+                    var columns = GetAppLibraryColumnCount();
                     for (var index = 0; index < sectionApps.Length; index += columns)
                     {
                         var gridRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
@@ -1098,7 +1214,7 @@ public sealed class MainActivity : Activity
                         {
                             if (index + column < sectionApps.Length)
                                 gridRow.AddView(CreateAppGridCell(sectionApps[index + column]),
-                                    new LinearLayout.LayoutParams(0, Dp(112), 1)
+                                    new LinearLayout.LayoutParams(0, Dp(96), 1)
                                     { LeftMargin = Dp(3), RightMargin = Dp(3), BottomMargin = Dp(8) });
                             else
                                 gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
@@ -1121,16 +1237,27 @@ public sealed class MainActivity : Activity
         AddSmallButton(controls, _appsGridView ? "✓ Grid" : "Grid", () =>
         {
             _appsGridView = true;
+            GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                ?.Edit()?.PutBoolean("apps-grid-view", true)?.Apply();
             Update();
         });
         AddSmallButton(controls, !_appsGridView ? "✓ List" : "List", () =>
         {
             _appsGridView = false;
+            GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
+                ?.Edit()?.PutBoolean("apps-grid-view", false)?.Apply();
             Update();
         });
         body.AddView(controls, MatchWrap(bottom: 8));
         input.TextChanged += (_, _) => Update();
         Update();
+    }
+
+    private int GetAppLibraryColumnCount()
+    {
+        var density = Resources?.DisplayMetrics?.Density ?? 1f;
+        var widthDp = (Resources?.DisplayMetrics?.WidthPixels ?? 0) / density;
+        return widthDp >= 600 ? 4 : 3;
     }
 
     private View CreateAppGridCell(InstalledApp app)
@@ -1141,15 +1268,16 @@ public sealed class MainActivity : Activity
             Background = RoundedSurface(_surface, 16),
             Clickable = true,
             Focusable = true,
-            ContentDescription = "Launch " + app.Label
+            LongClickable = true,
+            ContentDescription = "Launch " + app.Label + ". Long press for app actions."
         };
         cell.SetGravity(GravityFlags.Center);
-        cell.SetPadding(Dp(5), Dp(9), Dp(5), Dp(7));
+        cell.SetPadding(Dp(5), Dp(7), Dp(5), Dp(6));
         var icon = new ImageView(this) { ContentDescription = app.Label };
         try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
         catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
-        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(48), Dp(48)) { BottomMargin = Dp(5) });
+        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(40), Dp(40)) { BottomMargin = Dp(4) });
         var label = new TextView(this)
         {
             Text = app.Label,
@@ -1161,6 +1289,11 @@ public sealed class MainActivity : Activity
         label.SetTextColor(_primary);
         cell.AddView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
         cell.Click += (_, _) => LaunchApp(app.PackageName);
+        cell.LongClick += (_, args) =>
+        {
+            args.Handled = true;
+            ShowAppActions(app);
+        };
         return cell;
     }
 
@@ -1180,6 +1313,7 @@ public sealed class MainActivity : Activity
                 _editMode = true;
                 ShowScreen("home");
             })),
+            ("Tile density", GetTileDensityLabel(), (Action)ShowTileDensityPicker),
             ("Add apps to Home", "Choose installed apps to pin", (Action)(() =>
                 ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id))),
             ("Create group", "Organize your Start screen", (Action)CreateGroup));
@@ -1255,15 +1389,8 @@ public sealed class MainActivity : Activity
                 : $"{displayTitle}. {displayDetail}. Long press for tile options."
         };
         card.SetGravity(GravityFlags.CenterVertical);
-        var tileHeight = tile.Size switch
-        {
-            LauncherTileSize.Compact => 68,
-            LauncherTileSize.Standard => 86,
-            LauncherTileSize.Wide => 108,
-            LauncherTileSize.Large => 132,
-            _ => 86
-        };
-        card.SetPadding(Dp(18), Dp(tileHeight / 5), Dp(14), Dp(tileHeight / 5));
+        var tileHeight = GetTileHeight(tile.Size);
+        card.SetPadding(Dp(16), Dp(tileHeight / 6), Dp(14), Dp(tileHeight / 6));
         View symbol;
         if (tile.Content.Provider == "android")
         {
@@ -1279,12 +1406,25 @@ public sealed class MainActivity : Activity
             glyph.SetTextColor(_experiencePack.UseStrongTileColor ? Color.White : _accent);
             symbol = glyph;
         }
-        card.AddView(symbol, new LinearLayout.LayoutParams(Dp(42), Dp(46)));
+        card.AddView(symbol, new LinearLayout.LayoutParams(Dp(tile.Size is LauncherTileSize.Large ? 54 : 48), Dp(48)));
         var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
         labels.SetPadding(Dp(12), 0, 0, 0);
-        var title = new TextView(this) { Text = displayTitle, TextSize = tile.Content.Provider == "system" && tile.Content.Key == "clock" ? 23 : _experiencePack.BodySp + 2, Typeface = Typeface.DefaultBold };
+        var title = new TextView(this)
+        {
+            Text = displayTitle,
+            TextSize = tile.Content.Provider == "system" && tile.Content.Key == "clock" ? 25 : _experiencePack.BodySp + 2,
+            Typeface = Typeface.DefaultBold,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
+        title.SetMaxLines(1);
         title.SetTextColor(tileForeground);
-        var detail = new TextView(this) { Text = displayDetail, TextSize = 12 };
+        var detail = new TextView(this)
+        {
+            Text = displayDetail,
+            TextSize = 12,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
+        detail.SetMaxLines(tile.Size is LauncherTileSize.Compact ? 1 : 2);
         detail.SetTextColor(_experiencePack.UseStrongTileColor ? Color.Argb(220, 255, 255, 255) : _muted);
         labels.AddView(title);
         labels.AddView(detail);
@@ -1432,7 +1572,8 @@ public sealed class MainActivity : Activity
             Background = RoundedSurface(_surface, 14),
             Clickable = true,
             Focusable = true,
-            ContentDescription = "Launch " + app.Label
+            LongClickable = true,
+            ContentDescription = "Launch " + app.Label + ". Long press for app actions."
         };
         row.SetGravity(GravityFlags.CenterVertical);
         row.SetPadding(Dp(14), Dp(10), Dp(10), Dp(10));
@@ -1454,6 +1595,11 @@ public sealed class MainActivity : Activity
         label.SetTextColor(_primary);
         row.AddView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
         row.Click += (_, _) => LaunchApp(app.PackageName);
+        row.LongClick += (_, args) =>
+        {
+            args.Handled = true;
+            ShowAppActions(app);
+        };
         if (showPin)
         {
             var pin = new TextView(this) { Text = "+", TextSize = 24, Gravity = GravityFlags.Center, ContentDescription = "Pin " + app.Label };
@@ -1462,6 +1608,41 @@ public sealed class MainActivity : Activity
             pin.Click += (_, _) => ShowAppPickerForSingle(app);
         }
         return row;
+    }
+
+    private void ShowAppActions(InstalledApp app)
+    {
+        var options = new[] { "Launch", "Pin to Home", "App info" };
+        new AlertDialog.Builder(this)
+            .SetTitle(app.Label)
+            .SetItems(options, (_, args) =>
+            {
+                switch (args.Which)
+                {
+                    case 0:
+                        LaunchApp(app.PackageName);
+                        break;
+                    case 1:
+                        var group = _state.Groups.OrderBy(x => x.Order).FirstOrDefault();
+                        if (group is not null) PinApp(app, group.Id);
+                        break;
+                    case 2:
+                        try
+                        {
+                            var intent = new global::Android.Content.Intent(
+                                "android.settings.APPLICATION_DETAILS_SETTINGS",
+                                global::Android.Net.Uri.Parse("package:" + app.PackageName));
+                            StartActivity(intent);
+                        }
+                        catch (global::Android.Content.ActivityNotFoundException)
+                        {
+                            Toast.MakeText(this, "App details are not available on this device.", ToastLength.Short)?.Show();
+                        }
+                        break;
+                }
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
     }
 
     private void ShowAppPicker(string groupId)
@@ -1537,6 +1718,59 @@ public sealed class MainActivity : Activity
         });
         dialog.SetNegativeButton("Cancel", (_, _) => { });
         dialog.Show();
+    }
+
+    private void ShowTileDensityPicker()
+    {
+        var values = new[] { "Compact", "Balanced", "Comfortable" };
+        new AlertDialog.Builder(this)
+            .SetTitle("Home tile density")
+            .SetItems(values, (_, args) =>
+            {
+                var density = values[args.Which].ToLowerInvariant();
+                _state = _state with
+                {
+                    Preferences = _state.Preferences with { Density = density }
+                };
+                SaveState();
+                ShowScreen("customize");
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private string GetTileDensityLabel()
+    {
+        var value = _state.Preferences.Density;
+        return string.IsNullOrWhiteSpace(value)
+            ? "Balanced"
+            : char.ToUpperInvariant(value[0]) + value[1..].ToLowerInvariant();
+    }
+
+    private int GetTileGapDp() => _state.Preferences.Density.ToLowerInvariant() switch
+    {
+        "compact" => Math.Max(4, _experiencePack.TileGapDp - 2),
+        "comfortable" => _experiencePack.TileGapDp + 4,
+        _ => _experiencePack.TileGapDp
+    };
+
+    private int GetTileHeight(LauncherTileSize size)
+    {
+        var baseHeight = size switch
+        {
+            LauncherTileSize.Compact => 68,
+            LauncherTileSize.Standard => 86,
+            LauncherTileSize.Wide => 108,
+            LauncherTileSize.Large => 132,
+            _ => 86
+        };
+        var adjustment = _state.Preferences.Density.ToLowerInvariant() switch
+        {
+            "compact" => -10,
+            "comfortable" => 12,
+            _ => 0
+        };
+        return Math.Max(56, baseHeight + adjustment);
     }
 
     private void MoveTile(LauncherTile tile, int direction)
