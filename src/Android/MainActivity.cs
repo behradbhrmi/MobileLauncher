@@ -699,6 +699,14 @@ public sealed class MainActivity : Activity
             }
         }
 
+        var homeTileCount = _state.Groups.Sum(group => group.Tiles.Count);
+        if (!_editMode && homeTileCount < 4)
+        {
+            var addTile = CreateActionSurface("+", "Add to Home", "Pin apps and build your Start canvas");
+            addTile.Click += (_, _) => ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id);
+            body.AddView(addTile, MatchWrap(top: 6, bottom: 8));
+        }
+
         if (_editMode)
         {
             var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
@@ -780,33 +788,20 @@ public sealed class MainActivity : Activity
         {
             SearchCategory.Photos, SearchCategory.Videos, SearchCategory.Audio
         };
-        if (mediaPermissions.Any(category => !HasMediaPermission(category)))
+        var pendingSources = mediaPermissions.Any(category => !HasMediaPermission(category))
+            || GetSelectedDocumentTree() is null
+            || !HasContactsPermission()
+            || !HasCalendarPermission();
+        if (pendingSources)
         {
-            AddText(body, "Search your photos, videos and audio files when you choose to grant media access.", 12, _muted, false, 0, 6);
-            var permissionActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            AddSmallButton(permissionActions, "Enable media search", RequestMediaSearchPermissions);
-            body.AddView(permissionActions, MatchWrap(bottom: 12));
-        }
-        if (GetSelectedDocumentTree() is null)
-        {
-            AddText(body, "Search documents in a folder you choose. Access stays limited to that folder.", 12, _muted, false, 0, 4);
-            var documentActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            AddSmallButton(documentActions, "Choose document folder", ChooseDocumentFolder);
-            body.AddView(documentActions, MatchWrap(bottom: 8));
-        }
-        if (!HasContactsPermission())
-        {
-            AddText(body, "Contacts search is optional and stays on this device.", 12, _muted, false, 0, 4);
-            var contactActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            AddSmallButton(contactActions, "Enable contacts search", RequestContactsSearchPermission);
-            body.AddView(contactActions, MatchWrap(bottom: 8));
-        }
-        if (!HasCalendarPermission())
-        {
-            AddText(body, "Calendar search is optional and stays on this device.", 12, _muted, false, 0, 4);
-            var calendarActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            AddSmallButton(calendarActions, "Enable calendar search", RequestCalendarSearchPermission);
-            body.AddView(calendarActions, MatchWrap(bottom: 8));
+            var sourceCount = mediaPermissions.Count(category => !HasMediaPermission(category))
+                + (GetSelectedDocumentTree() is null ? 1 : 0)
+                + (!HasContactsPermission() ? 1 : 0)
+                + (!HasCalendarPermission() ? 1 : 0);
+            var sources = CreateActionSurface("☷", "Search sources",
+                $"{sourceCount} optional sources · Choose what Search can access");
+            sources.Click += (_, _) => ShowSearchSourcesDialog();
+            body.AddView(sources, MatchWrap(bottom: 10));
         }
         var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
         body.AddView(results, MatchWrap());
@@ -914,6 +909,34 @@ public sealed class MainActivity : Activity
         SearchCategory.Web => "◎",
         _ => "•"
     };
+
+    private void ShowSearchSourcesDialog()
+    {
+        var actions = new List<(string Label, Action Run)>();
+        if (new[] { SearchCategory.Photos, SearchCategory.Videos, SearchCategory.Audio }
+            .Any(category => !HasMediaPermission(category)))
+            actions.Add(("Photos, videos and audio", RequestMediaSearchPermissions));
+        if (GetSelectedDocumentTree() is null)
+            actions.Add(("Choose a documents folder", ChooseDocumentFolder));
+        if (!HasContactsPermission())
+            actions.Add(("Enable contacts search", RequestContactsSearchPermission));
+        if (!HasCalendarPermission())
+            actions.Add(("Enable calendar search", RequestCalendarSearchPermission));
+
+        if (actions.Count == 0)
+        {
+            Toast.MakeText(this, "All optional Search sources are already configured.", ToastLength.Short)?.Show();
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+            .SetTitle("Search sources")
+            .SetMessage("Choose optional sources to add. Android permissions are requested only when you select a source.")
+            .SetItems(actions.Select(item => item.Label).ToArray(), (_, args) =>
+                actions[args.Which].Run())
+            .SetNegativeButton("Close", (_, _) => { })
+            .Show();
+    }
 
     private void RenderSearchGroup(LinearLayout body)
     {
