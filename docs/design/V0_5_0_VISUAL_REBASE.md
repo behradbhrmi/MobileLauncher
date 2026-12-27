@@ -95,3 +95,17 @@ Important compatibility note:
 - This changes the starter layout for fresh installs and reset-to-default states. Existing user-customized or persisted Home layouts must not be silently rewritten; their tile sizes and order remain user-owned.
 
 Acceptance remains open. The next visual iteration should improve the useful Home canvas without inventing or auto-pinning apps the user did not choose, then capture new emulator screenshots and review the result at multiple phone widths.
+
+
+## Compact dock refinement — 2026-12-27
+
+The first emulator review confirmed that the Home canvas improved, but the compact navigation still read as four disconnected controls plus a detached expansion button. The dock has now been revised in the visual-rebase branch:
+
+- One floating, rounded Fluent surface contains all four primary destinations.
+- Home, Search, Apps and Customize use equal-width, vertically aligned icon/label controls.
+- The selected destination receives a restrained tonal surface, brighter icon and stronger label weight; inactive destinations remain quieter.
+- A subtle divider separates the expansion handle while keeping it inside the same dock surface.
+- The dock keeps a consistent touch-sized control height and outer horizontal clearance; the Android system gesture area remains outside the dock.
+- Light and dark surfaces use separate tonal values.
+
+Acceptance still requires an exact-head Android Release build and emulator interaction/screenshot review. The visual appearance has not yet been re-checked on the emulator after this change; do not treat the implementation commit as visual sign-off.
