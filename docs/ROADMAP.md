@@ -218,3 +218,63 @@ The Core configuration and quick-action catalog tracks passed their exact-head A
 - [PR #92](https://github.com/behradbhrmi/MobileLauncher/pull/92): taskbar interaction coverage is now based on the runtime branch, so its APK includes the actual taskbar controls. It verifies app pinning, expansion, capacity presets, density and labels. PR #89 was closed because it was based on main without the taskbar runtime it attempted to test.
 - [PR #93](https://github.com/behradbhrmi/MobileLauncher/pull/93): integrates the Android quick-action panel into the expanded taskbar below pinned apps, with a scrollable workspace and assertions for the supported system actions. Exact-head validation is pending.
 - The Search smoke sequence was corrected: pin to Taskbar first while Search remains visible, then perform the separate Pin-to-Home action, which navigates to Home. This removes a false failure caused by trying to access a Search-row action after navigating away.
+
+
+### Consolidated taskbar implementation — 26 December 2026
+
+The parallel runtime branches have been consolidated to avoid competing MainActivity changes and redundant emulator runs.
+
+- [PR #82](https://github.com/behradbhrmi/MobileLauncher/pull/82) and [PR #83](https://github.com/behradbhrmi/MobileLauncher/pull/83) are merged: versioned configuration model and safe quick-action capability catalog.
+- [PR #85](https://github.com/behradbhrmi/MobileLauncher/pull/85) is merged: emulator launches the app through its declared HOME intent; main-branch Android smoke passed after this change.
+- [PR #96](https://github.com/behradbhrmi/MobileLauncher/pull/96): adds Compact/Comfortable density and app-label preferences to the Core configuration model.
+- [PR #97](https://github.com/behradbhrmi/MobileLauncher/pull/97): implements per-profile taskbar configuration and profile archive round-trip/corruption tests; it was merged into the stacked feature branch, not directly into `main`. [PR #99](https://github.com/behradbhrmi/MobileLauncher/pull/99) promotes this dependency into `main`.
+- [PR #98](https://github.com/behradbhrmi/MobileLauncher/pull/98): consolidated Android implementation—expanded taskbar, real app pins, 4/6/8/12 capacity, density and labels, accessible reorder/unpin/app-info actions, quick-action panel and visibility/order customization, plus active-profile and backup/restore integration.
+
+The earlier runtime PRs #81, #87, #88, #92, #93, #94 and #95 were closed as superseded by the consolidated #98 branch. The older #84 and #90 drafts were likewise superseded by #96 and #97. PR #97 was merged into its stacked feature base; PR #99 is the promotion PR that brings its profile/archive changes into `main`. Their work is carried forward in #98 or the replacement Core PRs.
+
+Validation gate: exact-head Android Release build, Core/prototype tests and emulator interaction smoke must all pass on #98 before merging. The test covers app pinning from Search and Apps, expansion/collapse, capacity/density/labels, quick-action visibility/order and app restart persistence. The current published APK remains v0.4.1; no new taskbar APK has been released.
+
+
+### Follow-up review — 26 December 2026
+
+A code review of the consolidated taskbar found that the pinned-app cell's long-press handler removed the pin immediately, bypassing the implemented action sheet. PR #98 now routes long-press to the action sheet and its emulator test explicitly verifies Launch, Unpin and App info before removing the pin. This is required for the Move earlier/later actions to be reachable as well.
+
+Dependency correction: PR #97 is merged into `feat/taskbar-display-preferences-v2`, not directly into `main`. PR #99 promotes the profile/archive foundation to `main`; after it lands, PR #98 must be retargeted to `main` so its Android runtime can merge without losing the profile dependency.
+
+
+### Emulator smoke diagnostics and startup hardening — 26 December 2026
+
+The v0.5.0 candidate's first fully instrumented emulator run confirmed that the launcher activity itself was healthy and resumed, but the emulator's background HOME app (Pixel/Nexus Launcher) raised a system ANR dialog. That unrelated dialog stole UI-automator focus and caused the smoke startup helper to retry until failure; the test had not yet reached Search or taskbar actions.
+
+- The diagnostic artifact now preserves the UI hierarchy, screenshots, logcat, input-method state, activity stack and window state on every emulator-smoke exit.
+- The startup helper now checks the exact `topResumedActivity` before responding to a system HOME ANR. It dismisses the unrelated HOME process only when MobileLauncher is confirmed as the resumed activity; otherwise it waits and retries.
+- Search input is reset deterministically and verified as exactly `settings` before result assertions.
+- Inline Search actions and taskbar pinning emit structured log markers so failures can be assigned to UI dispatch, callback entry, pin validation/persistence or workspace refresh.
+- The emulator diagnostics are uploaded even when the smoke test fails. The Android Release build and prototype/Chromium validation are independent gates and have passed on the preceding exact head; the new startup fix requires fresh exact-head validation before merge.
+- The v0.5.0 candidate APK is a CI artifact only. Do not publish a GitHub Release until exact-head Android emulator interaction smoke and prototype validation pass.
+
+A subsequent exact-head run passed the startup stage and reached Search. Its saved screenshots/XML proved the remaining apparent Taskbar-click failure was also a test-coordinate issue: the software keyboard still covered the lower result row, so the scripted tap landed on the keyboard's `m` key and changed `settings` to `settingsm`. The previous assertion accepted this because it checked for a substring rather than exact equality. The smoke sequence now requires the EditText value to equal exactly `settings`, dismisses the IME, confirms it is hidden and rechecks the query before locating or tapping inline result actions. This makes the tap target visible and the query assertion fail closed.
+
+The next run confirmed the Back key successfully hid the keyboard and left the Search result actions visible. The test's hidden-keyboard assertion was itself too broad: matching `isInputViewShown=true` also matched the stale service diagnostic `mIsInputViewShown=true`, even while `mInputShown=false` and the IME window was not visible. The guard now checks the authoritative `mInputShown` / `mShowInputRequested` flags, avoiding that false positive.
+
+With the IME hidden and the exact query preserved, the next emulator run successfully tapped the Search Taskbar action and verified the expanded workspace, pinned Settings app and four quick actions. It then exposed a separate test assumption: Android Back cleared Search-field focus but did not collapse the expanded taskbar. The script now uses the explicit Collapse taskbar control and asserts the resulting compact state, rather than relying on Back to perform a taskbar-specific action.
+
+The next run confirmed the Search Taskbar action and expanded taskbar state, but showed that refreshing Search after pinning can bring the IME back while the Search field retains focus. The IME switcher then occupies the same lower-right interaction area as the taskbar expansion handle. The smoke sequence now hides the IME again, navigates to Home to clear Search focus, verifies the IME stays hidden, and only then collapses the taskbar. This avoids treating the Android input-method chooser as a taskbar-control failure.
+
+The full interaction run then reached the App Library and exposed a real runtime defect: App-grid long-press was incorrectly wired to the taskbar-only action sheet. That sheet returns immediately for apps that are not already pinned, so users could not reach Pin to Home / Pin to Taskbar / App info from an unpinned app. The handler now routes App Library long-press to the general installed-app action sheet; taskbar-pin long-press remains on its dedicated reorder/unpin sheet.
+
+After the App Library handler correction, the app-action sheet became reachable and its Launch / Pin to Home / Pin to Taskbar / App info assertions passed. The remaining failure was in the test itself: it attempted to recover the selected app's label from the accessibility tree after the dialog had replaced the grid. The script now selects a fully visible app cell and records its label and coordinates before long-pressing, avoiding partially clipped bottom-row targets and reading the label from a dialog-only hierarchy.
+
+The next run successfully opened the App Library action sheet, pinned an app to the taskbar, and completed the label-visibility menu assertions up to Customize navigation. It then showed that the test assumed all Customize settings were in the initial viewport, while Taskbar and profile controls are below the fold. A bounded scroll-to-element helper now searches down and back up before tapping these off-screen settings, including taskbar capacity/density, labels, quick actions, tile density, profiles and restore.
+
+The scroll helper reached the App labels row and toggled the preference successfully. The follow-up assertion then failed because the preference update rebuilds Customize and resets its scroll position to the top; the new value was simply off-screen. A separate scroll-until-visible assertion helper now verifies post-update values without tapping or toggling the setting again.
+
+A later settings pass verified Home/App Library label toggling, capacity selection and density selection, then caught one remaining unconverted direct tap in the script: the second App labels control used the old non-scrolling helper. It now uses the same scroll-to-element path as the other off-screen Customize controls.
+
+The final settings pass had a duplicate App labels sequence later in the script that still used direct taps/assertions after Customize rerender. Both occurrences now use the scroll-aware action and visibility helpers, not only the first pass.
+
+The next pass successfully validated taskbar density and label visibility in both directions. It then hit another post-rerender viewport assumption: the Quick actions summary is below the initial Customize viewport. Its assertion now scrolls to the visible summary before opening the ordering/visibility editor.
+
+The quick-action visibility/order checks now pass, including saving five enabled actions and restoring the four-action selection. The following Home tile-density check exposed a clipped-target edge case: the scroll helper accepted a matching row whose bounds were only a few pixels tall at the viewport edge. The helper now requires a usable, fully visible target rectangle before tapping and keeps scrolling otherwise.
+
+The full settings flow now passes capacity, density, labels, quick-action visibility/order, Home tile density, and profile creation/switch/restart/deletion. The final dock-clearance assertion then caught a test-helper mistake: it used the tap helper on Restore profile, opening the restore flow before measuring the row. It now scrolls the row into view without activating it, then measures its bounds against the Customize dock.

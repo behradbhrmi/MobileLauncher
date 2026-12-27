@@ -141,3 +141,21 @@ Persist a versioned config: ordered stable app IDs, quick-action IDs, capacity/d
 - Taskbar capacity/density/label preferences have both a platform-neutral model and an Android UI implementation under review; reconcile these paths into one persisted configuration before release.
 - Profile backup/restore is being extended to preserve taskbar configuration independently per profile. Android export/import wiring must pass the active profile's taskbar config to the archive codec.
 - Emulator startup uses the declared HOME intent filter. A passing build alone is insufficient: the taskbar pin/expand/customize/reorder smoke checks must pass before release.
+
+
+## Consolidated runtime implementation
+
+The Android implementation is now consolidated in PR #98 rather than spread across competing MainActivity branches. It includes:
+- Pinned-app workspace and 4/6/8/12 capacity selection.
+- Compact/Comfortable density and app-label visibility.
+- Long-press actions for launch, move earlier/later, unpin and App info.
+- Scrollable quick-action area with safe Android panel/Settings destinations.
+- Customize controls for quick-action visibility and order.
+- Per-profile taskbar state, with backup export/import carrying pins and quick-action IDs.
+
+The current acceptance gate is exact-head Android Release build plus emulator interaction coverage. Physical-device acceptance still follows a published GitHub Release.
+
+
+## Runtime review follow-up
+
+The pinned-app long-press now opens the action sheet (Launch, Move earlier/later, Unpin, App info) instead of immediately unpinning. The emulator acceptance script checks the menu and explicitly selects Unpin. This keeps reorder and App info reachable from the expanded taskbar.

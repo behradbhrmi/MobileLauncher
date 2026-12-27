@@ -3,6 +3,35 @@ set -euo pipefail
 
 PACKAGE="com.behradbhrmi.mobilelauncher"
 DUMP="/sdcard/mobile-launcher-interactions.xml"
+DIAG_DIR="artifacts/android-smoke-diagnostics"
+mkdir -p "$DIAG_DIR"
+adb logcat -c || true
+
+capture_checkpoint() {
+  local name="$1"
+  local safe_name
+  safe_name="$(printf '%s' "$name" | tr -cs 'A-Za-z0-9._-' '_')"
+  dump_ui
+  cp /tmp/mobile-launcher-ui.xml "$DIAG_DIR/${safe_name}.xml"
+  adb exec-out screencap -p > "$DIAG_DIR/${safe_name}.png" || true
+  echo "Captured emulator checkpoint: $safe_name"
+}
+
+capture_diagnostics_on_exit() {
+  local status="$?"
+  mkdir -p "$DIAG_DIR"
+  dump_ui >/dev/null 2>&1 || true
+  cp /tmp/mobile-launcher-ui.xml "$DIAG_DIR/final-ui.xml" 2>/dev/null || true
+  adb exec-out screencap -p > "$DIAG_DIR/final-screen.png" 2>/dev/null || true
+  adb logcat -d -v threadtime > "$DIAG_DIR/logcat.txt" 2>&1 || true
+  adb shell dumpsys input_method > "$DIAG_DIR/input-method.txt" 2>&1 || true
+  adb shell dumpsys activity activities > "$DIAG_DIR/activities.txt" 2>&1 || true
+  adb shell dumpsys window windows > "$DIAG_DIR/windows.txt" 2>&1 || true
+  printf 'exit_status=%s\n' "$status" > "$DIAG_DIR/result.txt"
+  echo "Emulator diagnostics saved to $DIAG_DIR (exit=$status)"
+  return "$status"
+}
+trap capture_diagnostics_on_exit EXIT
 
 dump_ui() {
   adb shell uiautomator dump --compressed "$DUMP" >/dev/null
@@ -41,6 +70,71 @@ tap_node() {
   sleep 1
 }
 
+scroll_to_node() {
+  local pattern="$1"
+  local description="${2:-$pattern}"
+  local direction
+  local attempt
+  for direction in down up; do
+    for attempt in 1 2 3 4 5 6; do
+      dump_ui
+      if python3 - "$pattern" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+pattern=re.compile(sys.argv[1], re.I)
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+for node in root.iter('node'):
+    value=node.attrib.get('text','')+' '+node.attrib.get('content-desc','')
+    if not pattern.search(value):
+        continue
+    match=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.attrib.get('bounds',''))
+    if not match:
+        continue
+    x1,y1,x2,y2=map(int,match.groups())
+    if x2>x1 and y2>y1 and y1>=100 and y2<=1700 and y2-y1>=30:
+        raise SystemExit(0)
+raise SystemExit(1)
+PY
+      then
+        tap_node "$pattern" "$description"
+        return 0
+      fi
+      if [[ "$direction" == "down" ]]; then
+        adb shell input swipe 540 1500 540 600 450
+      else
+        adb shell input swipe 540 600 540 1500 450
+      fi
+      sleep 1
+    done
+  done
+  echo "Could not scroll to UI element: $pattern"
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+
+scroll_until_visible() {
+  local pattern="$1"
+  local direction
+  local attempt
+  for direction in down up; do
+    for attempt in 1 2 3 4 5 6; do
+      dump_ui
+      if grep -Eiq "$pattern" /tmp/mobile-launcher-ui.xml; then
+        echo "Found visible UI element: $pattern"
+        return 0
+      fi
+      if [[ "$direction" == "down" ]]; then
+        adb shell input swipe 540 1500 540 600 450
+      else
+        adb shell input swipe 540 600 540 1500 450
+      fi
+      sleep 1
+    done
+  done
+  echo "Could not scroll to visible UI element: $pattern"
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+
 long_press_node() {
   local pattern="$1"
   local description="$2"
@@ -64,22 +158,45 @@ assert_visible() {
 
 ensure_launcher_foreground() {
   for attempt in 1 2 3 4; do
-    echo "Launching the launcher activity directly (attempt $attempt)"
-    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -c android.intent.category.DEFAULT -p "$PACKAGE" || true
+    echo "Starting MobileLauncher (attempt $attempt)"
+    adb shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
     sleep 4
     dump_ui
     if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
+      echo "MobileLauncher Home is visible."
       return 0
     fi
-    if grep -Eiq "Pixel Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
-      echo "System launcher is unresponsive; dismissing its dialog before retrying the app launch."
-      local wait_point
-      wait_point="$(find_point 'Wait')"
-      adb shell input tap $wait_point
-      sleep 3
+
+    # The Android emulator can surface an ANR dialog for its background HOME
+    # app (Pixel/Nexus Launcher) while MobileLauncher is already resumed. That
+    # dialog steals accessibility focus and used to make the smoke test retry
+    # forever by selecting Wait. Confirm the foreground activity before acting:
+    # close only the unrelated system HOME process when our app owns the task.
+    if grep -Eiq "Launcher isn't responding" /tmp/mobile-launcher-ui.xml; then
+      local activity_state
+      activity_state="$(adb shell dumpsys activity activities 2>/dev/null || true)"
+      if grep -Eq 'topResumedActivity=.*com\.behradbhrmi\.mobilelauncher' <<< "$activity_state"; then
+        echo "System HOME launcher is unresponsive in the background; MobileLauncher is resumed. Dismissing only the system HOME ANR."
+        local close_point
+        close_point="$(find_point 'Close app')"
+        adb shell input tap $close_point
+        sleep 2
+        dump_ui
+        if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
+          echo "MobileLauncher remained foreground after dismissing the background system HOME ANR."
+          return 0
+        fi
+      else
+        echo "System HOME ANR is visible but MobileLauncher is not confirmed as resumed; waiting before retry."
+        local wait_point
+        wait_point="$(find_point 'Wait')"
+        adb shell input tap $wait_point
+        sleep 3
+      fi
     fi
   done
-  echo "Launcher did not reach its Home screen after retrying startup."
+  echo "MobileLauncher did not reach its Home screen after retrying startup."
+  adb shell dumpsys activity activities || true
   cat /tmp/mobile-launcher-ui.xml
   return 1
 }
@@ -95,6 +212,15 @@ assert_visible "Home"
 assert_visible "Search"
 assert_visible "Apps"
 assert_visible "Customize"
+assert_visible "Expand taskbar"
+echo "Checking expandable taskbar foundation"
+tap_node 'Expand taskbar' 'taskbar expansion handle'
+assert_visible 'PINNED APPS'
+assert_visible 'No pinned apps yet'
+assert_visible 'Collapse taskbar'
+adb shell input keyevent 4
+sleep 1
+assert_visible 'Expand taskbar'
 
 echo "Checking dedicated Search destination and keyboard"
 tap_node 'Search' 'Search dock destination'
@@ -108,14 +234,103 @@ adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowRequested=true
   exit 1
 }
 echo "Checking Search app identity and inline actions"
+# The Search EditText can retain text/cursor state across navigation or emulator IME
+# interactions. Move to the end and clear it before typing so this test always
+# exercises the exact query rather than appending to a stale suffix.
+tap_node 'Search apps, media' 'Search query field before deterministic input'
+delete_keys="$(printf '67 %.0s' {1..64})"
+adb shell input keyevent 123 $delete_keys
 adb shell input text 'settings'
 sleep 3
+dump_ui
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+fields=[n for n in root.iter('node')
+        if n.attrib.get('class','').endswith('EditText')]
+values=[n.attrib.get('text','') for n in fields]
+if values != ['settings']:
+    raise SystemExit(f"Search input must equal exactly ['settings']; EditText values: {values!r}")
+print("Search input contains exact query: settings")
+PY
+capture_checkpoint "search-query-settings"
+# The IME overlays the lower Search results. A coordinate selected from the
+# accessibility tree can otherwise land on a keyboard key (for example "m")
+# instead of the Taskbar action. Hide it before locating or tapping result actions.
+adb shell input keyevent 4
+sleep 1
+adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested=true' && {
+  echo "Search keyboard remained visible; refusing to tap result controls under the IME"
+  exit 1
+}
+dump_ui
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+values=[n.attrib.get('text','') for n in root.iter('node')
+        if n.attrib.get('class','').endswith('EditText')]
+if values != ['settings']:
+    raise SystemExit(f"Search query changed while dismissing the keyboard: {values!r}")
+print("Search keyboard hidden; exact query remains settings")
+PY
+capture_checkpoint "search-results-ime-hidden"
 assert_visible 'Settings app icon'
 assert_visible 'Open search result'
 assert_visible 'Pin search result'
-tap_node 'Pin search result' 'Pin Settings directly from Search'
+assert_visible 'Taskbar search result'
+capture_checkpoint "search-result-and-actions"
+echo "Taskbar action node before tap:"
+grep -Eio '.{0,180}Taskbar.{0,220}' /tmp/mobile-launcher-ui.xml || true
+capture_checkpoint "before-taskbar-action"
+tap_node 'Taskbar search result' 'Pin Settings to the taskbar from Search'
+sleep 2
+capture_checkpoint "after-taskbar-action"
+assert_visible 'PINNED APPS'
 assert_visible 'Settings'
-tap_node 'Search' 'Return to Search after pinning'
+assert_visible 'QUICK ACTIONS'
+assert_visible 'Internet'
+assert_visible 'Bluetooth'
+assert_visible 'Display settings'
+assert_visible 'Sound settings'
+assert_visible 'Collapse taskbar'
+# Refreshing Search after the pin action can restore the IME because its EditText
+# retains focus. Hide it again, navigate away to clear Search focus, and only
+# then tap the bottom-right taskbar handle (which otherwise overlaps the IME
+# switcher affordance in the emulator navigation area).
+adb shell input keyevent 4
+sleep 1
+adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested=true' && {
+  echo "Search keyboard did not hide after taskbar pinning"
+  exit 1
+}
+tap_node 'Home' 'Navigate Home to clear Search field focus'
+adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested=true' && {
+  echo "Search keyboard reappeared after navigating Home"
+  exit 1
+}
+tap_node 'Collapse taskbar' 'Collapse taskbar after pinning from Search'
+assert_visible 'Expand taskbar'
+tap_node 'Search' 'Return to Search after taskbar pinning'
+tap_node 'Pin search result' 'Pin Settings to Home from Search'
+assert_visible 'Settings'
+adb shell input keyevent 4
+sleep 1
+echo "Checking taskbar pin persistence after process restart"
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1 >/dev/null
+sleep 3
+tap_node 'Expand taskbar' 'Taskbar after launcher restart'
+assert_visible 'PINNED APPS'
+assert_visible 'Settings'
+adb shell input keyevent 4
+sleep 1
+tap_node 'Expand taskbar' 'Reopen taskbar before unpin test'
+long_press_node 'Launch Settings from taskbar' 'pinned Settings shortcut'
+assert_visible 'Launch'
+assert_visible 'Unpin from Taskbar'
+assert_visible 'App info'
+tap_node 'Unpin from Taskbar' 'Remove Settings pin from taskbar'
+assert_visible 'No pinned apps yet'
 adb shell input keyevent 4
 sleep 1
 
@@ -131,11 +346,76 @@ print(f'Visible launchable app rows: {len(rows)}')
 if len(rows) < 5:
     raise SystemExit('App Library did not expose at least 5 launchable apps')
 PY
-long_press_node 'Long press for app actions' 'an installed app cell'
+dump_ui
+app_choice="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+for node in root.iter('node'):
+    match=re.fullmatch(r'Launch (.+)\. Long press for app actions\.', node.attrib.get('content-desc',''))
+    if not match:
+        continue
+    bounds=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.attrib.get('bounds',''))
+    if not bounds:
+        continue
+    x1,y1,x2,y2=map(int,bounds.groups())
+    if x2 <= x1 or y2 <= y1 or y2 > 1720:
+        continue
+    print(match.group(1) + '|' + str((x1+x2)//2) + ' ' + str((y1+y2)//2))
+    break
+else:
+    raise SystemExit('Could not identify a fully visible App Library cell for long-press coverage')
+PY
+)"
+IFS='|' read -r app_label app_point <<< "$app_choice"
+export TASKBAR_SMOKE_APP_LABEL="$app_label"
+echo "Long-pressing App Library app '$app_label' at $app_point"
+adb shell input swipe $app_point $app_point 900
+sleep 1
 assert_visible 'Launch'
 assert_visible 'Pin to Home'
+assert_visible 'Pin to Taskbar'
 assert_visible 'App info'
-tap_node 'Cancel' 'Dismiss app actions'
+tap_node 'Pin to Taskbar' 'Pin app from Apps to taskbar'
+assert_visible 'PINNED APPS'
+assert_visible 'QUICK ACTIONS'
+assert_visible 'Internet'
+tap_node 'Collapse taskbar' 'Collapse after pinning from Apps'
+tap_node 'Customize' 'Customize before icon-only verification'
+scroll_to_node 'App labels' 'Hide taskbar app labels'
+scroll_until_visible 'Icons only'
+tap_node 'Home' 'Home before icon-only verification'
+tap_node 'Expand taskbar' 'Expand taskbar to verify icon-only mode'
+dump_ui
+python3 - <<'PY'
+import os, xml.etree.ElementTree as ET
+label=os.environ.get('TASKBAR_SMOKE_APP_LABEL')
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+cells=[n for n in root.iter('node')
+       if n.attrib.get('content-desc') == f'Launch {label} from taskbar']
+if not cells:
+    raise SystemExit('Pinned app cell was not found for icon-only verification')
+if any(n.attrib.get('text','').strip() == label for n in root.iter('node')):
+    raise SystemExit('Taskbar app label remained visible while icon-only mode was enabled')
+print('Taskbar icon-only mode hides the visible app label')
+PY
+tap_node 'Collapse taskbar' 'Collapse after icon-only verification'
+tap_node 'Customize' 'Customize after taskbar icon-only verification'
+scroll_to_node 'App labels' 'Restore taskbar app labels'
+scroll_until_visible 'Shown'
+tap_node 'Home' 'Return Home after restoring taskbar labels'
+tap_node 'Expand taskbar' 'Expand taskbar after restoring labels'
+dump_ui
+python3 - <<'PY'
+import os, xml.etree.ElementTree as ET
+label=os.environ['TASKBAR_SMOKE_APP_LABEL']
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+cells=[n for n in root.iter('node')
+       if n.attrib.get('content-desc') == f'Launch {label} from taskbar']
+if not cells or not any(n.attrib.get('text','').strip() == label for n in root.iter('node')):
+    raise SystemExit('Taskbar app label was not restored after enabling labels')
+print('Taskbar app label restored successfully')
+PY
+tap_node 'Collapse taskbar' 'Collapse after restoring taskbar labels'
 
 echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
@@ -145,8 +425,55 @@ tap_node 'Theme' 'Theme setting'
 assert_visible 'Light'
 tap_node 'Theme' 'Theme setting (restore dark)'
 assert_visible 'Dark'
+echo "Checking taskbar capacity, density and label preferences"
+assert_visible 'Pinned app capacity'
+scroll_to_node 'Pinned app capacity' 'Taskbar capacity preference'
+assert_visible 'Minimal'
+assert_visible 'Compact'
+assert_visible 'Balanced'
+assert_visible 'Expanded'
+tap_node 'Expanded' 'Set expanded taskbar capacity'
+scroll_until_visible 'Expanded.*12 apps'
+scroll_to_node 'Taskbar density' 'Taskbar density preference'
+assert_visible 'Compact'
+tap_node 'Compact' 'Set compact taskbar density'
+assert_visible 'Compact'
+# Re-enter Customize after the density picker. Rebuilding the screen can reset
+# the scroll container position; explicitly returning through the dock makes
+# the next preference lookup deterministic across emulator API/image versions.
+tap_node 'Home' 'Home after changing taskbar density'
+tap_node 'Customize' 'Reopen Customize for app-label preference'
+scroll_to_node 'App labels' 'Taskbar app label preference'
+scroll_until_visible 'Icons only'
+scroll_to_node 'App labels' 'Restore taskbar app labels'
+scroll_until_visible 'Shown'
+tap_node 'Taskbar density' 'Restore comfortable taskbar density'
+tap_node 'Comfortable' 'Set comfortable taskbar density'
+assert_visible 'Comfortable'
+echo "Checking taskbar quick-action visibility and ordering"
+scroll_until_visible 'Quick actions'
+scroll_to_node 'Quick actions' 'Open quick-action customization'
+assert_visible 'Show Internet in the taskbar'
+assert_visible 'Move Bluetooth earlier'
+tap_node 'Move Bluetooth earlier' 'Move Bluetooth before Internet'
+tap_node 'Show Do Not Disturb in the taskbar' 'Enable Do Not Disturb quick action'
+tap_node 'Save' 'Save quick-action selection and order'
+scroll_until_visible '5 enabled'
+scroll_to_node 'Quick actions' 'Reopen quick-action customization'
+dump_ui
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+node=next((n for n in root.iter('node')
+           if n.attrib.get('content-desc') == 'Move Internet earlier'), None)
+if node is None or node.attrib.get('enabled') != 'true':
+    raise SystemExit('Saved quick-action order was not restored in the picker')
+PY
+tap_node 'Show Do Not Disturb in the taskbar' 'Disable Do Not Disturb quick action'
+tap_node 'Save' 'Save quick-action visibility'
+scroll_until_visible '4 enabled'
 echo "Checking persistent Home tile density choices"
-tap_node 'Tile density' 'Home tile density setting'
+scroll_to_node 'Tile density' 'Home tile density setting'
 assert_visible 'Compact'
 tap_node 'Compact' 'Compact tile density'
 assert_visible 'compact'
@@ -187,7 +514,7 @@ sleep 3
 tap_node 'Customize' 'Customize after RTL/font-scale test'
 
 echo "Checking named-profile creation, switching and safe deletion"
-tap_node 'Profiles' 'Profiles setting'
+scroll_to_node 'Profiles' 'Profiles setting'
 assert_visible 'Your launcher, your setups'
 assert_visible 'Default'
 tap_node 'New profile' 'New profile action'
@@ -200,11 +527,11 @@ adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 sleep 3
 tap_node 'Customize' 'Customize after profile restart'
-tap_node 'Profiles' 'Profiles after profile restart'
-assert_visible 'W.rk.*ACTIVE'
+scroll_to_node 'Profiles' 'Profiles after profile restart'
+scroll_until_visible 'W.rk.*ACTIVE'
 tap_node 'Delete' 'Delete active Work profile'
 tap_node 'Delete' 'Confirm profile deletion'
-assert_visible 'Default.*ACTIVE'
+scroll_until_visible 'Default.*ACTIVE'
 tap_node 'Back' 'Return to Customize after profile deletion'
 
 echo "Checking Customize final setting remains reachable above the dock"
@@ -215,7 +542,7 @@ for attempt in 1 2 3; do
   adb shell input swipe "$((width/2))" "$((height*4/5))" "$((width/2))" "$((height/4))" 500
   sleep 1
 done
-assert_visible 'Restore profile'
+scroll_until_visible 'Restore profile'
 dump_ui
 python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
@@ -239,7 +566,7 @@ print(f'Customize final setting clears dock: {restore[3]} <= {dock[1]}')
 PY
 
 echo "Pinning an installed app to Home"
-tap_node 'Add apps to Home' 'Add apps to Home setting'
+scroll_to_node 'Add apps to Home' 'Add apps to Home setting'
 assert_visible 'Pin an app'
 dump_ui
 choice="$(python3 - <<'PY'
