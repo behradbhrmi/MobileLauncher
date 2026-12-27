@@ -101,7 +101,7 @@ public sealed class MainActivity : Activity
         _root.AddView(_contentHost, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1));
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 304 : 76)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 236 : 76)));
         SetContentView(_root);
         ShowScreen("home");
     }
@@ -2560,7 +2560,7 @@ public sealed class MainActivity : Activity
         while (_root.ChildCount > 1)
             _root.RemoveViewAt(1);
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 304 : 76)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 236 : 76)));
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
