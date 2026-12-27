@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ChangeListManager">
+    <list default="true" id="1a92cef2-0fad-46a5-9362-2b378340fc18" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/.idea/.idea.MobileLauncher/.idea/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/.idea.MobileLauncher/.idea/indexLayout.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/.idea/.idea.MobileLauncher/.idea/vcs.xml" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "behradbhrmi"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/behradbhrmi/MobileLauncher.git",
+    "accountId": "ea4e1adf-3e01-4efa-ab5f-eef64bc77c30"
+  }
+}]]></component>
+  <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0000002855011714" />
+      <entry key="MS500" value="1.0496089304577514" />
+      <entry key="S2" value="1.7377112719312837" />
+      <entry key="S5" value="2.840585998039422" />
+      <entry key="S10" value="3.6658104886102163" />
+      <entry key="S30" value="4.4802902427271984" />
+      <entry key="S60" value="4.729294082659084" />
+      <entry key="M2" value="4.861808147878245" />
+      <entry key="M5" value="4.944025064537492" />
+      <entry key="M10" value="4.9718947305369845" />
+      <entry key="M15" value="4.981236868036469" />
+      <entry key="M30" value="4.99060526420859" />
+      <entry key="H1" value="4.9952993345824455" />
+      <entry key="H2" value="4.99764884227618" />
+      <entry key="H4" value="4.99882421480495" />
+      <entry key="D1" value="4.999804007136705" />
+      <entry key="W1" value="4.999972000317463" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="3.778576539634286E-30" />
+      <entry key="MS500" value="1.3045738234893546E-6" />
+      <entry key="S2" value="0.03553090431949275" />
+      <entry key="S5" value="0.3366070664861759" />
+      <entry key="S10" value="0.7883412230207199" />
+      <entry key="S30" value="1.4524170419272318" />
+      <entry key="S60" value="1.7022773320367495" />
+      <entry key="M2" value="1.8445791037109396" />
+      <entry key="M5" value="1.9361767660881772" />
+      <entry key="M10" value="1.9678055517051785" />
+      <entry key="M15" value="1.9784736519023114" />
+      <entry key="M30" value="1.98920500077499" />
+      <entry key="H1" value="1.9945945188845209" />
+      <entry key="H2" value="1.9972952609062542" />
+      <entry key="H4" value="1.9986471304235198" />
+      <entry key="D1" value="1.9997744522550926" />
+      <entry key="W1" value="1.9999677771915425" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.8766059786240977" />
+      <entry key="MS500" value="1.0225912642738233" />
+      <entry key="S2" value="1.7413896594201366" />
+      <entry key="S5" value="3.0700363455790516" />
+      <entry key="S10" value="4.321261327879361" />
+      <entry key="S30" value="5.846659074993594" />
+      <entry key="S60" value="6.380399234494707" />
+      <entry key="M2" value="6.678452417004005" />
+      <entry key="M5" value="6.868419138946539" />
+      <entry key="M10" value="6.933703484194864" />
+      <entry key="M15" value="6.9556889160962125" />
+      <entry key="M30" value="6.977787516781754" />
+      <entry key="H1" value="6.988879478267449" />
+      <entry key="H2" value="6.994436163484654" />
+      <entry key="H4" value="6.9972171871266955" />
+      <entry key="D1" value="6.999536073542528" />
+      <entry key="W1" value="6.999933721746636" />
+    </decayedShown>
+  </component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="Toolset" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 4,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3O1d3G0phKMoIP1rw3Sj0wixu4q" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;pr-100&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;
+  }
+}</component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="1a92cef2-0fad-46a5-9362-2b378340fc18" name="Changes" comment="" />
+      <created>1798314807058</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1798314807058</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="UnityCheckinConfiguration" checkUnsavedScenes="true" />
+  <component name="UnityProjectConfiguration" hasMinimizedUI="false" />
+  <component name="VcsManagerConfiguration">
+    <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <breakpoint enabled="true" type="DotNet_Exception_Breakpoints">
+          <properties exception="System.OperationCanceledException" breakIfHandledByOtherCode="false" displayValue="System.OperationCanceledException" />
+          <option name="timeStamp" value="1" />
+        </breakpoint>
+        <breakpoint enabled="true" type="DotNet_Exception_Breakpoints">
+          <properties exception="System.Threading.Tasks.TaskCanceledException" breakIfHandledByOtherCode="false" displayValue="System.Threading.Tasks.TaskCanceledException" />
+          <option name="timeStamp" value="2" />
+        </breakpoint>
+        <breakpoint enabled="true" type="DotNet_Exception_Breakpoints">
+          <properties exception="System.Threading.ThreadAbortException" breakIfHandledByOtherCode="false" displayValue="System.Threading.ThreadAbortException" />
+          <option name="timeStamp" value="3" />
+        </breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
+  </component>
+</project>
