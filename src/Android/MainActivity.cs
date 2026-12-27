@@ -325,7 +325,7 @@ public sealed class MainActivity : Activity
         [
             new LauncherGroup("favorites", "At a glance", 0,
             [
-                new LauncherTile("clock", "favorites", 0, LauncherTileSize.Wide,
+                new LauncherTile("clock", "favorites", 0, LauncherTileSize.Standard,
                     "Time", "Local time and date", "◷", new TileContentReference("system", "clock")),
                 new LauncherTile("battery", "favorites", 1, LauncherTileSize.Standard,
                     "Battery", "Device charge level", "▰", new TileContentReference("system", "battery"))
@@ -1563,7 +1563,7 @@ public sealed class MainActivity : Activity
             var title = new TextView(this)
             {
                 Text = displayTitle,
-                TextSize = isClockTile ? 34 : isBatteryTile ? 30 : 18,
+                TextSize = isClockTile ? 28 : isBatteryTile ? 26 : 18,
                 Typeface = Typeface.DefaultBold,
                 Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
             };
