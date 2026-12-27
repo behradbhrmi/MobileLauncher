@@ -929,9 +929,20 @@ public sealed class MainActivity : Activity
             return;
         }
 
+        var description = new TextView(this)
+        {
+            Text = "Choose optional sources to add. Android permissions are requested only when you select a source.",
+            TextSize = 14
+        };
+        description.SetTextColor(_muted);
+        description.SetPadding(Dp(24), Dp(8), Dp(24), Dp(12));
+
+        // AlertDialog.SetMessage and SetItems are mutually exclusive on Android:
+        // SetMessage suppresses the selectable list. Use a custom view for the
+        // explanatory copy so the source choices remain visible and accessible.
         new AlertDialog.Builder(this)
             .SetTitle("Search sources")
-            .SetMessage("Choose optional sources to add. Android permissions are requested only when you select a source.")
+            .SetView(description)
             .SetItems(actions.Select(item => item.Label).ToArray(), (_, args) =>
                 actions[args.Which].Run())
             .SetNegativeButton("Close", (_, _) => { })
