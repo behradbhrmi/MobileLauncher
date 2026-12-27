@@ -618,6 +618,7 @@ PY
 IFS='|' read -r app_label point <<< "$choice"
 adb shell input tap $point
 sleep 2
+tap_node 'Home' 'Confirm Home destination after pinning'
 assert_visible 'AT A GLANCE'
 assert_visible "$app_label"
 
