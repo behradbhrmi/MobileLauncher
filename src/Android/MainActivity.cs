@@ -2338,33 +2338,49 @@ public sealed class MainActivity : Activity
                 ViewGroup.LayoutParams.MatchParent, 0, 1));
         }
 
+        // A single floating surface makes the four destinations read as one mobile dock.
         var navigation = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         navigation.SetGravity(GravityFlags.Center);
-        navigation.SetPadding(Dp(8), Dp(4), Dp(8), Dp(6));
+        navigation.SetPadding(Dp(6), Dp(5), Dp(6), Dp(5));
+        navigation.Background = RoundedSurface(Color.ParseColor(_lightTheme ? "#E8EEF3" : "#1B2936"), 24);
+        navigation.Elevation = Dp(8);
+
         AddDockButton(navigation, "⌂", "Home", "home");
         AddDockButton(navigation, "⌕", "Search", "search");
         AddDockButton(navigation, "▦", "Apps", "apps");
         AddDockButton(navigation, "◐", "Customize", "customize");
+
+        var separator = new View(this);
+        separator.SetBackgroundColor(Color.ParseColor(_lightTheme ? "#CBD5DE" : "#344554"));
+        navigation.AddView(separator, new LinearLayout.LayoutParams(Dp(1), Dp(30))
+        { LeftMargin = Dp(3), RightMargin = Dp(3) });
+
         var handle = new TextView(this)
         {
             Text = _taskbarExpanded ? "⌄" : "⌃",
-            TextSize = 18,
+            TextSize = 20,
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true,
             ContentDescription = _taskbarExpanded ? "Collapse taskbar" : "Expand taskbar"
         };
         handle.SetTextColor(_accent);
-        handle.Background = RoundedSurface(_surface, 14);
+        handle.Background = RoundedSurface(Color.ParseColor(_lightTheme ? "#DCE7ED" : "#263B4B"), 16);
         handle.Click += (_, _) =>
         {
             _taskbarExpanded = !_taskbarExpanded;
             RefreshDock();
         };
-        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(48), Dp(48))
-        { LeftMargin = Dp(3), RightMargin = Dp(3) });
-        dock.AddView(navigation, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(64)));
+        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(40), Dp(48))
+        { LeftMargin = Dp(3), RightMargin = Dp(2) });
+
+        var navigationFrame = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        navigationFrame.SetGravity(GravityFlags.Center);
+        navigationFrame.AddView(navigation, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(60))
+        { LeftMargin = Dp(12), RightMargin = Dp(12), TopMargin = Dp(2), BottomMargin = Dp(4) });
+        dock.AddView(navigationFrame, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(66)));
         return dock;
     }
 
@@ -2566,22 +2582,45 @@ public sealed class MainActivity : Activity
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
     {
         var selected = _screen == destination;
-        var button = new TextView(this)
+        var button = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        button.SetGravity(GravityFlags.Center);
+        button.Clickable = true;
+        button.Focusable = true;
+        button.ContentDescription = selected ? $"{label}, selected" : label;
+        button.Selected = selected;
+        button.SetPadding(Dp(2), Dp(3), Dp(2), Dp(3));
+        button.Background = RoundedSurface(
+            selected
+                ? Color.ParseColor(_lightTheme ? "#D2E5EC" : "#294653")
+                : Color.Transparent, 17);
+
+        var icon = new TextView(this)
         {
-            Text = glyph + "\n" + label,
-            TextSize = 11,
-            Gravity = GravityFlags.Center,
-            Clickable = true,
-            Focusable = true,
-            ContentDescription = selected ? $"{label}, selected" : label,
-            Selected = selected
+            Text = glyph,
+            TextSize = 21,
+            Gravity = GravityFlags.Center
         };
-        button.SetTextColor(selected ? _accent : _muted);
-        button.SetPadding(Dp(4), Dp(4), Dp(4), Dp(4));
-        button.Background = RoundedSurface(selected ? _surface : _canvas, 16);
+        icon.SetTextColor(selected ? _accent : _muted);
+        button.AddView(icon, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(25)));
+
+        var title = new TextView(this)
+        {
+            Text = label,
+            TextSize = 10,
+            Gravity = GravityFlags.Center,
+            SingleLine = true
+        };
+        title.SetTypeface(null, selected
+            ? global::Android.Graphics.TypefaceStyle.Bold
+            : global::Android.Graphics.TypefaceStyle.Normal);
+        title.SetTextColor(selected ? _primary : _muted);
+        button.AddView(title, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(16)));
+
         button.Click += (_, _) => ShowScreen(destination);
-        dock.AddView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1)
-        { LeftMargin = Dp(3), RightMargin = Dp(3) });
+        dock.AddView(button, new LinearLayout.LayoutParams(0, Dp(48), 1)
+        { LeftMargin = Dp(2), RightMargin = Dp(2) });
     }
 
     private View CreateActionSurface(string glyph, string title, string detail)
