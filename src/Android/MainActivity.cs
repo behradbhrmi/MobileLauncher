@@ -2608,9 +2608,9 @@ public sealed class MainActivity : Activity
         {
             Text = label,
             TextSize = 10,
-            Gravity = GravityFlags.Center,
-            SingleLine = true
+            Gravity = GravityFlags.Center
         };
+        title.SetSingleLine(true);
         title.SetTypeface(null, selected
             ? global::Android.Graphics.TypefaceStyle.Bold
             : global::Android.Graphics.TypefaceStyle.Normal);
