@@ -239,9 +239,15 @@ assert_visible 'Expand taskbar'
 echo "Checking dedicated Search destination and keyboard"
 tap_node 'Search' 'Search dock destination'
 assert_visible "Find anything"
-assert_visible "Enable contacts search"
-assert_visible "Enable calendar search"
-assert_visible "Choose document folder"
+assert_visible "Search sources"
+tap_node 'Search sources' 'Open optional Search source picker'
+assert_visible 'Search sources'
+assert_visible 'Choose optional sources to add'
+assert_visible 'Photos, videos and audio'
+assert_visible 'Choose a documents folder'
+assert_visible 'Enable contacts search'
+assert_visible 'Enable calendar search'
+tap_node 'Close' 'Close optional Search source picker'
 adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowRequested=true|isInputViewShown=true' || {
   echo "Search destination did not expose the software keyboard"
   adb shell dumpsys input_method
