@@ -58,3 +58,22 @@ The approved design contract remains authoritative:
 - Review 360dp/393dp/432dp layouts, light/dark, RTL, font scale 1.3, dock clearance and 48dp touch targets.
 - Do not call the visual rebase complete from compilation alone. Compare fresh screenshots against the accepted design contracts.
 - Physical-device acceptance remains the user's responsibility after a new GitHub Release.
+
+
+## 2026-12-27 user emulator screenshot review
+
+Reference evidence uploaded under `docs/test-results/not-released/`:
+- `Screenshot 2026-12-27 094850.png` — Home with expanded taskbar workspace.
+- `Screenshot 2026-12-27 095215.png` — Home with taskbar collapsed.
+
+Observed acceptance failures:
+- Expanded workspace consumes too much of the available Home viewport, particularly when there are no pinned apps.
+- Collapsed Home still reads as a sparse header/search/two-tile stack with a large unused lower canvas.
+- The displayed clock and battery tiles still use unrelated orange and magenta fills, contrary to the approved coherent Metro Fluent palette.
+- The two screenshots show both expanded and collapsed states; the expanded state is not an acceptable default Home composition.
+
+Follow-up implementation on this branch:
+- Reduced the expanded dock allocation from 304dp to 236dp while retaining the scrollable workspace and 48dp navigation controls.
+- Stabilized the post-pin Home smoke assertion by explicitly selecting Home before asserting the Home canvas.
+
+Remaining visual work: verify that the screenshots are produced from the current visual-rebase branch rather than an older local build; redesign the sparse Home canvas and tile palette/content hierarchy against the approved Start Screen and Fluent design-system contracts. These screenshots are acceptance evidence, not design approval.
