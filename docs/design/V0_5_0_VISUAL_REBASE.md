@@ -109,3 +109,13 @@ The first emulator review confirmed that the Home canvas improved, but the compa
 - Light and dark surfaces use separate tonal values.
 
 Acceptance still requires an exact-head Android Release build and emulator interaction/screenshot review. The visual appearance has not yet been re-checked on the emulator after this change; do not treat the implementation commit as visual sign-off.
+
+## Search and Home composition refinement — 2026-12-27
+
+The latest emulator diagnostics confirmed two remaining usability issues: optional Search-source setup occupied several stacked explanation/action rows before results, and a lightly populated Home had no clear next action after the user's existing tiles. The next iteration therefore:
+
+- Consolidates optional media, document-folder, Contacts and Calendar setup into one compact **Search sources** surface. Source-specific permission or folder selection is shown only after the user opens that surface and chooses a source.
+- Preserves the existing on-device/optional permission model; no source is enabled silently and no permission is requested merely by opening Search.
+- Adds a contextual **Add to Home** entry point only while fewer than four tiles are present. It opens the existing app picker and does not auto-pin apps or rewrite existing tile groups, order or sizes.
+
+Validation required: verify the source picker on permission-granted and permission-denied states, ensure typed queries/results retain their vertical space, and confirm the Home affordance disappears once the canvas has at least four tiles. Capture fresh Home and Search screenshots before visual acceptance.
