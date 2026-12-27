@@ -77,3 +77,21 @@ Follow-up implementation on this branch:
 - Stabilized the post-pin Home smoke assertion by explicitly selecting Home before asserting the Home canvas.
 
 Remaining visual work: verify that the screenshots are produced from the current visual-rebase branch rather than an older local build; redesign the sparse Home canvas and tile palette/content hierarchy against the approved Start Screen and Fluent design-system contracts. These screenshots are acceptance evidence, not design approval.
+
+
+## 2026-12-27 CI emulator screenshot review
+
+The successful emulator diagnostics artifact from workflow run 386 was downloaded and visually reviewed. It confirms:
+- The default Home screen still contains only the seeded clock and battery tiles; the lower canvas is largely unused. This is a content-density issue, not a rendering failure.
+- The clock currently occupies a full-width row while the battery sits alone in the next row. This creates an unbalanced composition on phone-sized screens.
+- Apps grid and Customize settings are structurally more coherent, but Customize still has a long vertical settings flow and needs a dedicated visual pass.
+- The expanded taskbar remains a distinct workspace, but its pinned-app and quick-action sections need further hierarchy refinement.
+
+Follow-up adjustment:
+- Change the starter clock tile from Wide to Standard so the default clock and battery form a balanced two-column pair on phone layouts.
+- Reduce the clock and battery headline sizes slightly to avoid oversized numeric content dominating the canvas.
+
+Important compatibility note:
+- This changes the starter layout for fresh installs and reset-to-default states. Existing user-customized or persisted Home layouts must not be silently rewritten; their tile sizes and order remain user-owned.
+
+Acceptance remains open. The next visual iteration should improve the useful Home canvas without inventing or auto-pinning apps the user did not choose, then capture new emulator screenshots and review the result at multiple phone widths.
