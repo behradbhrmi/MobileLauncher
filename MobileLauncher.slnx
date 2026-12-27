@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Android/Launcher.Android.csproj" />
+  <Project Path="src/Core/Launcher.Core.csproj" />
+</Solution>
