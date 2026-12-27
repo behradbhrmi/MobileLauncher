@@ -304,8 +304,27 @@ assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
 assert_visible 'Bluetooth'
 capture_checkpoint "taskbar-expanded-pinned-apps"
-assert_visible 'Display settings'
-assert_visible 'Sound settings'
+# The expanded taskbar workspace is intentionally scrollable. Verify every
+# quick action by scrolling within that panel rather than assuming all rows
+# fit in the initial viewport on every emulator density/screen size.
+scroll_taskbar_until_visible() {
+  local pattern="$1"
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    dump_ui
+    if grep -Eiq "$pattern" /tmp/mobile-launcher-ui.xml; then
+      echo "Found taskbar content: $pattern"
+      return 0
+    fi
+    adb shell input swipe 540 1690 540 1370 400
+    sleep 1
+  done
+  echo "Could not find taskbar content after scrolling: $pattern"
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+scroll_taskbar_until_visible 'Display settings'
+scroll_taskbar_until_visible 'Sound settings'
 assert_visible 'Collapse taskbar'
 # Refreshing Search after the pin action can restore the IME because its EditText
 # retains focus. Hide it again, navigate away to clear Search focus, and only
