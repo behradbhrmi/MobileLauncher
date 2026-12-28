@@ -63,6 +63,9 @@ jobs:
       - name: Publish Android APK
         run: |
           set -euo pipefail
+          version="$(sed -n 's:.*<ApplicationDisplayVersion>\([^<]*\)</ApplicationDisplayVersion>.*:\1:p' src/Android/Launcher.Android.csproj)"
+          version_code="$(sed -n 's:.*<ApplicationVersion>\([^<]*\)</ApplicationVersion>.*:\1:p' src/Android/Launcher.Android.csproj)"
+          test -n "$version" && test -n "$version_code"
           dotnet publish src/Android/Launcher.Android.csproj \
             --configuration Release \
             --framework net11.0-android \
@@ -75,17 +78,18 @@ jobs:
             find src/Android/bin/Release/net11.0-android -type f -name '*.apk' -print
             exit 1
           fi
-          cp "${apks[0]}" artifacts/MobileLauncher-0.5.0.apk
-          test -s artifacts/MobileLauncher-0.5.0.apk
-          sha256sum artifacts/MobileLauncher-0.5.0.apk | tee artifacts/SHA256SUMS.txt
-          printf 'Commit: %s\nPackage: com.behradbhrmi.mobilelauncher\nVersion: 0.5.0 (8)\n' "$GITHUB_SHA" > artifacts/BUILD-INFO.txt
+          apk_name="MobileLauncher-${version}.apk"
+          cp "${apks[0]}" "artifacts/${apk_name}"
+          test -s "artifacts/${apk_name}"
+          (cd artifacts && sha256sum "${apk_name}" | tee SHA256SUMS.txt)
+          printf 'Commit: %s\nPackage: com.behradbhrmi.mobilelauncher\nVersion: %s (%s)\n' "$GITHUB_SHA" "$version" "$version_code" > artifacts/BUILD-INFO.txt
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
           name: MobileLauncher-Android-APK
           path: |
-            artifacts/MobileLauncher-0.5.0.apk
+            artifacts/MobileLauncher-*.apk
             artifacts/SHA256SUMS.txt
             artifacts/BUILD-INFO.txt
           if-no-files-found: error
@@ -134,7 +138,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -e
-            adb install artifacts/MobileLauncher-0.5.0.apk
+            apk="$(find artifacts -maxdepth 1 -type f -name 'MobileLauncher-*.apk' -print -quit)"
+            test -s "$apk"
+            adb install "$apk"
             adb shell monkey -p com.behradbhrmi.mobilelauncher 1
             sleep 3
             bash scripts/android-interaction-smoke.sh
