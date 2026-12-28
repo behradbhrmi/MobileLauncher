@@ -658,9 +658,9 @@ public sealed class MainActivity : Activity
         AddText(body, DateTime.Now.ToString("dddd, MMMM d").ToUpperInvariant(),
             10, _accent, true, 0, 12);
 
-        var search = CreateActionSurface("⌕", "Search", "Find an app on your phone");
+        var search = CreateHomeSearchEntry();
         search.Click += (_, _) => ShowScreen("search");
-        body.AddView(search, MatchWrap(bottom: 10));
+        body.AddView(search, MatchFixed(52, bottom: 10));
 
         foreach (var group in _state.Groups.OrderBy(x => x.Order))
         {
@@ -716,10 +716,7 @@ public sealed class MainActivity : Activity
             AddText(body, "Long-press a tile, then drag it onto another tile to change its position.", 12, _muted, false, 12, 0);
             body.AddView(actions, MatchWrap(top: 8));
         }
-        else
-        {
-            AddText(body, "Long-press a tile to resize, move or remove it.", 11, _muted, false, 10, 0);
-        }
+
     }
 
     private int GetHomeTileColumnCount()
@@ -2677,6 +2674,43 @@ public sealed class MainActivity : Activity
         AddText(labels, detail, 12, _muted, false, 0, 0);
         surface.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         return surface;
+    }
+
+    private View CreateHomeSearchEntry()
+    {
+        var entry = new LinearLayout(this)
+        {
+            Orientation = Orientation.Horizontal,
+            Background = RoundedSurface(_surface, 16),
+            Clickable = true,
+            Focusable = true,
+            ContentDescription = "Search apps, settings, contacts, media and more"
+        };
+        entry.SetGravity(GravityFlags.CenterVertical);
+        entry.SetPadding(Dp(12), Dp(2), Dp(14), Dp(2));
+
+        var icon = new TextView(this)
+        {
+            Text = "⌕",
+            TextSize = 25,
+            Gravity = GravityFlags.Center
+        };
+        icon.SetTextColor(_accent);
+        entry.AddView(icon, new LinearLayout.LayoutParams(Dp(34), Dp(44)));
+
+        var prompt = new TextView(this)
+        {
+            Text = "Search apps, settings and more",
+            TextSize = 14,
+            Gravity = GravityFlags.CenterVertical
+        };
+        prompt.SetTextColor(_muted);
+        entry.AddView(prompt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
+
+        var arrow = new TextView(this) { Text = "›", TextSize = 22, Gravity = GravityFlags.Center };
+        arrow.SetTextColor(_muted);
+        entry.AddView(arrow, new LinearLayout.LayoutParams(Dp(20), Dp(44)));
+        return entry;
     }
 
     private void AddSetting(LinearLayout parent, string title, string detail, Action action)

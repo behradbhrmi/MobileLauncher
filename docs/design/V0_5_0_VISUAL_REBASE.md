@@ -119,3 +119,14 @@ The latest emulator diagnostics confirmed two remaining usability issues: option
 - Adds a contextual **Add to Home** entry point only while fewer than four tiles are present. It opens the existing app picker and does not auto-pin apps or rewrite existing tile groups, order or sizes.
 
 Validation required: verify the source picker on permission-granted and permission-denied states, ensure typed queries/results retain their vertical space, and confirm the Home affordance disappears once the canvas has at least four tiles. Capture fresh Home and Search screenshots before visual acceptance.
+
+
+## Post-merge Home canvas refinement — 2026-12-28
+
+The first follow-up implementation reduces chrome above the tile canvas without inventing content or changing saved layouts:
+
+- Replace the two-line generic Search action card on Home with a dedicated 52dp single-line Search entry surface. The full-screen Search destination remains unchanged.
+- Remove the persistent instructional footer from normal Home mode. Long-press affordances remain available through tile interaction and accessibility descriptions; edit mode retains its explicit guidance and controls.
+- Preserve the existing date header, group hierarchy, tile IDs/order/sizes, and the explicit Add to Home affordance for sparse layouts.
+
+This is a focused composition improvement, not visual acceptance. Validate the Home screenshot at 360dp, 393dp and 432dp, both themes, and font scale 1.3. Confirm the search entry remains at least 48dp high and the last tile remains clear of the floating dock.
