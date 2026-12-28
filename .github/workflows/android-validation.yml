@@ -104,7 +104,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: MobileLauncher-Android-APK
-          path: artifacts
+          path: downloaded-apk
           merge-multiple: true
 
       - name: Download interaction test source
@@ -139,7 +139,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -e
-            apk="$(find artifacts -type f -name 'MobileLauncher-*.apk' -print -quit)"
+            apk="$(find downloaded-apk -type f -name 'MobileLauncher-*.apk' -print -quit)"
             test -s "$apk"
             adb install "$apk"
             adb shell monkey -p com.behradbhrmi.mobilelauncher 1
