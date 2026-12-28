@@ -63,6 +63,7 @@ public sealed class MainActivity : Activity
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        RequestWindowFeature(WindowFeatures.NoTitle);
         base.OnCreate(savedInstanceState);
         var preferences = GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private);
         _lightTheme = preferences?.GetBoolean("light-theme", false) ?? false;
@@ -100,7 +101,7 @@ public sealed class MainActivity : Activity
         _root.AddView(_contentHost, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1));
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 344 : 76)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 236 : 76)));
         SetContentView(_root);
         ShowScreen("home");
     }
@@ -324,7 +325,7 @@ public sealed class MainActivity : Activity
         [
             new LauncherGroup("favorites", "At a glance", 0,
             [
-                new LauncherTile("clock", "favorites", 0, LauncherTileSize.Wide,
+                new LauncherTile("clock", "favorites", 0, LauncherTileSize.Standard,
                     "Time", "Local time and date", "◷", new TileContentReference("system", "clock")),
                 new LauncherTile("battery", "favorites", 1, LauncherTileSize.Standard,
                     "Battery", "Device charge level", "▰", new TileContentReference("system", "battery"))
@@ -632,8 +633,9 @@ public sealed class MainActivity : Activity
 
         var scroll = new ScrollView(this) { FillViewport = true };
         var body = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        // The dock is a sibling below the scroll viewport, not an overlay; keep only a modest content tail.
-        body.SetPadding(Dp(22), Dp(22), Dp(22), Dp(28));
+        // Keep a modest scroll tail so the final tile group clears the fixed floating dock and Android navigation.
+        var gutter = Dp(_experiencePack.ScreenGutterDp);
+        body.SetPadding(gutter, Dp(14), gutter, Dp(24));
         body.SetBackgroundColor(_canvas);
         scroll.AddView(body);
         _contentHost.AddView(scroll, new LinearLayout.LayoutParams(
@@ -653,9 +655,8 @@ public sealed class MainActivity : Activity
 
     private void RenderHome(LinearLayout body)
     {
-        AddText(body, DateTime.Now.ToString("dddd, MMMM d").ToUpperInvariant(), 10, _accent, true, 0, 4);
-        AddText(body, "Start.", _experiencePack.DisplayTitleSp, _primary, true, 0, 0);
-        AddText(body, "Everything you need, one glance away.", _experiencePack.BodySp, _muted, false, 0, 10);
+        AddText(body, DateTime.Now.ToString("dddd, MMMM d").ToUpperInvariant(),
+            10, _accent, true, 0, 12);
 
         var search = CreateActionSurface("⌕", "Search", "Find an app on your phone");
         search.Click += (_, _) => ShowScreen("search");
@@ -696,6 +697,14 @@ public sealed class MainActivity : Activity
             {
                 RenderTileGrid(body, group.Tiles);
             }
+        }
+
+        var homeTileCount = _state.Groups.Sum(group => group.Tiles.Count);
+        if (!_editMode && homeTileCount < 4)
+        {
+            var addTile = CreateActionSurface("+", "Add to Home", "Pin apps and build your Start canvas");
+            addTile.Click += (_, _) => ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id);
+            body.AddView(addTile, MatchWrap(top: 6, bottom: 8));
         }
 
         if (_editMode)
@@ -779,33 +788,20 @@ public sealed class MainActivity : Activity
         {
             SearchCategory.Photos, SearchCategory.Videos, SearchCategory.Audio
         };
-        if (mediaPermissions.Any(category => !HasMediaPermission(category)))
+        var pendingSources = mediaPermissions.Any(category => !HasMediaPermission(category))
+            || GetSelectedDocumentTree() is null
+            || !HasContactsPermission()
+            || !HasCalendarPermission();
+        if (pendingSources)
         {
-            AddText(body, "Search your photos, videos and audio files when you choose to grant media access.", 12, _muted, false, 0, 6);
-            var permissionActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            AddSmallButton(permissionActions, "Enable media search", RequestMediaSearchPermissions);
-            body.AddView(permissionActions, MatchWrap(bottom: 12));
-        }
-        if (GetSelectedDocumentTree() is null)
-        {
-            AddText(body, "Search documents in a folder you choose. Access stays limited to that folder.", 12, _muted, false, 0, 4);
-            var documentActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            AddSmallButton(documentActions, "Choose document folder", ChooseDocumentFolder);
-            body.AddView(documentActions, MatchWrap(bottom: 8));
-        }
-        if (!HasContactsPermission())
-        {
-            AddText(body, "Contacts search is optional and stays on this device.", 12, _muted, false, 0, 4);
-            var contactActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            AddSmallButton(contactActions, "Enable contacts search", RequestContactsSearchPermission);
-            body.AddView(contactActions, MatchWrap(bottom: 8));
-        }
-        if (!HasCalendarPermission())
-        {
-            AddText(body, "Calendar search is optional and stays on this device.", 12, _muted, false, 0, 4);
-            var calendarActions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            AddSmallButton(calendarActions, "Enable calendar search", RequestCalendarSearchPermission);
-            body.AddView(calendarActions, MatchWrap(bottom: 8));
+            var sourceCount = mediaPermissions.Count(category => !HasMediaPermission(category))
+                + (GetSelectedDocumentTree() is null ? 1 : 0)
+                + (!HasContactsPermission() ? 1 : 0)
+                + (!HasCalendarPermission() ? 1 : 0);
+            var sources = CreateActionSurface("☷", "Search sources",
+                $"{sourceCount} optional sources · Choose what Search can access");
+            sources.Click += (_, _) => ShowSearchSourcesDialog();
+            body.AddView(sources, MatchWrap(bottom: 10));
         }
         var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
         body.AddView(results, MatchWrap());
@@ -914,6 +910,45 @@ public sealed class MainActivity : Activity
         _ => "•"
     };
 
+    private void ShowSearchSourcesDialog()
+    {
+        var actions = new List<(string Label, Action Run)>();
+        if (new[] { SearchCategory.Photos, SearchCategory.Videos, SearchCategory.Audio }
+            .Any(category => !HasMediaPermission(category)))
+            actions.Add(("Photos, videos and audio", RequestMediaSearchPermissions));
+        if (GetSelectedDocumentTree() is null)
+            actions.Add(("Choose a documents folder", ChooseDocumentFolder));
+        if (!HasContactsPermission())
+            actions.Add(("Enable contacts search", RequestContactsSearchPermission));
+        if (!HasCalendarPermission())
+            actions.Add(("Enable calendar search", RequestCalendarSearchPermission));
+
+        if (actions.Count == 0)
+        {
+            Toast.MakeText(this, "All optional Search sources are already configured.", ToastLength.Short)?.Show();
+            return;
+        }
+
+        var description = new TextView(this)
+        {
+            Text = "Choose optional sources to add. Android permissions are requested only when you select a source.",
+            TextSize = 14
+        };
+        description.SetTextColor(_muted);
+        description.SetPadding(Dp(24), Dp(8), Dp(24), Dp(12));
+
+        // AlertDialog.SetMessage and SetItems are mutually exclusive on Android:
+        // SetMessage suppresses the selectable list. Use a custom view for the
+        // explanatory copy so the source choices remain visible and accessible.
+        new AlertDialog.Builder(this)
+            .SetTitle("Search sources")
+            .SetView(description)
+            .SetItems(actions.Select(item => item.Label).ToArray(), (_, args) =>
+                actions[args.Which].Run())
+            .SetNegativeButton("Close", (_, _) => { })
+            .Show();
+    }
+
     private void RenderSearchGroup(LinearLayout body)
     {
         var category = _searchGroup;
@@ -997,15 +1032,14 @@ public sealed class MainActivity : Activity
         var row = new LinearLayout(this)
         {
             Orientation = Orientation.Horizontal,
-            Background = RoundedSurface(_surface, 16),
-            // Keep the result container passive so nested Open/Pin/Taskbar actions
-            // receive touch input reliably instead of competing with the parent row.
-            Clickable = false,
-            Focusable = false,
+            Background = RoundedSurface(_surface, 12),
+            Clickable = true,
+            Focusable = true,
             ContentDescription = result.Title + ". " + result.Description
         };
         row.SetGravity(GravityFlags.CenterVertical);
-        row.SetPadding(Dp(10), Dp(10), Dp(8), Dp(10));
+        row.SetPadding(Dp(8), Dp(6), Dp(4), Dp(6));
+        row.Click += (_, _) => OpenSearchResult(result);
 
         var hasIdentityIcon = false;
         if (result.Category == SearchCategory.Apps && !string.IsNullOrWhiteSpace(result.ActionKey))
@@ -1018,7 +1052,7 @@ public sealed class MainActivity : Activity
                     var appIcon = new ImageView(this) { ContentDescription = result.Title + " app icon" };
                     appIcon.SetImageDrawable(drawable);
                     appIcon.SetScaleType(ImageView.ScaleType.FitCenter);
-                    row.AddView(appIcon, new LinearLayout.LayoutParams(Dp(48), Dp(48))
+                    row.AddView(appIcon, new LinearLayout.LayoutParams(Dp(44), Dp(44))
                     { RightMargin = Dp(10) });
                     hasIdentityIcon = true;
                 }
@@ -1034,7 +1068,7 @@ public sealed class MainActivity : Activity
         {
             var thumbnailFrame = new FrameLayout(this)
             {
-                Background = RoundedSurface(_canvas, 10),
+                Background = RoundedSurface(_canvas, 9),
                 ClipToOutline = true
             };
             var thumbnail = new ImageView(this)
@@ -1047,7 +1081,7 @@ public sealed class MainActivity : Activity
             var placeholder = new TextView(this)
             {
                 Text = SearchCategoryGlyph(result.Category),
-                TextSize = 18,
+                TextSize = 17,
                 Gravity = GravityFlags.Center
             };
             placeholder.SetTextColor(_accent);
@@ -1055,7 +1089,7 @@ public sealed class MainActivity : Activity
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
             thumbnailFrame.AddView(thumbnail, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
-            row.AddView(thumbnailFrame, new LinearLayout.LayoutParams(Dp(48), Dp(48))
+            row.AddView(thumbnailFrame, new LinearLayout.LayoutParams(Dp(44), Dp(44))
             { RightMargin = Dp(10) });
             LoadSearchThumbnailAsync(thumbnail, placeholder, result.ThumbnailUri);
             hasIdentityIcon = true;
@@ -1066,12 +1100,12 @@ public sealed class MainActivity : Activity
             var identity = new TextView(this)
             {
                 Text = SearchCategoryGlyph(result.Category),
-                TextSize = 18,
+                TextSize = 17,
                 Gravity = GravityFlags.Center,
                 ContentDescription = result.Category.ToString()
             };
             identity.SetTextColor(_accent);
-            identity.Background = RoundedSurface(_canvas, 10);
+            identity.Background = RoundedSurface(_canvas, 9);
             row.AddView(identity, new LinearLayout.LayoutParams(Dp(40), Dp(40))
             { RightMargin = Dp(10) });
         }
@@ -1087,16 +1121,21 @@ public sealed class MainActivity : Activity
         };
         title.SetMaxLines(2);
         title.SetTextColor(_primary);
-        var description = new TextView(this)
-        {
-            Text = result.Description,
-            TextSize = 11,
-            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
-        };
-        description.SetMaxLines(1);
-        description.SetTextColor(_muted);
         labels.AddView(title);
-        if (!string.IsNullOrWhiteSpace(result.Description)) labels.AddView(description);
+
+        if (!string.IsNullOrWhiteSpace(result.Description))
+        {
+            var description = new TextView(this)
+            {
+                Text = result.Description,
+                TextSize = 11,
+                Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+            };
+            description.SetMaxLines(1);
+            description.SetTextColor(_muted);
+            labels.AddView(description);
+        }
+
         if (!string.IsNullOrWhiteSpace(result.Metadata))
         {
             var metadata = new TextView(this)
@@ -1109,82 +1148,79 @@ public sealed class MainActivity : Activity
             metadata.SetTextColor(_muted);
             labels.AddView(metadata);
         }
+
         row.ContentDescription = result.Title + ". " + result.Description +
             (string.IsNullOrWhiteSpace(result.Metadata) ? string.Empty : ". " + result.Metadata);
         row.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
 
-        var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        actions.SetGravity(GravityFlags.CenterVertical);
-        actions.AddView(CreateSearchResultAction("Open", () => OpenSearchResult(result), true),
-            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48)));
+        var hasContextActions =
+            (result.Category == SearchCategory.Apps && !string.IsNullOrWhiteSpace(result.ActionKey)) ||
+            result.Category == SearchCategory.Home ||
+            result.Category is SearchCategory.Files or SearchCategory.Photos or SearchCategory.Videos or SearchCategory.Audio;
+        if (hasContextActions)
+        {
+            var more = new Button(this)
+            {
+                Text = "⋯",
+                TextSize = 20,
+                Gravity = GravityFlags.Center,
+                Clickable = true,
+                Focusable = true,
+                ContentDescription = "More actions for " + result.Title
+            };
+            more.SetAllCaps(false);
+            more.SetMinHeight(Dp(48));
+            more.SetMinimumHeight(Dp(48));
+            more.SetMinimumWidth(Dp(48));
+            more.SetTextColor(_accent);
+            more.SetPadding(0, 0, 0, 0);
+            more.Background = RoundedSurface(_canvas, 10);
+            more.Click += (_, _) => ShowSearchResultActions(result);
+            row.AddView(more, new LinearLayout.LayoutParams(Dp(48), Dp(48))
+            { LeftMargin = Dp(4) });
+        }
+
+        return row;
+    }
+
+    private void ShowSearchResultActions(SearchResult result)
+    {
+        var actions = new List<(string Label, Action Execute)>();
         switch (result.Category)
         {
             case SearchCategory.Apps when !string.IsNullOrWhiteSpace(result.ActionKey):
-                actions.AddView(CreateSearchResultAction("Pin", () =>
+                actions.Add(("Pin to Home", () =>
                 {
                     var group = _state.Groups.OrderBy(x => x.Order).FirstOrDefault();
                     if (group is not null)
                         PinApp(new InstalledApp(result.ActionKey!, result.Title), group.Id);
-                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
-                { LeftMargin = Dp(4) });
-                actions.AddView(CreateSearchResultAction("Taskbar", () =>
-                    PinAppToTaskbar(new InstalledApp(result.ActionKey!, result.Title))),
-                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
-                    { LeftMargin = Dp(4) });
+                }));
+                actions.Add(("Pin to Taskbar", () =>
+                    PinAppToTaskbar(new InstalledApp(result.ActionKey!, result.Title))));
                 break;
             case SearchCategory.Home:
-                actions.AddView(CreateSearchResultAction("Options", () =>
+                actions.Add(("Tile options", () =>
                 {
                     var tile = _state.Groups.SelectMany(x => x.Tiles)
                         .FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, result.ActionKey));
                     if (tile is not null) ShowTileOptions(tile);
-                }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
-                { LeftMargin = Dp(4) });
+                }));
                 break;
             case SearchCategory.Files:
             case SearchCategory.Photos:
             case SearchCategory.Videos:
             case SearchCategory.Audio:
-                actions.AddView(CreateSearchResultAction("Share", () => ShareSearchResult(result)),
-                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, Dp(48))
-                    { LeftMargin = Dp(4) });
+                actions.Add(("Share", () => ShareSearchResult(result)));
                 break;
         }
-        row.AddView(actions, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
-        { LeftMargin = Dp(6) });
-        return row;
-    }
 
-    private View CreateSearchResultAction(string label, Action action, bool primary = false)
-    {
-        // Use a native Button for these compact inline actions. TextView's clickable
-        // accessibility node was present in the emulator hierarchy, but taps were not
-        // consistently dispatched through the nested Search result layout.
-        var button = new Button(this)
-        {
-            Text = label,
-            TextSize = 10,
-            Typeface = Typeface.DefaultBold,
-            Gravity = GravityFlags.Center,
-            Clickable = true,
-            Focusable = true,
-            ContentDescription = label + " search result"
-        };
-        button.SetAllCaps(false);
-        button.SetMinHeight(Dp(48));
-        button.SetMinimumHeight(Dp(48));
-        button.SetMinimumWidth(Dp(48));
-        button.SetTextColor(primary ? _canvas : _accent);
-        button.SetPadding(Dp(8), 0, Dp(8), 0);
-        button.Background = RoundedSurface(primary ? _accent : _canvas, 10);
-        button.Click += (_, _) =>
-        {
-            global::Android.Util.Log.Info("ML.TaskbarSmoke",
-                $"ACTION_CLICK label={label} screen={_screen} query={_searchQuery}");
-            action();
-        };
-        return button;
+        if (actions.Count == 0) return;
+        new AlertDialog.Builder(this)
+            .SetTitle(result.Title)
+            .SetItems(actions.Select(x => x.Label).ToArray(),
+                (_, args) => actions[args.Which].Execute())
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
     }
 
     private void ShareSearchResult(SearchResult result)
@@ -1510,9 +1546,12 @@ public sealed class MainActivity : Activity
         var tileColor = GetTileSurfaceColor(tile);
         var tileForeground = _experiencePack.UseStrongTileColor ? Color.White : _primary;
         var (displayTitle, displayDetail) = GetTilePresentation(tile);
+        var isAppTile = tile.Content.Provider == "android";
+        var isClockTile = tile.Content.Provider == "system" && tile.Content.Key == "clock";
+        var isBatteryTile = tile.Content.Provider == "system" && tile.Content.Key == "battery";
         var card = new LinearLayout(this)
         {
-            Orientation = Orientation.Horizontal,
+            Orientation = isAppTile ? Orientation.Vertical : Orientation.Horizontal,
             Background = RoundedSurface(tileColor, _experiencePack.TileRadiusDp),
             Clickable = true,
             Focusable = true,
@@ -1521,47 +1560,70 @@ public sealed class MainActivity : Activity
                 ? $"{displayTitle}. {displayDetail}. Long press and drag to reorder."
                 : $"{displayTitle}. {displayDetail}. Long press for tile options."
         };
-        card.SetGravity(GravityFlags.CenterVertical);
+        card.SetGravity(isAppTile ? GravityFlags.Center : GravityFlags.CenterVertical);
         var tileHeight = GetTileHeight(tile.Size);
-        card.SetPadding(Dp(16), Dp(tileHeight / 6), Dp(14), Dp(tileHeight / 6));
-        View symbol;
-        if (tile.Content.Provider == "android")
+        card.SetMinimumHeight(Dp(tileHeight));
+        card.SetPadding(Dp(isAppTile ? 10 : 16), Dp(isAppTile ? 10 : 8),
+            Dp(isAppTile ? 10 : 14), Dp(isAppTile ? 10 : 8));
+
+        if (isAppTile)
         {
             var appIcon = new ImageView(this) { ContentDescription = tile.Title };
             try { appIcon.SetImageDrawable(PackageManager?.GetApplicationIcon(tile.Content.Key)); }
             catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
             appIcon.SetScaleType(ImageView.ScaleType.FitCenter);
-            symbol = appIcon;
+            var iconSize = tile.Size == LauncherTileSize.Compact ? 34 : 50;
+            card.AddView(appIcon, new LinearLayout.LayoutParams(Dp(iconSize), Dp(iconSize))
+            { BottomMargin = Dp(8) });
+
+            var appTitle = new TextView(this)
+            {
+                Text = displayTitle,
+                TextSize = tile.Size == LauncherTileSize.Compact ? 11 : 13,
+                Typeface = Typeface.DefaultBold,
+                Gravity = GravityFlags.Center,
+                Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+            };
+            appTitle.SetMaxLines(2);
+            appTitle.SetTextColor(tileForeground);
+            card.AddView(appTitle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         }
         else
         {
-            var glyph = new TextView(this) { Text = tile.Glyph, TextSize = 28, Gravity = GravityFlags.Center };
-            glyph.SetTextColor(_experiencePack.UseStrongTileColor ? Color.White : _accent);
-            symbol = glyph;
+            var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
+            labels.SetGravity(GravityFlags.CenterVertical);
+
+            var title = new TextView(this)
+            {
+                Text = displayTitle,
+                TextSize = isClockTile ? 28 : isBatteryTile ? 26 : 18,
+                Typeface = Typeface.DefaultBold,
+                Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+            };
+            title.SetMaxLines(1);
+            title.SetTextColor(tileForeground);
+            labels.AddView(title);
+
+            if (!string.IsNullOrWhiteSpace(displayDetail))
+            {
+                var detail = new TextView(this)
+                {
+                    Text = displayDetail,
+                    TextSize = isClockTile ? 12 : 11,
+                    Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+                };
+                detail.SetMaxLines(isClockTile ? 1 : 2);
+                detail.SetTextColor(_experiencePack.UseStrongTileColor
+                    ? Color.Argb(220, 255, 255, 255)
+                    : _muted);
+                labels.AddView(detail);
+            }
+
+            card.AddView(labels, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WrapContent, 1));
         }
-        card.AddView(symbol, new LinearLayout.LayoutParams(Dp(tile.Size is LauncherTileSize.Large ? 54 : 48), Dp(48)));
-        var labels = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        labels.SetPadding(Dp(12), 0, 0, 0);
-        var title = new TextView(this)
-        {
-            Text = displayTitle,
-            TextSize = tile.Content.Provider == "system" && tile.Content.Key == "clock" ? 25 : _experiencePack.BodySp + 2,
-            Typeface = Typeface.DefaultBold,
-            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
-        };
-        title.SetMaxLines(1);
-        title.SetTextColor(tileForeground);
-        var detail = new TextView(this)
-        {
-            Text = displayDetail,
-            TextSize = 12,
-            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
-        };
-        detail.SetMaxLines(tile.Size is LauncherTileSize.Compact ? 1 : 2);
-        detail.SetTextColor(_experiencePack.UseStrongTileColor ? Color.Argb(220, 255, 255, 255) : _muted);
-        labels.AddView(title);
-        labels.AddView(detail);
-        card.AddView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+
         card.Click += (_, _) => OpenTile(tile);
         card.LongClick += (_, args) =>
         {
@@ -2078,10 +2140,10 @@ public sealed class MainActivity : Activity
     {
         var baseHeight = size switch
         {
-            LauncherTileSize.Compact => 68,
-            LauncherTileSize.Standard => 86,
-            LauncherTileSize.Wide => 108,
-            LauncherTileSize.Large => 132,
+            LauncherTileSize.Compact => 72,
+            LauncherTileSize.Standard => 132,
+            LauncherTileSize.Wide => 104,
+            LauncherTileSize.Large => 204,
             _ => 86
         };
         var adjustment = _state.Preferences.Density.ToLowerInvariant() switch
@@ -2153,7 +2215,12 @@ public sealed class MainActivity : Activity
     private Color GetTileSurfaceColor(LauncherTile tile)
     {
         if (!_experiencePack.UseStrongTileColor) return _surface;
-        var palette = new[] { "#0078D4", "#008272", "#6B2D91", "#C239B3", "#D83B01", "#498205", "#8764B8", "#CA5010" };
+        var palette = _experiencePack.Id switch
+        {
+            "metro-fluent" => new[] { "#155E75", "#164E63", "#1E4976", "#245B5B" },
+            "xp-nostalgia" => new[] { "#0078D4", "#008272", "#6B2D91", "#C239B3", "#D83B01", "#498205", "#8764B8", "#CA5010" },
+            _ => new[] { "#0078D4", "#008272", "#1E4976", "#245B5B" }
+        };
         var key = tile.Content.Provider == "android" ? tile.Content.Key : tile.Id;
         var index = (key ?? tile.Id).Aggregate(0, (sum, character) => sum + character) % palette.Length;
         return Color.ParseColor(palette[index]);
@@ -2290,7 +2357,8 @@ public sealed class MainActivity : Activity
             quickActionHeading.SetTextColor(_accent);
             workspace.AddView(quickActionHeading, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, Dp(24)) { TopMargin = Dp(8) });
-            workspace.AddView(TaskbarQuickActionPanel.Create(this, _taskbarQuickActionIds),
+            workspace.AddView(TaskbarQuickActionPanel.Create(
+                this, _taskbarQuickActionIds, _surface, _accent, _primary),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
             var scroll = new ScrollView(this)
@@ -2304,33 +2372,49 @@ public sealed class MainActivity : Activity
                 ViewGroup.LayoutParams.MatchParent, 0, 1));
         }
 
+        // A single floating surface makes the four destinations read as one mobile dock.
         var navigation = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         navigation.SetGravity(GravityFlags.Center);
-        navigation.SetPadding(Dp(8), Dp(4), Dp(8), Dp(6));
+        navigation.SetPadding(Dp(6), Dp(5), Dp(6), Dp(5));
+        navigation.Background = RoundedSurface(Color.ParseColor(_lightTheme ? "#E8EEF3" : "#1B2936"), 24);
+        navigation.Elevation = Dp(8);
+
         AddDockButton(navigation, "⌂", "Home", "home");
         AddDockButton(navigation, "⌕", "Search", "search");
         AddDockButton(navigation, "▦", "Apps", "apps");
         AddDockButton(navigation, "◐", "Customize", "customize");
+
+        var separator = new View(this);
+        separator.SetBackgroundColor(Color.ParseColor(_lightTheme ? "#CBD5DE" : "#344554"));
+        navigation.AddView(separator, new LinearLayout.LayoutParams(Dp(1), Dp(30))
+        { LeftMargin = Dp(3), RightMargin = Dp(3) });
+
         var handle = new TextView(this)
         {
             Text = _taskbarExpanded ? "⌄" : "⌃",
-            TextSize = 18,
+            TextSize = 20,
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true,
             ContentDescription = _taskbarExpanded ? "Collapse taskbar" : "Expand taskbar"
         };
         handle.SetTextColor(_accent);
-        handle.Background = RoundedSurface(_surface, 14);
+        handle.Background = RoundedSurface(Color.ParseColor(_lightTheme ? "#DCE7ED" : "#263B4B"), 16);
         handle.Click += (_, _) =>
         {
             _taskbarExpanded = !_taskbarExpanded;
             RefreshDock();
         };
-        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(48), Dp(48))
-        { LeftMargin = Dp(3), RightMargin = Dp(3) });
-        dock.AddView(navigation, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(64)));
+        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(40), Dp(48))
+        { LeftMargin = Dp(3), RightMargin = Dp(2) });
+
+        var navigationFrame = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        navigationFrame.SetGravity(GravityFlags.Center);
+        navigationFrame.AddView(navigation, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(60))
+        { LeftMargin = Dp(12), RightMargin = Dp(12), TopMargin = Dp(2), BottomMargin = Dp(4) });
+        dock.AddView(navigationFrame, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(66)));
         return dock;
     }
 
@@ -2526,28 +2610,51 @@ public sealed class MainActivity : Activity
         while (_root.ChildCount > 1)
             _root.RemoveViewAt(1);
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 344 : 76)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 236 : 76)));
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
     {
         var selected = _screen == destination;
-        var button = new TextView(this)
+        var button = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        button.SetGravity(GravityFlags.Center);
+        button.Clickable = true;
+        button.Focusable = true;
+        button.ContentDescription = selected ? $"{label}, selected" : label;
+        button.Selected = selected;
+        button.SetPadding(Dp(2), Dp(3), Dp(2), Dp(3));
+        button.Background = RoundedSurface(
+            selected
+                ? Color.ParseColor(_lightTheme ? "#D2E5EC" : "#294653")
+                : Color.Transparent, 17);
+
+        var icon = new TextView(this)
         {
-            Text = glyph + "\n" + label,
-            TextSize = 11,
-            Gravity = GravityFlags.Center,
-            Clickable = true,
-            Focusable = true,
-            ContentDescription = selected ? $"{label}, selected" : label,
-            Selected = selected
+            Text = glyph,
+            TextSize = 21,
+            Gravity = GravityFlags.Center
         };
-        button.SetTextColor(selected ? _accent : _muted);
-        button.SetPadding(Dp(4), Dp(4), Dp(4), Dp(4));
-        button.Background = RoundedSurface(selected ? _surface : _canvas, 16);
+        icon.SetTextColor(selected ? _accent : _muted);
+        button.AddView(icon, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(25)));
+
+        var title = new TextView(this)
+        {
+            Text = label,
+            TextSize = 10,
+            Gravity = GravityFlags.Center
+        };
+        title.SetSingleLine(true);
+        title.SetTypeface(null, selected
+            ? global::Android.Graphics.TypefaceStyle.Bold
+            : global::Android.Graphics.TypefaceStyle.Normal);
+        title.SetTextColor(selected ? _primary : _muted);
+        button.AddView(title, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, Dp(16)));
+
         button.Click += (_, _) => ShowScreen(destination);
-        dock.AddView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1)
-        { LeftMargin = Dp(3), RightMargin = Dp(3) });
+        dock.AddView(button, new LinearLayout.LayoutParams(0, Dp(48), 1)
+        { LeftMargin = Dp(2), RightMargin = Dp(2) });
     }
 
     private View CreateActionSurface(string glyph, string title, string detail)

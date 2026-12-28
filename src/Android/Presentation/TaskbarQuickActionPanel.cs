@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.Graphics;
+using Android.Graphics.Drawables;
 using Android.Views;
 using Android.Widget;
 using MobileLauncher.Core;
@@ -39,7 +40,10 @@ public static class TaskbarQuickActionPanel
     /// </summary>
     public static LinearLayout Create(
         Activity activity,
-        IReadOnlyCollection<string>? configuredActionIds = null)
+        IReadOnlyCollection<string>? configuredActionIds = null,
+        Color? surfaceColor = null,
+        Color? accentColor = null,
+        Color? foregroundColor = null)
     {
         ArgumentNullException.ThrowIfNull(activity);
 
@@ -56,9 +60,10 @@ public static class TaskbarQuickActionPanel
             .Where(item => IntentActions.ContainsKey(item.Id))
             .ToArray();
 
+        var surface = surfaceColor ?? Color.Rgb(32, 50, 66);
+        var accent = accentColor ?? Color.Rgb(53, 184, 176);
+        var foreground = foregroundColor ?? Color.White;
         var root = new LinearLayout(activity) { Orientation = Orientation.Vertical };
-        var padding = Dp(activity, 4);
-        root.SetPadding(padding, padding, padding, padding);
 
         for (var index = 0; index < actions.Length; index += 2)
         {
@@ -66,11 +71,11 @@ public static class TaskbarQuickActionPanel
             root.AddView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-            AddActionButton(activity, row, actions[index]);
+            AddActionButton(activity, row, actions[index], surface, accent, foreground);
             if (index + 1 < actions.Length)
-                AddActionButton(activity, row, actions[index + 1]);
+                AddActionButton(activity, row, actions[index + 1], surface, accent, foreground);
             else
-                row.AddView(new View(activity), new LinearLayout.LayoutParams(0, Dp(activity, 56), 1));
+                row.AddView(new View(activity), new LinearLayout.LayoutParams(0, Dp(activity, 48), 1));
         }
 
         return root;
@@ -79,24 +84,71 @@ public static class TaskbarQuickActionPanel
     private static void AddActionButton(
         Activity activity,
         LinearLayout row,
-        TaskbarQuickActionDescriptor descriptor)
+        TaskbarQuickActionDescriptor descriptor,
+        Color surface,
+        Color accent,
+        Color foreground)
     {
-        var button = new Button(activity)
+        var control = new LinearLayout(activity)
         {
-            Text = descriptor.Title,
+            Orientation = Orientation.Horizontal,
+            Clickable = true,
+            Focusable = true,
             ContentDescription = $"Open {descriptor.Title} system controls"
         };
-        button.SetAllCaps(false);
-        button.SetMinHeight(Dp(activity, 48));
-        button.SetTextColor(Color.White);
-        button.SetBackgroundColor(Color.Rgb(42, 58, 73));
-        button.SetPadding(Dp(activity, 12), Dp(activity, 8), Dp(activity, 12), Dp(activity, 8));
-        button.Click += (_, _) => Launch(activity, descriptor);
+        control.SetGravity(GravityFlags.CenterVertical);
+        control.SetPadding(Dp(activity, 10), 0, Dp(activity, 8), 0);
 
-        var layout = new LinearLayout.LayoutParams(0, Dp(activity, 56), 1);
-        layout.SetMargins(Dp(activity, 4), Dp(activity, 4), Dp(activity, 4), Dp(activity, 4));
-        row.AddView(button, layout);
+        var surfaceDelta = foreground.R > 180 ? 8 : -8;
+        var controlSurface = Color.Rgb(
+            Math.Clamp((int)surface.R + surfaceDelta, 0, 255),
+            Math.Clamp((int)surface.G + surfaceDelta, 0, 255),
+            Math.Clamp((int)surface.B + surfaceDelta, 0, 255));
+        var background = new GradientDrawable();
+        background.SetColor(controlSurface);
+        background.SetCornerRadius(Dp(activity, 12));
+        background.SetStroke(Dp(activity, 1),
+            Color.Argb(72, accent.R, accent.G, accent.B));
+        control.Background = background;
+
+        var glyph = new TextView(activity)
+        {
+            Text = GlyphFor(descriptor.Id),
+            TextSize = 17,
+            Gravity = GravityFlags.Center
+        };
+        glyph.SetTextColor(accent);
+        control.AddView(glyph, new LinearLayout.LayoutParams(Dp(activity, 28), Dp(activity, 40)));
+
+        var label = new TextView(activity)
+        {
+            Text = descriptor.Title,
+            TextSize = 12,
+            Gravity = GravityFlags.CenterVertical,
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+        };
+        label.SetMaxLines(1);
+        label.SetTextColor(foreground);
+        label.SetPadding(Dp(activity, 6), 0, 0, 0);
+        control.AddView(label, new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WrapContent, 1));
+
+        control.Click += (_, _) => Launch(activity, descriptor);
+        var layout = new LinearLayout.LayoutParams(0, Dp(activity, 48), 1);
+        layout.SetMargins(Dp(activity, 3), Dp(activity, 3), Dp(activity, 3), Dp(activity, 3));
+        row.AddView(control, layout);
     }
+
+    private static string GlyphFor(string id) => id switch
+    {
+        "internet" => "◉",
+        "bluetooth" => "ᛒ",
+        "display-settings" => "☼",
+        "sound-settings" => "♫",
+        "airplane-mode" => "✈",
+        "do-not-disturb" => "◐",
+        _ => "•"
+    };
 
     private static void Launch(Activity activity, TaskbarQuickActionDescriptor descriptor)
     {

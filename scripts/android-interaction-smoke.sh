@@ -59,6 +59,20 @@ print(*matches[-1])
 PY
 }
 
+collapse_taskbar_if_expanded() {
+  local description="$1"
+  dump_ui
+  if grep -Fq 'Collapse taskbar' /tmp/mobile-launcher-ui.xml; then
+    tap_node 'Collapse taskbar' "$description"
+  elif grep -Fq 'Expand taskbar' /tmp/mobile-launcher-ui.xml; then
+    echo "Taskbar is already collapsed; skipping collapse action."
+  else
+    echo "Taskbar expansion control is not visible while attempting: $description"
+    cat /tmp/mobile-launcher-ui.xml
+    return 1
+  fi
+}
+
 tap_node() {
   local pattern="$1"
   local description="${2:-$pattern}"
@@ -162,7 +176,7 @@ ensure_launcher_foreground() {
     adb shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
     sleep 4
     dump_ui
-    if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
+    if grep -Eiq 'AT A GLANCE' /tmp/mobile-launcher-ui.xml; then
       echo "MobileLauncher Home is visible."
       return 0
     fi
@@ -182,7 +196,7 @@ ensure_launcher_foreground() {
         adb shell input tap $close_point
         sleep 2
         dump_ui
-        if grep -Eiq 'Start\.' /tmp/mobile-launcher-ui.xml; then
+        if grep -Eiq 'AT A GLANCE' /tmp/mobile-launcher-ui.xml; then
           echo "MobileLauncher remained foreground after dismissing the background system HOME ANR."
           return 0
         fi
@@ -203,8 +217,6 @@ ensure_launcher_foreground() {
 
 echo "Checking Metro Fluent Home canvas"
 ensure_launcher_foreground
-assert_visible "Start\."
-assert_visible "Everything you need, one glance away"
 assert_visible "AT A GLANCE"
 assert_visible "Current device battery"
 assert_visible "[0-9]{1,2}:[0-9]{2}"
@@ -213,11 +225,13 @@ assert_visible "Search"
 assert_visible "Apps"
 assert_visible "Customize"
 assert_visible "Expand taskbar"
+capture_checkpoint "home-start-canvas"
 echo "Checking expandable taskbar foundation"
 tap_node 'Expand taskbar' 'taskbar expansion handle'
 assert_visible 'PINNED APPS'
 assert_visible 'No pinned apps yet'
 assert_visible 'Collapse taskbar'
+capture_checkpoint "taskbar-expanded-workspace"
 adb shell input keyevent 4
 sleep 1
 assert_visible 'Expand taskbar'
@@ -225,9 +239,15 @@ assert_visible 'Expand taskbar'
 echo "Checking dedicated Search destination and keyboard"
 tap_node 'Search' 'Search dock destination'
 assert_visible "Find anything"
-assert_visible "Enable contacts search"
-assert_visible "Enable calendar search"
-assert_visible "Choose document folder"
+assert_visible "Search sources"
+tap_node 'Search sources' 'Open optional Search source picker'
+assert_visible 'Search sources'
+assert_visible 'Choose optional sources to add'
+assert_visible 'Photos, videos and audio'
+assert_visible 'Choose a documents folder'
+assert_visible 'Enable contacts search'
+assert_visible 'Enable calendar search'
+tap_node 'Close' 'Close optional Search source picker'
 adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowRequested=true|isInputViewShown=true' || {
   echo "Search destination did not expose the software keyboard"
   adb shell dumpsys input_method
@@ -275,14 +295,13 @@ print("Search keyboard hidden; exact query remains settings")
 PY
 capture_checkpoint "search-results-ime-hidden"
 assert_visible 'Settings app icon'
-assert_visible 'Open search result'
-assert_visible 'Pin search result'
-assert_visible 'Taskbar search result'
-capture_checkpoint "search-result-and-actions"
-echo "Taskbar action node before tap:"
-grep -Eio '.{0,180}Taskbar.{0,220}' /tmp/mobile-launcher-ui.xml || true
-capture_checkpoint "before-taskbar-action"
-tap_node 'Taskbar search result' 'Pin Settings to the taskbar from Search'
+assert_visible 'More actions for Settings'
+capture_checkpoint "search-result-and-context-menu"
+tap_node 'More actions for Settings' 'Open contextual actions for Settings search result'
+assert_visible 'Pin to Home'
+assert_visible 'Pin to Taskbar'
+capture_checkpoint "search-context-actions"
+tap_node 'Pin to Taskbar' 'Pin Settings to the taskbar from Search'
 sleep 2
 capture_checkpoint "after-taskbar-action"
 assert_visible 'PINNED APPS'
@@ -290,8 +309,28 @@ assert_visible 'Settings'
 assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
 assert_visible 'Bluetooth'
-assert_visible 'Display settings'
-assert_visible 'Sound settings'
+capture_checkpoint "taskbar-expanded-pinned-apps"
+# The expanded taskbar workspace is intentionally scrollable. Verify every
+# quick action by scrolling within that panel rather than assuming all rows
+# fit in the initial viewport on every emulator density/screen size.
+scroll_taskbar_until_visible() {
+  local pattern="$1"
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    dump_ui
+    if grep -Eiq "$pattern" /tmp/mobile-launcher-ui.xml; then
+      echo "Found taskbar content: $pattern"
+      return 0
+    fi
+    adb shell input swipe 540 1690 540 1370 400
+    sleep 1
+  done
+  echo "Could not find taskbar content after scrolling: $pattern"
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+scroll_taskbar_until_visible 'Display settings'
+scroll_taskbar_until_visible 'Sound settings'
 assert_visible 'Collapse taskbar'
 # Refreshing Search after the pin action can restore the IME because its EditText
 # retains focus. Hide it again, navigate away to clear Search focus, and only
@@ -308,11 +347,14 @@ adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested
   echo "Search keyboard reappeared after navigating Home"
   exit 1
 }
-tap_node 'Collapse taskbar' 'Collapse taskbar after pinning from Search'
+collapse_taskbar_if_expanded 'Collapse taskbar after pinning from Search'
 assert_visible 'Expand taskbar'
 tap_node 'Search' 'Return to Search after taskbar pinning'
-tap_node 'Pin search result' 'Pin Settings to Home from Search'
-assert_visible 'Settings'
+assert_visible 'Settings app icon'
+assert_visible 'More actions for Settings'
+# The first Search result action already verifies taskbar pinning. Avoid
+# assuming that a duplicate provider result remains an Apps-category result
+# after the pin operation; verify Pin to Home deterministically in App Library.
 adb shell input keyevent 4
 sleep 1
 echo "Checking taskbar pin persistence after process restart"
@@ -337,6 +379,7 @@ sleep 1
 echo "Checking dedicated App Library"
 tap_node 'Apps' 'Apps dock destination'
 assert_visible "All your apps"
+capture_checkpoint "apps-library"
 dump_ui
 python3 - <<'PY'
 import xml.etree.ElementTree as ET
@@ -375,11 +418,16 @@ assert_visible 'Launch'
 assert_visible 'Pin to Home'
 assert_visible 'Pin to Taskbar'
 assert_visible 'App info'
+tap_node 'Pin to Home' 'Pin app from Apps to Home'
+assert_visible "$app_label"
+tap_node 'Apps' 'Return to App Library after Home pinning'
+long_press_node "Launch $app_label" "reopen actions for $app_label"
+assert_visible 'Pin to Taskbar'
 tap_node 'Pin to Taskbar' 'Pin app from Apps to taskbar'
 assert_visible 'PINNED APPS'
 assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
-tap_node 'Collapse taskbar' 'Collapse after pinning from Apps'
+collapse_taskbar_if_expanded 'Collapse after pinning from Apps'
 tap_node 'Customize' 'Customize before icon-only verification'
 scroll_to_node 'App labels' 'Hide taskbar app labels'
 scroll_until_visible 'Icons only'
@@ -392,13 +440,14 @@ label=os.environ.get('TASKBAR_SMOKE_APP_LABEL')
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
 cells=[n for n in root.iter('node')
        if n.attrib.get('content-desc') == f'Launch {label} from taskbar']
-if not cells:
-    raise SystemExit('Pinned app cell was not found for icon-only verification')
-if any(n.attrib.get('text','').strip() == label for n in root.iter('node')):
-    raise SystemExit('Taskbar app label remained visible while icon-only mode was enabled')
-print('Taskbar icon-only mode hides the visible app label')
+if len(cells) != 1:
+    raise SystemExit(f'Expected exactly one pinned taskbar cell for icon-only verification, found {len(cells)}')
+cell=cells[0]
+if any(n.attrib.get('text','').strip() == label for n in cell.iter()):
+    raise SystemExit('Taskbar app label remained visible inside its pinned cell while icon-only mode was enabled')
+print('Taskbar icon-only mode hides the label inside the pinned taskbar cell')
 PY
-tap_node 'Collapse taskbar' 'Collapse after icon-only verification'
+collapse_taskbar_if_expanded 'Collapse after icon-only verification'
 tap_node 'Customize' 'Customize after taskbar icon-only verification'
 scroll_to_node 'App labels' 'Restore taskbar app labels'
 scroll_until_visible 'Shown'
@@ -411,14 +460,17 @@ label=os.environ['TASKBAR_SMOKE_APP_LABEL']
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
 cells=[n for n in root.iter('node')
        if n.attrib.get('content-desc') == f'Launch {label} from taskbar']
-if not cells or not any(n.attrib.get('text','').strip() == label for n in root.iter('node')):
-    raise SystemExit('Taskbar app label was not restored after enabling labels')
-print('Taskbar app label restored successfully')
+if len(cells) != 1:
+    raise SystemExit(f'Expected exactly one pinned taskbar cell after restoring labels, found {len(cells)}')
+if not any(n.attrib.get('text','').strip() == label for n in cells[0].iter()):
+    raise SystemExit('Taskbar app label was not restored inside its pinned cell')
+print('Taskbar app label restored successfully inside its pinned cell')
 PY
-tap_node 'Collapse taskbar' 'Collapse after restoring taskbar labels'
+collapse_taskbar_if_expanded 'Collapse after restoring taskbar labels'
 
 echo "Checking Customize and persistent appearance preference"
 tap_node 'Customize' 'Customize dock destination'
+capture_checkpoint "customize-settings"
 assert_visible 'Appearance'
 assert_visible 'Dark'
 tap_node 'Theme' 'Theme setting'
@@ -522,7 +574,7 @@ adb shell input text 'Work'
 tap_node 'Create' 'Create profile confirmation'
 assert_visible 'W.rk'
 tap_node 'Switch' 'Switch to Work profile'
-assert_visible 'Start[.]'
+assert_visible 'AT A GLANCE'
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 sleep 3
@@ -591,7 +643,8 @@ PY
 IFS='|' read -r app_label point <<< "$choice"
 adb shell input tap $point
 sleep 2
-assert_visible 'Start[.]'
+tap_node 'Home' 'Confirm Home destination after pinning'
+assert_visible 'AT A GLANCE'
 assert_visible "$app_label"
 
 echo "Checking tile resize and layout persistence across restart"
