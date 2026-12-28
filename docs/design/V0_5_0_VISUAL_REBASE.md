@@ -1,6 +1,6 @@
 # v0.5.0 Visual Rebase — Metro Fluent Mobile
 
-Status: Active implementation on `redesign/metro-fluent-visual-overhaul`
+Status: Core visual rebase merged into `main` via PR #101 on 2026-12-28. Post-merge visual acceptance remains in progress.
 Evidence: four device screenshots in `docs/test-results/v0.5.0/`
 Baseline: v0.5.0
 
@@ -112,10 +112,18 @@ Acceptance still requires an exact-head Android Release build and emulator inter
 
 ## Search and Home composition refinement — 2026-12-27
 
-The latest emulator diagnostics confirmed two remaining usability issues: optional Search-source setup occupied several stacked explanation/action rows before results, and a lightly populated Home had no clear next action after the user's existing tiles. The next iteration therefore:
+The emulator diagnostics identified two usability issues: optional Search-source setup occupied several stacked explanation/action rows before results, and a lightly populated Home had no clear next action after the user's existing tiles. PR #101 consolidated source setup and added a contextual Home entry point:
 
 - Consolidates optional media, document-folder, Contacts and Calendar setup into one compact **Search sources** surface. Source-specific permission or folder selection is shown only after the user opens that surface and chooses a source.
 - Preserves the existing on-device/optional permission model; no source is enabled silently and no permission is requested merely by opening Search.
 - Adds a contextual **Add to Home** entry point only while fewer than four tiles are present. It opens the existing app picker and does not auto-pin apps or rewrite existing tile groups, order or sizes.
 
-Validation required: verify the source picker on permission-granted and permission-denied states, ensure typed queries/results retain their vertical space, and confirm the Home affordance disappears once the canvas has at least four tiles. Capture fresh Home and Search screenshots before visual acceptance.
+Post-merge acceptance still required: verify the source picker on permission-granted and permission-denied states, ensure typed queries/results retain their vertical space, and confirm the Home affordance disappears once the canvas has at least four tiles. Capture fresh Home and Search screenshots before visual acceptance.
+
+## Post-merge follow-up — 2026-12-28
+
+PR #101 was squash-merged into `main` as `6d928340f5f1d62b1854643306b45a50ed2abcac1a691130a6c4f644fc94277e`. The exact merged head passed the Android Release build, Android emulator interaction smoke, and prototype validation. The Search source picker bug found by the previous smoke run was fixed before merge.
+
+The merge does not close the visual acceptance work. The next pass must capture and review fresh screenshots from the merged `main` build for Home, Search (top and lower results), expanded taskbar, Apps, and Customize. Review at 360dp, 393dp, and 432dp widths; dark and light themes; RTL; font scale 1.3; dock clearance; and 48dp minimum touch targets. Particular focus: sparse Home composition without fabricated content, expanded taskbar height/empty state, Customize's long settings flow, and Search result readability after the source-picker changes.
+
+Do not label the design accepted or publish a new release until this screenshot review and relevant interaction checks pass. Physical-device acceptance remains pending.
