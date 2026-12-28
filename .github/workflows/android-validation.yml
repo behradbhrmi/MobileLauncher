@@ -139,7 +139,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -e
-            apk="$(find artifacts -maxdepth 1 -type f -name 'MobileLauncher-*.apk' -print -quit)"
+            apk="$(find artifacts -type f -name 'MobileLauncher-*.apk' -print -quit)"
             test -s "$apk"
             adb install "$apk"
             adb shell monkey -p com.behradbhrmi.mobilelauncher 1
