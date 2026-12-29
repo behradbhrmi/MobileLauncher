@@ -114,8 +114,10 @@ public static class TaskbarQuickActionPanel
         var glyph = new TextView(activity)
         {
             Text = GlyphFor(descriptor.Id),
-            TextSize = 17,
-            Gravity = GravityFlags.Center
+            TextSize = 18,
+            Gravity = GravityFlags.Center,
+            Clickable = false,
+            Focusable = false
         };
         glyph.SetTextColor(accent);
         control.AddView(glyph, new LinearLayout.LayoutParams(Dp(activity, 28), Dp(activity, 40)));
@@ -125,7 +127,9 @@ public static class TaskbarQuickActionPanel
             Text = descriptor.Title,
             TextSize = 12,
             Gravity = GravityFlags.CenterVertical,
-            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+            Ellipsize = global::Android.Text.TextUtils.TruncateAt.End,
+            Clickable = false,
+            Focusable = false
         };
         label.SetMaxLines(1);
         label.SetTextColor(foreground);
@@ -134,8 +138,10 @@ public static class TaskbarQuickActionPanel
             0, ViewGroup.LayoutParams.WrapContent, 1));
 
         control.Click += (_, _) => Launch(activity, descriptor);
-        var layout = new LinearLayout.LayoutParams(0, Dp(activity, 48), 1);
-        layout.SetMargins(Dp(activity, 3), Dp(activity, 3), Dp(activity, 3), Dp(activity, 3));
+        control.SetMinimumHeight(Dp(activity, 56));
+        control.SetMinimumWidth(Dp(activity, 56));
+        var layout = new LinearLayout.LayoutParams(0, Dp(activity, 56), 1);
+        layout.SetMargins(Dp(activity, 4), Dp(activity, 4), Dp(activity, 4), Dp(activity, 4));
         row.AddView(control, layout);
     }
 
