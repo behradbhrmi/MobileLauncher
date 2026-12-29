@@ -104,7 +104,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: MobileLauncher-Android-APK
-          path: downloaded-apk
+          path: ${{ runner.temp }}/downloaded-apk
           merge-multiple: true
 
       - name: Download interaction test source
@@ -139,12 +139,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -e
-            apk="$(find downloaded-apk -type f -name 'MobileLauncher-*.apk' -print -quit)"
+            apk="$(find "${RUNNER_TEMP}/downloaded-apk" -type f -name 'MobileLauncher-*.apk' -print -quit)"
             test -s "$apk"
             adb install "$apk"
             adb shell monkey -p com.behradbhrmi.mobilelauncher 1
             sleep 3
-            bash scripts/android-interaction-smoke.sh
+            bash "${GITHUB_WORKSPACE}/scripts/android-interaction-smoke.sh"
 
       - name: Upload emulator diagnostics
         if: always()
