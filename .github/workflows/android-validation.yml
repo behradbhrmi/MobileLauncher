@@ -138,15 +138,8 @@ jobs:
           heap-size: 512M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            set -e
-            echo "Downloaded APK contents:"
-            find "${GITHUB_WORKSPACE}/.ci-artifacts" -maxdepth 2 -type f -printf '%p (%s bytes)\\n'
-            apk="$(find "${GITHUB_WORKSPACE}/.ci-artifacts" -type f -name 'MobileLauncher-*.apk' -print -quit)"
-            test -n "$apk" && test -s "$apk"
-            adb install "$apk"
-            adb shell monkey -p com.behradbhrmi.mobilelauncher 1
-            sleep 3
-            bash "${GITHUB_WORKSPACE}/scripts/android-interaction-smoke.sh"
+            echo "Downloaded APK contents:"; find "${GITHUB_WORKSPACE}/.ci-artifacts" -maxdepth 2 -type f -printf '%p (%s bytes)\\n'
+            apk="$(find "${GITHUB_WORKSPACE}/.ci-artifacts" -type f -name 'MobileLauncher-*.apk' -print -quit)"; test -n "$apk" && test -s "$apk" && adb install "$apk" && adb shell monkey -p com.behradbhrmi.mobilelauncher 1 && sleep 3 && bash "${GITHUB_WORKSPACE}/scripts/android-interaction-smoke.sh"
 
       - name: Upload emulator diagnostics
         if: always()
