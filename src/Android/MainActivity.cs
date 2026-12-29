@@ -2337,7 +2337,11 @@ public sealed class MainActivity : Activity
         {
             var workspace = new LinearLayout(this) { Orientation = Orientation.Vertical };
             workspace.SetPadding(Dp(14), Dp(8), Dp(14), Dp(4));
-            workspace.Background = RoundedSurface(_surface, 20);
+            var workspaceBackground = RoundedSurface(_surface, 20);
+            workspaceBackground.SetStroke(Dp(1),
+                Color.ParseColor(_lightTheme ? "#D5E0E7" : "#3A5062"));
+            workspace.Background = workspaceBackground;
+            workspace.Elevation = Dp(12);
             var heading = new TextView(this)
             {
                 Text = "PINNED APPS",
@@ -2381,7 +2385,7 @@ public sealed class MainActivity : Activity
                         var index = offset + column;
                         if (index < pinned.Length)
                             gridRow.AddView(CreateTaskbarAppCell(pinned[index]),
-                                new LinearLayout.LayoutParams(0, Dp(_taskbarCompactDensity ? 80 : 88), 1)
+                                new LinearLayout.LayoutParams(0, Dp(_taskbarCompactDensity ? 72 : 80), 1)
                                 { LeftMargin = Dp(2), RightMargin = Dp(2) });
                         else
                             gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, Dp(1), 1));
@@ -2657,7 +2661,7 @@ public sealed class MainActivity : Activity
         while (_root.ChildCount > 1)
             _root.RemoveViewAt(1);
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 300 : 84)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 236 : 84)));
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
