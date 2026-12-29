@@ -100,19 +100,19 @@ jobs:
     needs: android-build
     runs-on: ubuntu-24.04
     steps:
-      - name: Download installable APK
-        uses: actions/download-artifact@v4
-        with:
-          name: MobileLauncher-Android-APK
-          path: ${{ runner.temp }}/downloaded-apk
-          merge-multiple: true
-
       - name: Download interaction test source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           curl --fail --location --retry 3 --header "Authorization: Bearer ${GH_TOKEN}" --header "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" | tar -xz --strip-components=1
+
+      - name: Download installable APK
+        uses: actions/download-artifact@v4
+        with:
+          name: MobileLauncher-Android-APK
+          path: .ci-artifacts
+          merge-multiple: true
 
       - name: Enable KVM for Android emulator
         run: |
@@ -139,8 +139,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set -e
-            apk="$(find "${RUNNER_TEMP}/downloaded-apk" -type f -name 'MobileLauncher-*.apk' -print -quit)"
-            test -s "$apk"
+            echo "Downloaded APK contents:"
+            find "${GITHUB_WORKSPACE}/.ci-artifacts" -maxdepth 2 -type f -printf '%p (%s bytes)\\n'
+            apk="$(find "${GITHUB_WORKSPACE}/.ci-artifacts" -type f -name 'MobileLauncher-*.apk' -print -quit)"
+            test -n "$apk" && test -s "$apk"
             adb install "$apk"
             adb shell monkey -p com.behradbhrmi.mobilelauncher 1
             sleep 3
