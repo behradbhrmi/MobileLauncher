@@ -455,6 +455,10 @@ assert_visible 'Pin to Taskbar'
 assert_visible 'App info'
 tap_node 'Pin to Home' 'Pin app from Apps to Home'
 assert_visible "$app_label"
+tap_node 'Add app to' 'Open the add-app picker for a non-empty Home group'
+assert_visible 'Add app to'
+tap_node 'Cancel' 'Close group-specific app picker without changing the layout'
+assert_visible "$app_label"
 tap_node 'Apps' 'Return to App Library after Home pinning'
 long_press_node "Launch $app_label" "reopen actions for $app_label"
 assert_visible 'Pin to Taskbar'
