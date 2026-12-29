@@ -2667,12 +2667,7 @@ public sealed class MainActivity : Activity
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
     {
         var selected = _screen == destination;
-        var button = new LinearLayout(this)
-        {
-            Orientation = Orientation.Vertical,
-            MinimumHeight = Dp(56),
-            MinimumWidth = Dp(56)
-        };
+        var button = new LinearLayout(this) { Orientation = Orientation.Vertical };
         button.SetGravity(GravityFlags.Center);
         button.Clickable = true;
         button.Focusable = true;
