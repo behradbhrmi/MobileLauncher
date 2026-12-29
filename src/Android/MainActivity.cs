@@ -2463,7 +2463,7 @@ public sealed class MainActivity : Activity
             ViewGroup.LayoutParams.MatchParent, Dp(68))
         { LeftMargin = Dp(12), RightMargin = Dp(12), TopMargin = Dp(2), BottomMargin = Dp(4) });
         dock.AddView(navigationFrame, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(66)));
+            ViewGroup.LayoutParams.MatchParent, Dp(76)));
         return dock;
     }
 
