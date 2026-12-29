@@ -685,23 +685,20 @@ public sealed class MainActivity : Activity
             };
             groupCount.SetTextColor(_muted);
             header.AddView(groupCount, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
-            if (_editMode)
+            var addToGroup = new TextView(this)
             {
-                var addToGroup = new TextView(this)
-                {
-                    Text = "+",
-                    TextSize = 23,
-                    Gravity = GravityFlags.Center,
-                    Clickable = true,
-                    Focusable = true,
-                    ContentDescription = "Add app to " + group.Title
-                };
-                addToGroup.SetTextColor(_accent);
-                addToGroup.Background = RoundedSurface(_surface, 14);
-                addToGroup.Click += (_, _) => ShowAppPicker(group.Id);
-                header.AddView(addToGroup, new LinearLayout.LayoutParams(Dp(48), Dp(48))
-                { LeftMargin = Dp(8) });
-            }
+                Text = "+",
+                TextSize = 23,
+                Gravity = GravityFlags.Center,
+                Clickable = true,
+                Focusable = true,
+                ContentDescription = "Add app to " + group.Title
+            };
+            addToGroup.SetTextColor(_accent);
+            addToGroup.Background = RoundedSurface(_surface, 14);
+            addToGroup.Click += (_, _) => ShowAppPicker(group.Id);
+            header.AddView(addToGroup, new LinearLayout.LayoutParams(Dp(48), Dp(48))
+            { LeftMargin = Dp(8) });
             body.AddView(header, MatchWrap(top: 5, bottom: 7));
 
             if (group.Tiles.Count == 0)
