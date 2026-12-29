@@ -633,9 +633,11 @@ public sealed class MainActivity : Activity
 
         var scroll = new ScrollView(this) { FillViewport = true };
         var body = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        // Keep a modest scroll tail so the final tile group clears the fixed floating dock and Android navigation.
+        // Reserve enough scroll space for the expanded workspace so the final controls
+        // on Home, Search, Apps and Customize can always be brought above the dock.
         var gutter = Dp(_experiencePack.ScreenGutterDp);
-        body.SetPadding(gutter, Dp(14), gutter, Dp(24));
+        var dockClearance = _taskbarExpanded ? 260 : 24;
+        body.SetPadding(gutter, Dp(14), gutter, Dp(dockClearance));
         body.SetBackgroundColor(_canvas);
         scroll.AddView(body);
         _contentHost.AddView(scroll, new LinearLayout.LayoutParams(
