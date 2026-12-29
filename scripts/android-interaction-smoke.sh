@@ -112,6 +112,31 @@ tap_node() {
   sleep 1
 }
 
+tap_first_node() {
+  local pattern="$1"
+  local description="${2:-$pattern}"
+  dump_ui
+  local point
+  point="$(python3 - "$pattern" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+pattern = re.compile(sys.argv[1], re.I)
+root = ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+for node in root.iter('node'):
+    value = node.attrib.get('text', '') + ' ' + node.attrib.get('content-desc', '')
+    match = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.attrib.get('bounds', ''))
+    if pattern.search(value) and match:
+        x1,y1,x2,y2 = map(int, match.groups())
+        print((x1+x2)//2, (y1+y2)//2)
+        break
+else:
+    raise SystemExit(f'Could not find first UI element matching: {sys.argv[1]}')
+PY
+)"
+  echo "Tapping first $description at $point"
+  adb shell input tap $point
+  sleep 1
+}
+
 scroll_to_node() {
   local pattern="$1"
   local description="${2:-$pattern}"
@@ -455,7 +480,7 @@ assert_visible 'Pin to Taskbar'
 assert_visible 'App info'
 tap_node 'Pin to Home' 'Pin app from Apps to Home'
 assert_visible "$app_label"
-tap_node 'Add app to' 'Open the add-app picker for a non-empty Home group'
+tap_first_node 'Add app to' 'Open the add-app picker for the first (non-empty) Home group'
 assert_visible 'Add app to'
 tap_node 'Cancel' 'Close group-specific app picker without changing the layout'
 assert_visible "$app_label"
