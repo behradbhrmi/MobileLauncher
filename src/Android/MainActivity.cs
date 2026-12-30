@@ -33,6 +33,7 @@ public sealed class MainActivity : Activity
     private Color _muted = Color.ParseColor("#A9BAC8");
     private Color _accent = Color.ParseColor("#35B8B0");
     private InstalledAppCatalog? _appCatalog;
+    private Task<IReadOnlyList<InstalledApp>>? _appCatalogWarmupTask;
     private SearchCoordinator? _searchCoordinator;
     private CancellationTokenSource? _searchCancellation;
     private LinearLayout? _root;
@@ -110,8 +111,31 @@ public sealed class MainActivity : Activity
     {
         base.OnResume();
         _appCatalog?.Refresh();
-        PruneTaskbarPins();
-        if (_screen is "home" or "apps" or "search") ShowScreen(_screen);
+        _appCatalogWarmupTask = null;
+        _ = WarmAppCatalogAsync();
+        if (_screen is "home" or "search") ShowScreen(_screen);
+    }
+
+    private async Task WarmAppCatalogAsync()
+    {
+        var catalog = _appCatalog;
+        if (catalog is null) return;
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            var task = _appCatalogWarmupTask ??= catalog.GetSnapshotAsync();
+            var installed = await task;
+            if (IsFinishing || IsDestroyed) return;
+            PruneTaskbarPins(installed);
+            global::Android.Util.Log.Info("ML.Performance",
+                $"app_catalog_warmup_ms={timer.ElapsedMilliseconds} app_count={installed.Count}");
+            if (_screen == "apps") ShowScreen("apps");
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Warn("ML.Performance",
+                $"app_catalog_warmup_failed type={ex.GetType().Name}");
+        }
     }
 
     protected override void OnActivityResult(
@@ -620,6 +644,7 @@ public sealed class MainActivity : Activity
 
     private void ShowScreen(string screen)
     {
+        var renderTimer = System.Diagnostics.Stopwatch.StartNew();
         _screen = screen;
         _searchCancellation?.Cancel();
         _searchCancellation?.Dispose();
@@ -653,6 +678,8 @@ public sealed class MainActivity : Activity
             case "profiles": RenderProfiles(body); break;
             default: RenderHome(body); break;
         }
+        global::Android.Util.Log.Info("ML.Performance",
+            $"screen_render screen={screen} elapsed_ms={renderTimer.ElapsedMilliseconds}");
     }
 
     private void RenderHome(LinearLayout body)
@@ -1361,31 +1388,70 @@ public sealed class MainActivity : Activity
         AddText(body, "All your apps.", 30, _primary, true, 0, 12);
         var input = new EditText(this) { Hint = "Search installed apps", TextSize = 16 };
         StyleInput(input);
-        body.AddView(input, MatchFixed(54, bottom: 10));
+        body.AddView(input, MatchFixed(54, bottom: 8));
+
+        var indexScroll = new HorizontalScrollView(this)
+        {
+            HorizontalScrollBarEnabled = false,
+            FillViewport = false
+        };
+        var index = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        indexScroll.AddView(index, new ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+        body.AddView(indexScroll, MatchFixed(42, bottom: 8));
 
         var results = new LinearLayout(this) { Orientation = Orientation.Vertical };
         body.AddView(results, MatchWrap());
+
         void Update()
         {
             results.RemoveAllViews();
-            var apps = _appCatalog?.Search(input.Text) ?? Array.Empty<InstalledApp>();
-            AddText(results, $"{apps.Count} APPS", 11, _muted, true, 0, 8);
-            var sections = apps.GroupBy(app => string.IsNullOrWhiteSpace(app.Label) ? "#" : app.Label.Trim()[0].ToString().ToUpperInvariant());
+            index.RemoveAllViews();
+            if (_appCatalog?.CachedSnapshot is null)
+            {
+                AddText(results, "Preparing your app library…", 14, _muted, false, 8, 8);
+                _ = WarmAppCatalogAsync();
+                return;
+            }
+            var updateTimer = System.Diagnostics.Stopwatch.StartNew();
+            var installed = _appCatalog.Search(input.Text);
+            var byId = installed.ToDictionary(app => app.PackageName, StringComparer.Ordinal);
+            var projection = installed.Select(app =>
+                new AppLibraryEntry(app.PackageName, app.Label)).ToArray();
+            var sections = AppLibraryPresentation.BuildAlphabeticalSections(projection);
+            AddText(results, $"{installed.Count} APPS", 11, _muted, true, 0, 8);
+
+            var sectionTargets = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
             foreach (var section in sections)
             {
-                AddText(results, section.Key, 11, _accent, true, 4, 5);
-                var sectionApps = section.ToArray();
+                var heading = new TextView(this)
+                {
+                    Text = section.Heading,
+                    TextSize = 12,
+                    Gravity = GravityFlags.CenterVertical,
+                    Typeface = Typeface.DefaultBold,
+                    ContentDescription = $"Apps beginning with {section.Heading}"
+                };
+                heading.SetTextColor(_accent);
+                heading.SetPadding(Dp(2), Dp(8), Dp(2), Dp(5));
+                sectionTargets[section.Heading] = results.ChildCount;
+                results.AddView(heading, MatchWrap(top: 4, bottom: 4));
+
+                var sectionApps = section.Apps
+                    .Where(entry => byId.ContainsKey(entry.StableId))
+                    .Select(entry => byId[entry.StableId]).ToArray();
                 if (_appsGridView)
                 {
                     var columns = GetAppLibraryColumnCount();
-                    for (var index = 0; index < sectionApps.Length; index += columns)
+                    for (var offset = 0; offset < sectionApps.Length; offset += columns)
                     {
                         var gridRow = new LinearLayout(this) { Orientation = Orientation.Horizontal };
                         gridRow.SetGravity(GravityFlags.Top);
                         for (var column = 0; column < columns; column++)
                         {
-                            if (index + column < sectionApps.Length)
-                                gridRow.AddView(CreateAppGridCell(sectionApps[index + column]),
+                            var appIndex = offset + column;
+                            if (appIndex < sectionApps.Length)
+                                gridRow.AddView(CreateAppGridCell(sectionApps[appIndex]),
                                     new LinearLayout.LayoutParams(0, Dp(96), 1)
                                     { LeftMargin = Dp(3), RightMargin = Dp(3), BottomMargin = Dp(8) });
                             else
@@ -1397,14 +1463,48 @@ public sealed class MainActivity : Activity
                 else
                 {
                     foreach (var app in sectionApps)
-                        results.AddView(CreateAppRow(app, false), MatchWrap(bottom: 6));
+                        results.AddView(CreateAppRow(app, false), MatchWrap(bottom: 5));
                 }
             }
-            if (apps.Count == 0) AddText(results, "No launchable apps found.", 14, _muted, false, 8, 8);
+
+            foreach (var section in sections)
+            {
+                var letter = new TextView(this)
+                {
+                    Text = section.Heading,
+                    TextSize = 12,
+                    Gravity = GravityFlags.Center,
+                    Clickable = true,
+                    Focusable = true,
+                    ContentDescription = $"Jump to {section.Heading}"
+                };
+                letter.SetTextColor(_primary);
+                letter.Background = RoundedSurface(_surface, 10);
+                letter.SetMinimumWidth(Dp(36));
+                letter.SetMinimumHeight(Dp(36));
+                letter.SetPadding(Dp(7), 0, Dp(7), 0);
+                letter.Click += (_, _) =>
+                {
+                    var targetIndex = sectionTargets[section.Heading];
+                    var target = results.GetChildAt(targetIndex);
+                    var scroll = body.Parent as ScrollView;
+                    if (target is not null && scroll is not null)
+                        scroll.SmoothScrollTo(0, body.Top + results.Top + target.Top);
+                };
+                index.AddView(letter, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WrapContent, Dp(36))
+                { RightMargin = Dp(5) });
+            }
+
+            if (installed.Count == 0)
+                AddText(results, "No launchable apps found.", 14, _muted, false, 8, 8);
+            global::Android.Util.Log.Info("ML.Performance",
+                $"app_library_render_ms={updateTimer.ElapsedMilliseconds} app_count={installed.Count} layout={(_appsGridView ? "grid" : "list")}");
         }
+
         var controls = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         controls.SetGravity(GravityFlags.CenterVertical);
-        AddText(controls, "Browse", 12, _muted, true, 0, 0);
+        AddText(controls, "View", 12, _muted, true, 0, 0);
         controls.AddView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         AddSmallButton(controls, _appsGridView ? "✓ Grid" : "Grid", () =>
         {
@@ -1421,6 +1521,10 @@ public sealed class MainActivity : Activity
             Update();
         });
         body.AddView(controls, MatchWrap(bottom: 8));
+        // Keep the search and view controls above the alphabet index.
+        body.RemoveView(indexScroll);
+        body.AddView(indexScroll, body.IndexOfChild(controls) + 1,
+            MatchFixed(42, bottom: 8));
         input.TextChanged += (_, _) => Update();
         Update();
     }
@@ -2643,10 +2747,9 @@ public sealed class MainActivity : Activity
         Toast.MakeText(this, "Removed from taskbar.", ToastLength.Short)?.Show();
     }
 
-    private void PruneTaskbarPins()
+    private void PruneTaskbarPins(IReadOnlyList<InstalledApp> installedApps)
     {
-        var installed = (_appCatalog?.Search("") ?? Array.Empty<InstalledApp>())
-            .Select(app => app.PackageName)
+        var installed = installedApps.Select(app => app.PackageName)
             .ToHashSet(StringComparer.Ordinal);
         var before = _taskbarPinnedPackages.Count;
         _taskbarPinnedPackages.RemoveAll(packageName => !installed.Contains(packageName));
