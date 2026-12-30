@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="300" viewBox="0 0 1120 300" fill="none">
+  <defs>
+    <linearGradient id="g" x1="50" y1="34" x2="250" y2="250" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#35D6F2"/><stop offset=".48" stop-color="#438BFF"/><stop offset="1" stop-color="#9274FF"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(24 0)">
+    <path d="M94 248V116C94 64 130 28 181 28C232 28 268 64 268 116V154" stroke="url(#g)" stroke-width="29" stroke-linecap="round"/>
+    <path d="M94 248H204C240 248 268 220 268 184" stroke="#8EA9CB" stroke-opacity=".8" stroke-width="20" stroke-linecap="round"/>
+    <path d="M181 137H268V224" stroke="url(#g)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="181" cy="137" r="9" fill="#438BFF"/>
+  </g>
+  <text x="350" y="168" fill="#142B49" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="124" font-weight="650" letter-spacing="-7">winova</text>
+  <text x="360" y="222" fill="#66809F" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="23" font-weight="600" letter-spacing="7">A NEW WAY INTO WINDOWS</text>
+</svg>
