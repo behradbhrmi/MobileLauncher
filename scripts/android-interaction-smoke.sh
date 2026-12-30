@@ -781,6 +781,7 @@ adb shell input tap $point
 sleep 2
 tap_node 'Home' 'Confirm Home destination after pinning'
 assert_visible 'AT A GLANCE'
+scroll_until_visible "$app_label"
 assert_visible "$app_label"
 
 echo "Checking tile resize and layout persistence across restart"
