@@ -1385,7 +1385,7 @@ public sealed class MainActivity : Activity
     private void RenderApps(LinearLayout body)
     {
         AddText(body, "APP LIBRARY", 12, _accent, true, 0, 8);
-        AddText(body, "Your apps.", 30, _primary, true, 0, 12);
+        AddText(body, "All your apps.", 30, _primary, true, 0, 12);
         var input = new EditText(this) { Hint = "Search installed apps", TextSize = 16 };
         StyleInput(input);
         body.AddView(input, MatchFixed(54, bottom: 8));
