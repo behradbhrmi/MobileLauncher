@@ -8,6 +8,8 @@ public sealed record LauncherProfile(
     DateTimeOffset UpdatedAtUtc)
 {
     public TaskbarConfiguration Taskbar { get; init; } = TaskbarConfiguration.CreateDefault();
+    public TaskbarExperienceProfile TaskbarExperience { get; init; } = TaskbarExperienceProfile.CreateDefault();
+    public WorkspaceSectionConfiguration Workspace { get; init; } = WorkspaceSectionConfiguration.CreateDefault();
 }
 
 /// <summary>Versioned profile catalog. The active profile is always an existing entry.</summary>
@@ -27,15 +29,24 @@ public static class LauncherProfileManager
     public const int MaximumNameLength = 40;
 
     public static LauncherProfileCatalog CreateDefault(
-        LauncherState state, DateTimeOffset? now = null, TaskbarConfiguration? taskbar = null)
+        LauncherState state, DateTimeOffset? now = null, TaskbarConfiguration? taskbar = null,
+        TaskbarExperienceProfile? taskbarExperience = null,
+        WorkspaceSectionConfiguration? workspace = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         EnsureValidState(state);
-        EnsureValidTaskbar(taskbar ?? TaskbarConfiguration.CreateDefault());
+        var selectedTaskbar = taskbar ?? TaskbarConfiguration.CreateDefault();
+        var selectedExperience = taskbarExperience ?? TaskbarExperienceProfile.CreateDefault();
+        var selectedWorkspace = workspace ?? WorkspaceSectionConfiguration.CreateDefault();
+        EnsureValidTaskbar(selectedTaskbar);
+        EnsureValidTaskbarExperience(selectedExperience);
+        EnsureValidWorkspace(selectedWorkspace);
         var profile = new LauncherProfile("default", "Default", state,
             (now ?? DateTimeOffset.UtcNow).ToUniversalTime())
         {
-            Taskbar = taskbar ?? TaskbarConfiguration.CreateDefault()
+            Taskbar = selectedTaskbar,
+            TaskbarExperience = selectedExperience,
+            Workspace = selectedWorkspace
         };
         return new LauncherProfileCatalog(CurrentSchemaVersion, profile.Id, [profile]);
     }
@@ -80,6 +91,16 @@ public static class LauncherProfileManager
             else
                 errors.AddRange(TaskbarConfiguration.Validate(profile.Taskbar)
                     .Select(error => $"Profile '{profile.Id}' taskbar: {error}"));
+            if (profile.TaskbarExperience is null)
+                errors.Add($"Profile '{profile.Id}' has no taskbar experience profile.");
+            else
+                errors.AddRange(TaskbarExperienceProfile.Validate(profile.TaskbarExperience)
+                    .Select(error => $"Profile '{profile.Id}' taskbar experience: {error}"));
+            if (profile.Workspace is null)
+                errors.Add($"Profile '{profile.Id}' has no Workspace configuration.");
+            else
+                errors.AddRange(WorkspaceSectionConfiguration.Validate(profile.Workspace)
+                    .Select(error => $"Profile '{profile.Id}' Workspace: {error}"));
         }
 
         if (string.IsNullOrWhiteSpace(catalog.ActiveProfileId) || !ids.Contains(catalog.ActiveProfileId))
@@ -90,7 +111,9 @@ public static class LauncherProfileManager
     public static LauncherProfileCatalog Create(
         LauncherProfileCatalog catalog, string id, string name, LauncherState state,
         DateTimeOffset? now = null,
-        TaskbarConfiguration? taskbar = null)
+        TaskbarConfiguration? taskbar = null,
+        TaskbarExperienceProfile? taskbarExperience = null,
+        WorkspaceSectionConfiguration? workspace = null)
     {
         EnsureValidCatalog(catalog);
         if (string.IsNullOrWhiteSpace(id))
@@ -104,11 +127,17 @@ public static class LauncherProfileManager
             throw new InvalidOperationException("A profile with this name already exists.");
         EnsureValidState(state);
         var selectedTaskbar = taskbar ?? TaskbarConfiguration.CreateDefault();
+        var selectedExperience = taskbarExperience ?? TaskbarExperienceProfile.CreateDefault();
+        var selectedWorkspace = workspace ?? WorkspaceSectionConfiguration.CreateDefault();
         EnsureValidTaskbar(selectedTaskbar);
+        EnsureValidTaskbarExperience(selectedExperience);
+        EnsureValidWorkspace(selectedWorkspace);
         var profile = new LauncherProfile(id, name.Trim(), state,
             (now ?? DateTimeOffset.UtcNow).ToUniversalTime())
         {
-            Taskbar = selectedTaskbar
+            Taskbar = selectedTaskbar,
+            TaskbarExperience = selectedExperience,
+            Workspace = selectedWorkspace
         };
         return catalog with { Profiles = catalog.Profiles.Append(profile).ToArray() };
     }
@@ -183,6 +212,36 @@ public static class LauncherProfileManager
         };
     }
 
+    public static LauncherProfileCatalog UpdateActiveTaskbarExperienceProfile(
+        LauncherProfileCatalog catalog, TaskbarExperienceProfile experience, DateTimeOffset? now = null)
+    {
+        EnsureValidCatalog(catalog);
+        EnsureValidTaskbarExperience(experience);
+        var updatedAt = (now ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        return catalog with
+        {
+            Profiles = catalog.Profiles.Select(profile =>
+                StringComparer.Ordinal.Equals(profile.Id, catalog.ActiveProfileId)
+                    ? profile with { TaskbarExperience = experience, UpdatedAtUtc = updatedAt }
+                    : profile).ToArray()
+        };
+    }
+
+    public static LauncherProfileCatalog UpdateActiveWorkspaceConfiguration(
+        LauncherProfileCatalog catalog, WorkspaceSectionConfiguration workspace, DateTimeOffset? now = null)
+    {
+        EnsureValidCatalog(catalog);
+        EnsureValidWorkspace(workspace);
+        var updatedAt = (now ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        return catalog with
+        {
+            Profiles = catalog.Profiles.Select(profile =>
+                StringComparer.Ordinal.Equals(profile.Id, catalog.ActiveProfileId)
+                    ? profile with { Workspace = workspace, UpdatedAtUtc = updatedAt }
+                    : profile).ToArray()
+        };
+    }
+
     public static LauncherState GetActiveState(LauncherProfileCatalog catalog)
     {
         EnsureValidCatalog(catalog);
@@ -200,6 +259,20 @@ public static class LauncherProfileManager
         var errors = TaskbarConfiguration.Validate(taskbar);
         if (errors.Count != 0)
             throw new ArgumentException(string.Join(" ", errors), nameof(taskbar));
+    }
+
+    private static void EnsureValidTaskbarExperience(TaskbarExperienceProfile experience)
+    {
+        var errors = TaskbarExperienceProfile.Validate(experience);
+        if (errors.Count != 0)
+            throw new ArgumentException(string.Join(" ", errors), nameof(experience));
+    }
+
+    private static void EnsureValidWorkspace(WorkspaceSectionConfiguration workspace)
+    {
+        var errors = WorkspaceSectionConfiguration.Validate(workspace);
+        if (errors.Count != 0)
+            throw new ArgumentException(string.Join(" ", errors), nameof(workspace));
     }
 
     private static void EnsureValidState(LauncherState state)

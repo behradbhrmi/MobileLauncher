@@ -61,6 +61,8 @@ public sealed class MainActivity : Activity
     private int _taskbarPinCapacity = 8;
     private bool _taskbarCompactDensity;
     private bool _taskbarShowLabels = true;
+    private TaskbarExperienceProfile _taskbarExperience = TaskbarExperienceProfile.CreateDefault();
+    private WorkspaceSectionConfiguration _workspaceConfiguration = WorkspaceSectionConfiguration.CreateDefault();
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -163,7 +165,9 @@ public sealed class MainActivity : Activity
                 var activeProfile = _profileCatalog?.Profiles.FirstOrDefault(x => StringComparer.Ordinal.Equals(x.Id, _profileCatalog.ActiveProfileId));
                 var archive = LauncherProfileArchiveCodec.Export(_state,
                     activeProfile?.Id ?? "default", activeProfile?.Name ?? "Default",
-                    taskbar: GetTaskbarConfiguration());
+                    taskbar: GetTaskbarConfiguration(),
+                    taskbarExperience: activeProfile?.TaskbarExperience ?? _taskbarExperience,
+                    workspace: activeProfile?.Workspace ?? _workspaceConfiguration);
                 using var output = ContentResolver?.OpenOutputStream(data.Data);
                 if (output is null) throw new IOException("The selected destination could not be opened.");
                 output.Write(archive, 0, archive.Length);
@@ -198,12 +202,19 @@ public sealed class MainActivity : Activity
                     {
                         _state = importedState;
                         ApplyTaskbarConfiguration(imported.Document.Taskbar);
+                        _taskbarExperience = imported.Document.TaskbarExperience;
+                        _workspaceConfiguration = imported.Document.Workspace;
                         if (_profileCatalog is null)
                             _profileCatalog = LauncherProfileManager.CreateDefault(
-                                _state, taskbar: GetTaskbarConfiguration());
+                                _state, taskbar: GetTaskbarConfiguration(),
+                taskbarExperience: _taskbarExperience, workspace: _workspaceConfiguration);
                         else
                             _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarConfiguration(
                                 _profileCatalog, GetTaskbarConfiguration());
+                        _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarExperienceProfile(
+                            _profileCatalog, _taskbarExperience);
+                        _profileCatalog = LauncherProfileManager.UpdateActiveWorkspaceConfiguration(
+                            _profileCatalog, _workspaceConfiguration);
                         _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
                         GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
                             ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Apply();
@@ -387,6 +398,8 @@ public sealed class MainActivity : Activity
                     _state = LauncherProfileManager.GetActiveState(catalog);
                     var activeProfile = catalog.Profiles.First(profile =>
                         StringComparer.Ordinal.Equals(profile.Id, catalog.ActiveProfileId));
+                    _taskbarExperience = activeProfile.TaskbarExperience ?? TaskbarExperienceProfile.CreateDefault();
+                    _workspaceConfiguration = activeProfile.Workspace ?? WorkspaceSectionConfiguration.CreateDefault();
                     var defaultTaskbar = TaskbarConfiguration.CreateDefault();
                     var hasLegacyTaskbarPreferences = preferences is not null &&
                         (preferences.Contains(TaskbarPinsKey) || preferences.Contains(TaskbarCapacityKey) ||
@@ -417,7 +430,8 @@ public sealed class MainActivity : Activity
 
         // One-time migration: preserve the existing single-profile state as Default.
         _profileCatalog = LauncherProfileManager.CreateDefault(
-            _state, taskbar: GetTaskbarConfiguration());
+            _state, taskbar: GetTaskbarConfiguration(),
+            taskbarExperience: _taskbarExperience, workspace: _workspaceConfiguration);
         PersistProfileCatalog();
     }
 
@@ -425,12 +439,17 @@ public sealed class MainActivity : Activity
     {
         if (_profileCatalog is null)
             _profileCatalog = LauncherProfileManager.CreateDefault(
-                _state, taskbar: GetTaskbarConfiguration());
+                _state, taskbar: GetTaskbarConfiguration(),
+                taskbarExperience: _taskbarExperience, workspace: _workspaceConfiguration);
         else
         {
             _profileCatalog = LauncherProfileManager.UpdateActiveState(_profileCatalog, _state);
             _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarConfiguration(
                 _profileCatalog, GetTaskbarConfiguration());
+            _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarExperienceProfile(
+                _profileCatalog, _taskbarExperience);
+            _profileCatalog = LauncherProfileManager.UpdateActiveWorkspaceConfiguration(
+                _profileCatalog, _workspaceConfiguration);
         }
         PersistProfileCatalog();
     }
@@ -473,6 +492,10 @@ public sealed class MainActivity : Activity
         if (_profileCatalog is null) return;
         _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarConfiguration(
             _profileCatalog, GetTaskbarConfiguration());
+        _profileCatalog = LauncherProfileManager.UpdateActiveTaskbarExperienceProfile(
+            _profileCatalog, _taskbarExperience);
+        _profileCatalog = LauncherProfileManager.UpdateActiveWorkspaceConfiguration(
+            _profileCatalog, _workspaceConfiguration);
         PersistProfileCatalog();
     }
 
@@ -531,7 +554,8 @@ public sealed class MainActivity : Activity
                     var name = input.Text ?? "";
                     var id = Guid.NewGuid().ToString("N");
                     _profileCatalog = LauncherProfileManager.Create(
-                        _profileCatalog!, id, name, _state, taskbar: GetTaskbarConfiguration());
+                        _profileCatalog!, id, name, _state, taskbar: GetTaskbarConfiguration(),
+                        taskbarExperience: _taskbarExperience, workspace: _workspaceConfiguration);
                     PersistProfileCatalog();
                     ShowScreen("profiles");
                 }
@@ -569,6 +593,8 @@ public sealed class MainActivity : Activity
             var selectedProfile = _profileCatalog.Profiles.First(profile =>
                 StringComparer.Ordinal.Equals(profile.Id, _profileCatalog.ActiveProfileId));
             ApplyTaskbarConfiguration(selectedProfile.Taskbar);
+            _taskbarExperience = selectedProfile.TaskbarExperience;
+            _workspaceConfiguration = selectedProfile.Workspace;
             _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
             GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
                 ?.Edit()?.PutBoolean("light-theme", _lightTheme)?.Commit();
@@ -599,6 +625,8 @@ public sealed class MainActivity : Activity
                         var selectedProfile = _profileCatalog.Profiles.First(profile =>
                             StringComparer.Ordinal.Equals(profile.Id, _profileCatalog.ActiveProfileId));
                         ApplyTaskbarConfiguration(selectedProfile.Taskbar);
+                        _taskbarExperience = selectedProfile.TaskbarExperience;
+                        _workspaceConfiguration = selectedProfile.Workspace;
                         _lightTheme = StringComparer.OrdinalIgnoreCase.Equals(_state.Preferences.ThemeMode, "light");
                         ApplyThemeColors();
                         ApplySystemBars();
@@ -1602,12 +1630,98 @@ public sealed class MainActivity : Activity
             ("Pinned app capacity", GetTaskbarCapacityLabel(), (Action)ShowTaskbarCapacityPicker),
             ("Taskbar density", _taskbarCompactDensity ? "Compact" : "Comfortable", (Action)ShowTaskbarDensityPicker),
             ("App labels", _taskbarShowLabels ? "Shown" : "Icons only", (Action)ToggleTaskbarLabels),
+            ("Taskbar profile", GetTaskbarExperienceLabel(), (Action)ShowTaskbarExperiencePicker),
+            ("Workspace sections", $"{_workspaceConfiguration.Sections.Count(section => section.IsVisible)} visible · Configure sections", (Action)ShowWorkspaceSectionPicker),
             ("Quick actions", $"{_taskbarQuickActionIds.Count} enabled · Choose and reorder", (Action)ShowTaskbarQuickActionPicker));
 
         AddSettingSection(body, "PROFILES & BACKUP",
             ("Profiles", _profileCatalog is null ? "Manage launcher configurations" : $"{_profileCatalog.Profiles.Count} saved profiles", (Action)(() => ShowScreen("profiles"))),
             ("Export profile", "Save a local backup of your Home layout and preferences", (Action)ExportProfile),
             ("Restore profile", "Import a validated launcher backup", (Action)RestoreProfile));
+    }
+
+    private string GetTaskbarExperienceLabel() => _taskbarExperience.Kind switch
+    {
+        TaskbarExperienceProfileKind.BalancedAdaptive => "A · Balanced adaptive",
+        TaskbarExperienceProfileKind.ContextualActions => "B · Contextual actions",
+        TaskbarExperienceProfileKind.PinnedAppShortcuts => "C · Pinned app shortcuts",
+        _ => "A · Balanced adaptive"
+    };
+
+    private void ShowTaskbarExperiencePicker()
+    {
+        var labels = new[]
+        {
+            "A · Balanced adaptive (default)",
+            "B · Contextual action slot",
+            "C · Pinned app shortcuts"
+        };
+        new AlertDialog.Builder(this)
+            .SetTitle("Taskbar profile")
+            .SetItems(labels, (_, args) =>
+            {
+                try
+                {
+                    _taskbarExperience = args.Which switch
+                    {
+                        0 => _taskbarExperience.UseBalancedAdaptive(),
+                        1 => _taskbarExperience.UseContextualActions(),
+                        2 when _taskbarPinnedPackages.Count > 0 =>
+                            _taskbarExperience.WithCompactPins(_taskbarPinnedPackages.Take(
+                                TaskbarExperienceProfile.MaximumCompactPins)),
+                        2 => throw new InvalidOperationException(
+                            "Pin at least one app in Workspace before enabling the pinned-app taskbar profile."),
+                        _ => _taskbarExperience
+                    };
+                    PersistTaskbarProfile();
+                    ShowScreen("customize");
+                }
+                catch (Exception ex)
+                {
+                    Toast.MakeText(this, ex.Message, ToastLength.Long)?.Show();
+                }
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private void ShowWorkspaceSectionPicker()
+    {
+        var sections = _workspaceConfiguration.Sections.OrderBy(section => section.Order).ToArray();
+        var labels = sections.Select(section => section.Kind switch
+        {
+            WorkspaceSectionKind.QuickActions => "Quick actions",
+            WorkspaceSectionKind.PinnedApps => "Pinned apps",
+            WorkspaceSectionKind.Media => "Media",
+            WorkspaceSectionKind.Notifications => "Notifications",
+            WorkspaceSectionKind.Calendar => "Calendar",
+            WorkspaceSectionKind.Tasks => "Tasks",
+            WorkspaceSectionKind.Notes => "Notes",
+            WorkspaceSectionKind.Widgets => "Widgets",
+            WorkspaceSectionKind.RecentActivity => "Recent activity",
+            _ => section.Kind.ToString()
+        }).ToArray();
+        var selected = sections.Select(section => section.IsVisible).ToArray();
+        new AlertDialog.Builder(this)
+            .SetTitle("Workspace sections")
+            .SetMultiChoiceItems(labels, selected, (_, args) => selected[args.Which] = args.IsChecked)
+            .SetPositiveButton("Save", (_, _) =>
+            {
+                if (!selected.Any(value => value))
+                {
+                    Toast.MakeText(this, "Keep at least one Workspace section visible.", ToastLength.Short)?.Show();
+                    return;
+                }
+                _workspaceConfiguration = _workspaceConfiguration with
+                {
+                    Sections = sections.Select((section, index) =>
+                        section with { IsVisible = selected[index] }).ToArray()
+                };
+                PersistTaskbarProfile();
+                ShowScreen("customize");
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
     }
 
     private void AddSettingSection(

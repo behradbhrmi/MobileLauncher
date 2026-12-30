@@ -198,3 +198,53 @@ var nullTaskbarImport = LauncherProfileArchiveCodec.Import(Encoding.UTF8.GetByte
 if (nullTaskbarImport.Success || nullTaskbarImport.Errors.Count == 0)
     throw new InvalidOperationException("An archive with a null taskbar configuration was accepted.");
 Console.WriteLine("Taskbar backup corruption checks passed: missing profile and archive taskbar settings rejected.");
+
+
+// Taskbar experience and Workspace settings are isolated per profile and included in backups.
+var workspaceDefaults = WorkspaceSectionConfiguration.CreateDefault();
+if (WorkspaceSectionConfiguration.Validate(workspaceDefaults).Count != 0)
+    throw new InvalidOperationException("Default Workspace section configuration is invalid.");
+var profileExperience = TaskbarExperienceProfile.CreateDefault().UseContextualActions();
+var profileWorkspace = workspaceDefaults
+    .SetVisibility(WorkspaceSectionKind.Calendar, false)
+    .SetVisibility(WorkspaceSectionKind.Notes, true)
+    .Move(WorkspaceSectionKind.Notes, 0);
+var settingsCatalog = LauncherProfileManager.CreateDefault(
+    state, DateTimeOffset.UnixEpoch, TaskbarConfiguration.CreateDefault(),
+    profileExperience, profileWorkspace);
+if (LauncherProfileManager.Validate(settingsCatalog).Count != 0)
+    throw new InvalidOperationException("A profile with valid taskbar experience and Workspace settings was rejected.");
+var alternateSettings = LauncherProfileManager.Create(
+    settingsCatalog, "minimal", "Minimal", state);
+settingsCatalog = LauncherProfileManager.Switch(alternateSettings, "default");
+settingsCatalog = LauncherProfileManager.UpdateActiveTaskbarExperienceProfile(
+    settingsCatalog, TaskbarExperienceProfile.CreateDefault().WithCompactPins(["com.example.mail"]));
+settingsCatalog = LauncherProfileManager.UpdateActiveWorkspaceConfiguration(
+    settingsCatalog, workspaceDefaults.SetVisibility(WorkspaceSectionKind.Media, false));
+if (settingsCatalog.Profiles.Single(profile => profile.Id == "default").TaskbarExperience.Kind !=
+    TaskbarExperienceProfileKind.PinnedAppShortcuts)
+    throw new InvalidOperationException("Taskbar experience profile changes were not persisted.");
+if (settingsCatalog.Profiles.Single(profile => profile.Id == "default").Workspace.Sections
+    .Single(section => section.Kind == WorkspaceSectionKind.Media).IsVisible)
+    throw new InvalidOperationException("Workspace section visibility was not persisted.");
+if (settingsCatalog.Profiles.Single(profile => profile.Id == "minimal").TaskbarExperience.Kind !=
+    TaskbarExperienceProfileKind.BalancedAdaptive)
+    throw new InvalidOperationException("Changing one profile's taskbar experience contaminated another profile.");
+var settingsArchive = LauncherProfileArchiveCodec.Export(
+    state, "settings", "Settings", DateTimeOffset.UnixEpoch,
+    taskbarExperience: profileExperience, workspace: profileWorkspace);
+var settingsImport = LauncherProfileArchiveCodec.Import(settingsArchive);
+if (!settingsImport.Success || settingsImport.Document is null ||
+    settingsImport.Document.TaskbarExperience.Kind != TaskbarExperienceProfileKind.ContextualActions ||
+    !settingsImport.Document.Workspace.Sections.Any(section =>
+        section.Kind == WorkspaceSectionKind.Notes && section.IsVisible))
+    throw new InvalidOperationException("Taskbar experience or Workspace settings did not survive backup/restore.");
+var invalidWorkspaceCatalog = settingsCatalog with
+{
+    Profiles = settingsCatalog.Profiles.Select(profile => profile.Id == "default"
+        ? profile with { Workspace = profileWorkspace with { Sections = [] } }
+        : profile).ToArray()
+};
+if (LauncherProfileManager.Validate(invalidWorkspaceCatalog).Count == 0)
+    throw new InvalidOperationException("An invalid Workspace configuration was accepted in a profile.");
+Console.WriteLine("Taskbar profile and Workspace settings checks passed: defaults, validation, profile isolation and backup/restore.");
