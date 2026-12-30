@@ -90,9 +90,9 @@ PY
 collapse_taskbar_if_expanded() {
   local description="$1"
   dump_ui
-  if grep -Fq 'Collapse taskbar' /tmp/mobile-launcher-ui.xml; then
-    tap_node 'Collapse taskbar' "$description"
-  elif grep -Fq 'Expand taskbar' /tmp/mobile-launcher-ui.xml; then
+  if grep -Fq 'Workspace, expanded' /tmp/mobile-launcher-ui.xml; then
+    tap_node 'Workspace' "$description"
+  elif grep -Fq 'Workspace, collapsed' /tmp/mobile-launcher-ui.xml; then
     echo "Taskbar is already collapsed; skipping collapse action."
   else
     echo "Taskbar expansion control is not visible while attempting: $description"
@@ -279,22 +279,22 @@ assert_min_touch_target "Add app to"
 assert_min_touch_target "Home"
 assert_min_touch_target "Search"
 assert_min_touch_target "Apps"
-assert_min_touch_target "Customize"
+assert_min_touch_target "Workspace"
 assert_visible "Search"
 assert_visible "Apps"
-assert_visible "Customize"
-assert_visible "Expand taskbar"
+assert_visible "Workspace"
+assert_visible "Workspace, collapsed"
 capture_checkpoint "home-start-canvas"
-echo "Checking expandable taskbar foundation"
-tap_node 'Expand taskbar' 'taskbar expansion handle'
+echo "Checking adaptive taskbar and Command Center Workspace"
+tap_node 'Workspace' 'taskbar expansion handle'
 assert_visible 'PINNED APPS'
 assert_visible 'No pinned apps yet'
-assert_visible 'Collapse taskbar'
-assert_min_touch_target "Collapse taskbar"
+assert_visible 'Workspace, expanded'
+assert_min_touch_target "Workspace"
 capture_checkpoint "taskbar-expanded-workspace"
 adb shell input keyevent 4
 sleep 1
-assert_visible 'Expand taskbar'
+assert_visible 'Workspace, collapsed'
 
 echo "Checking dedicated Search destination and keyboard"
 tap_node 'Search' 'Search dock destination'
@@ -373,6 +373,12 @@ capture_checkpoint "taskbar-expanded-pinned-apps"
 # The expanded taskbar workspace is intentionally scrollable. Verify every
 # quick action by scrolling within that panel rather than assuming all rows
 # fit in the initial viewport on every emulator density/screen size.
+open_customize() {
+  tap_node 'Workspace' 'Open Command Center Workspace'
+  scroll_taskbar_until_visible 'Workspace settings'
+  tap_node 'Workspace settings' 'Open Workspace settings'
+}
+
 scroll_taskbar_until_visible() {
   local pattern="$1"
   local attempt
@@ -391,7 +397,7 @@ scroll_taskbar_until_visible() {
 }
 scroll_taskbar_until_visible 'Display settings'
 scroll_taskbar_until_visible 'Sound settings'
-assert_visible 'Collapse taskbar'
+assert_visible 'Workspace, expanded'
 # Refreshing Search after the pin action can restore the IME because its EditText
 # retains focus. Hide it again, navigate away to clear Search focus, and only
 # then tap the bottom-right taskbar handle (which otherwise overlaps the IME
@@ -408,7 +414,7 @@ adb shell dumpsys input_method | grep -Eiq 'mInputShown=true|mShowInputRequested
   exit 1
 }
 collapse_taskbar_if_expanded 'Collapse taskbar after pinning from Search'
-assert_visible 'Expand taskbar'
+assert_visible 'Workspace, collapsed'
 tap_node 'Search' 'Return to Search after taskbar pinning'
 assert_visible 'Settings app icon'
 assert_visible 'More actions for Settings'
@@ -421,12 +427,12 @@ echo "Checking taskbar pin persistence after process restart"
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1 >/dev/null
 sleep 3
-tap_node 'Expand taskbar' 'Taskbar after launcher restart'
+tap_node 'Workspace' 'Taskbar after launcher restart'
 assert_visible 'PINNED APPS'
 assert_visible 'Settings'
 adb shell input keyevent 4
 sleep 1
-tap_node 'Expand taskbar' 'Reopen taskbar before unpin test'
+tap_node 'Workspace' 'Reopen taskbar before unpin test'
 long_press_node 'Launch Settings from taskbar' 'pinned Settings shortcut'
 assert_visible 'Launch'
 assert_visible 'Unpin from Taskbar'
@@ -563,11 +569,11 @@ assert_visible 'PINNED APPS'
 assert_visible 'QUICK ACTIONS'
 assert_visible 'Internet'
 collapse_taskbar_if_expanded 'Collapse after pinning from Apps'
-tap_node 'Customize' 'Customize before icon-only verification'
+open_customize 'Customize before icon-only verification'
 scroll_to_node 'App labels' 'Hide taskbar app labels'
 scroll_until_visible 'Icons only'
 tap_node 'Home' 'Home before icon-only verification'
-tap_node 'Expand taskbar' 'Expand taskbar to verify icon-only mode'
+tap_node 'Workspace' 'Expand taskbar to verify icon-only mode'
 dump_ui
 python3 - <<'PY'
 import os, xml.etree.ElementTree as ET
@@ -583,11 +589,11 @@ if any(n.attrib.get('text','').strip() == label for n in cell.iter()):
 print('Taskbar icon-only mode hides the label inside the pinned taskbar cell')
 PY
 collapse_taskbar_if_expanded 'Collapse after icon-only verification'
-tap_node 'Customize' 'Customize after taskbar icon-only verification'
+open_customize 'Customize after taskbar icon-only verification'
 scroll_to_node 'App labels' 'Restore taskbar app labels'
 scroll_until_visible 'Shown'
 tap_node 'Home' 'Return Home after restoring taskbar labels'
-tap_node 'Expand taskbar' 'Expand taskbar after restoring labels'
+tap_node 'Workspace' 'Expand taskbar after restoring labels'
 dump_ui
 python3 - <<'PY'
 import os, xml.etree.ElementTree as ET
@@ -604,7 +610,7 @@ PY
 collapse_taskbar_if_expanded 'Collapse after restoring taskbar labels'
 
 echo "Checking Customize and persistent appearance preference"
-tap_node 'Customize' 'Customize dock destination'
+open_customize 'Customize dock destination'
 capture_checkpoint "customize-settings"
 assert_visible 'Appearance'
 assert_visible 'Dark'
@@ -629,7 +635,7 @@ assert_visible 'Compact'
 # the scroll container position; explicitly returning through the dock makes
 # the next preference lookup deterministic across emulator API/image versions.
 tap_node 'Home' 'Home after changing taskbar density'
-tap_node 'Customize' 'Reopen Customize for app-label preference'
+open_customize 'Reopen Customize for app-label preference'
 scroll_to_node 'App labels' 'Taskbar app label preference'
 scroll_until_visible 'Icons only'
 scroll_to_node 'App labels' 'Restore taskbar app labels'
@@ -698,7 +704,7 @@ adb shell settings put system font_scale 1.0
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1 >/dev/null
 sleep 3
-tap_node 'Customize' 'Customize after RTL/font-scale test'
+open_customize 'Customize after RTL/font-scale test'
 
 echo "Checking named-profile creation, switching and safe deletion"
 scroll_to_node 'Profiles' 'Profiles setting'
@@ -713,7 +719,7 @@ assert_visible 'AT A GLANCE'
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 sleep 3
-tap_node 'Customize' 'Customize after profile restart'
+open_customize 'Customize after profile restart'
 scroll_to_node 'Profiles' 'Profiles after profile restart'
 scroll_until_visible 'W.rk.*ACTIVE'
 tap_node 'Delete' 'Delete active Work profile'
@@ -744,7 +750,7 @@ def bounds_for(predicate):
                 return (a,b,c,d)
     return None
 restore=bounds_for(lambda value: 'Restore profile' in value)
-dock=bounds_for(lambda value: 'Customize, selected' in value)
+dock=bounds_for(lambda value: 'Workspace, collapsed' in value)
 if restore is None or dock is None:
     raise SystemExit('Could not locate Restore profile and Customize dock bounds')
 if restore[3] > dock[1]:
