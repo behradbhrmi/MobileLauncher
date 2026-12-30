@@ -528,7 +528,7 @@ for node in root.iter('node'):
     label=node.attrib.get('text','').strip()
     if not label or node.attrib.get('resource-id') != 'android:id/text1':
         continue
-    bounds=re.fullmatch(r'\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]',node.attrib.get('bounds',''))
+    bounds=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',node.attrib.get('bounds',''))
     if not bounds:
         continue
     x1,y1,x2,y2=map(int,bounds.groups())
