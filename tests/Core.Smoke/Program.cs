@@ -1,5 +1,6 @@
 using MobileLauncher.Core;
 using System.Text;
+using System.Text.Json;
 
 var state = LauncherDefaults.Create();
 var errors = LauncherStateValidator.Validate(state);
@@ -198,3 +199,34 @@ var nullTaskbarImport = LauncherProfileArchiveCodec.Import(Encoding.UTF8.GetByte
 if (nullTaskbarImport.Success || nullTaskbarImport.Errors.Count == 0)
     throw new InvalidOperationException("An archive with a null taskbar configuration was accepted.");
 Console.WriteLine("Taskbar backup corruption checks passed: missing profile and archive taskbar settings rejected.");
+
+
+// Home tile geometry: new presets, legacy migration defaults and profile archive persistence.
+if (HomeTileGeometry.ValidateCatalog().Count != 0)
+    throw new InvalidOperationException("The Home tile geometry catalog is invalid.");
+if (HomeTileGeometry.FromLegacySize(LauncherTileSize.Compact) != HomeTileGeometryPreset.OneByOne ||
+    HomeTileGeometry.FromLegacySize(LauncherTileSize.Standard) != HomeTileGeometryPreset.TwoByTwo ||
+    HomeTileGeometry.FromLegacySize(LauncherTileSize.Wide) != HomeTileGeometryPreset.FourByTwo ||
+    HomeTileGeometry.FromLegacySize(LauncherTileSize.Large) != HomeTileGeometryPreset.FourByFour)
+    throw new InvalidOperationException("Legacy tile sizes did not map to compatible geometry defaults.");
+var geometryState = state with
+{
+    Groups = state.Groups.Select((group, groupIndex) => groupIndex == 0
+        ? group with
+        {
+            Tiles = group.Tiles.Select((tile, tileIndex) => tileIndex == 0
+                ? tile with { Geometry = HomeTileGeometryPreset.OneByOne }
+                : tile).ToArray()
+        }
+        : group).ToArray()
+};
+var geometryArchive = LauncherProfileArchiveCodec.Export(geometryState, "geometry", "Geometry");
+var geometryImport = LauncherProfileArchiveCodec.Import(geometryArchive);
+if (!geometryImport.Success || geometryImport.Document is null ||
+    geometryImport.Document.State.Groups[0].Tiles[0].Geometry != HomeTileGeometryPreset.OneByOne)
+    throw new InvalidOperationException("Explicit Home tile geometry did not survive profile backup and restore.");
+var legacyJson = JsonSerializer.Serialize(state);
+var legacyRoundTrip = JsonSerializer.Deserialize<LauncherState>(legacyJson);
+if (legacyRoundTrip?.Groups[0].Tiles[0].Geometry is not null)
+    throw new InvalidOperationException("Legacy tile state unexpectedly acquired an explicit geometry override.");
+Console.WriteLine("Home tile geometry checks passed: all presets, legacy mapping and profile archive persistence.");
