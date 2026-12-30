@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="300" viewBox="0 0 1120 300" role="img" aria-labelledby="title desc">
+  <title id="title">Winova logo</title>
+  <desc id="desc">Winova wordmark paired with a flowing blue, cyan and violet ribbon symbol. Tagline: Windows, reimagined.</desc>
+  <defs>
+    <linearGradient id="ribbon" x1="42" y1="58" x2="262" y2="244" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#438BFF"/>
+      <stop offset=".5" stop-color="#35D6F2"/>
+      <stop offset="1" stop-color="#9274FF"/>
+    </linearGradient>
+    <linearGradient id="word" x1="340" y1="100" x2="930" y2="210" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5FAFF"/>
+      <stop offset="1" stop-color="#C9D9F5"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 0)">
+    <path d="M42 92C67 92 78 213 112 213C143 213 148 96 166 96C184 96 189 213 220 213C254 213 265 92 290 92" fill="none" stroke="url(#ribbon)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M61 159C89 67 141 38 191 44C230 49 258 75 272 118" fill="none" stroke="#35D6F2" stroke-opacity=".72" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="272" cy="118" r="5" fill="#35D6F2"/>
+  </g>
+  <text x="342" y="169" fill="url(#word)" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="112" font-weight="650" letter-spacing="-5">winova</text>
+  <text x="350" y="222" fill="#8EA9CB" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="25" font-weight="500" letter-spacing="4">WINDOWS, REIMAGINED.</text>
+</svg>
