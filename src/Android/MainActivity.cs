@@ -2479,6 +2479,7 @@ public sealed class MainActivity : Activity
             switch (motionEvent.ActionMasked)
             {
                 case MotionEventActions.Down:
+                    view?.Parent?.RequestDisallowInterceptTouchEvent(true);
                     _downY = motionEvent.GetY();
                     return true;
                 case MotionEventActions.Up:
@@ -2502,6 +2503,10 @@ public sealed class MainActivity : Activity
                         }
                         activity.RefreshDock();
                     }
+                    view?.Parent?.RequestDisallowInterceptTouchEvent(false);
+                    return true;
+                case MotionEventActions.Cancel:
+                    view?.Parent?.RequestDisallowInterceptTouchEvent(false);
                     return true;
                 default:
                     return true;
