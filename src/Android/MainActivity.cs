@@ -51,6 +51,7 @@ public sealed class MainActivity : Activity
     private bool _editMode;
     private bool _appsGridView = true;
     private bool _taskbarExpanded;
+    private bool _taskbarPeek;
     private List<string> _taskbarPinnedPackages = [];
     private const string TaskbarPinsKey = "taskbar-pinned-apps-v1";
     private const string TaskbarCapacityKey = "taskbar-pin-capacity-v1";
@@ -104,7 +105,7 @@ public sealed class MainActivity : Activity
         _root.AddView(_contentHost, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1));
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 236 : 76)));
+            ViewGroup.LayoutParams.MatchParent, GetDockHeightPx()));
         SetContentView(_root);
         ShowScreen("home");
     }
@@ -335,9 +336,10 @@ public sealed class MainActivity : Activity
 
     public override void OnBackPressed()
     {
-        if (_taskbarExpanded)
+        if (_taskbarExpanded || _taskbarPeek)
         {
             _taskbarExpanded = false;
+            _taskbarPeek = false;
             RefreshDock();
             return;
         }
@@ -476,6 +478,7 @@ public sealed class MainActivity : Activity
         _taskbarCompactDensity = configuration.Density == TaskbarDensity.Compact;
         _taskbarShowLabels = configuration.ShowAppLabels;
         _taskbarExpanded = false;
+        _taskbarPeek = false;
 
         GetSharedPreferences(PreferencesName, global::Android.Content.FileCreationMode.Private)
             ?.Edit()
@@ -689,7 +692,7 @@ public sealed class MainActivity : Activity
         // Reserve enough scroll space for the expanded workspace so the final controls
         // on Home, Search, Apps and Customize can always be brought above the dock.
         var gutter = Dp(_experiencePack.ScreenGutterDp);
-        var dockClearance = _taskbarExpanded ? 260 : 24;
+        var dockClearance = 24;
         body.SetPadding(gutter, Dp(14), gutter, Dp(dockClearance));
         body.SetBackgroundColor(_canvas);
         scroll.AddView(body);
@@ -2532,9 +2535,10 @@ public sealed class MainActivity : Activity
                 Toast.MakeText(this, "This app is not currently launchable.", ToastLength.Short)?.Show();
                 return;
             }
-            if (_taskbarExpanded)
+            if (_taskbarExpanded || _taskbarPeek)
             {
                 _taskbarExpanded = false;
+                _taskbarPeek = false;
                 RefreshDock();
             }
             StartActivity(intent);
@@ -2555,7 +2559,7 @@ public sealed class MainActivity : Activity
         dock.SetGravity(GravityFlags.Center);
         dock.SetBackgroundColor(_canvas);
 
-        if (_taskbarExpanded)
+        if (_taskbarExpanded || _taskbarPeek)
         {
             var workspace = new LinearLayout(this) { Orientation = Orientation.Vertical };
             workspace.SetPadding(Dp(14), Dp(8), Dp(14), Dp(4));
@@ -2564,6 +2568,21 @@ public sealed class MainActivity : Activity
                 Color.ParseColor(_lightTheme ? "#D5E0E7" : "#3A5062"));
             workspace.Background = workspaceBackground;
             workspace.Elevation = Dp(12);
+            var grip = new TextView(this)
+            {
+                Text = "━━━━",
+                TextSize = 15,
+                Gravity = GravityFlags.Center,
+                Clickable = true,
+                Focusable = true,
+                ContentDescription = "Swipe up to expand Workspace or down to peek"
+            };
+            grip.SetTextColor(_muted);
+            grip.SetMinimumHeight(Dp(32));
+            grip.SetOnTouchListener(new WorkspaceGripTouchListener(this));
+            workspace.AddView(grip, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MatchParent, Dp(32)));
+
             var heading = new TextView(this)
             {
                 Text = "PINNED APPS",
@@ -2630,11 +2649,17 @@ public sealed class MainActivity : Activity
                 this, _taskbarQuickActionIds, _surface, _accent, _primary),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
+            var settingsAction = CreateActionSurface("⚙", "Workspace settings", "Customize sections and launcher behavior");
+            settingsAction.Click += (_, _) => { _taskbarExpanded = false; _taskbarPeek = false; ShowScreen("customize"); };
+            workspace.AddView(settingsAction, MatchWrap(top: 10, bottom: 12));
+
             var scroll = new ScrollView(this)
             {
                 FillViewport = false,
                 VerticalScrollBarEnabled = true
             };
+            scroll.SetClipToPadding(false);
+            scroll.SetPadding(0, 0, 0, Dp(14));
             scroll.AddView(workspace, new global::Android.Widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
             dock.AddView(scroll, new LinearLayout.LayoutParams(
@@ -2651,33 +2676,7 @@ public sealed class MainActivity : Activity
         AddDockButton(navigation, "⌂", "Home", "home");
         AddDockButton(navigation, "⌕", "Search", "search");
         AddDockButton(navigation, "▦", "Apps", "apps");
-        AddDockButton(navigation, "◐", "Customize", "customize");
-
-        var separator = new View(this);
-        separator.SetBackgroundColor(Color.ParseColor(_lightTheme ? "#CBD5DE" : "#344554"));
-        navigation.AddView(separator, new LinearLayout.LayoutParams(Dp(1), Dp(30))
-        { LeftMargin = Dp(3), RightMargin = Dp(3) });
-
-        var handle = new TextView(this)
-        {
-            Text = _taskbarExpanded ? "⌄" : "⌃",
-            TextSize = 22,
-            Gravity = GravityFlags.Center,
-            Clickable = true,
-            Focusable = true,
-            ContentDescription = _taskbarExpanded ? "Collapse taskbar" : "Expand taskbar"
-        };
-        handle.SetTextColor(_accent);
-        handle.Background = RoundedSurface(Color.ParseColor(_lightTheme ? "#DCE7ED" : "#263B4B"), 16);
-        handle.Click += (_, _) =>
-        {
-            _taskbarExpanded = !_taskbarExpanded;
-            RefreshDock();
-        };
-        handle.SetMinimumWidth(Dp(56));
-        handle.SetMinimumHeight(Dp(56));
-        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(56), Dp(56))
-        { LeftMargin = Dp(3), RightMargin = Dp(2) });
+        AddDockButton(navigation, "▤", "Workspace", "workspace");
 
         var navigationFrame = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         navigationFrame.SetGravity(GravityFlags.Center);
@@ -2687,6 +2686,52 @@ public sealed class MainActivity : Activity
         dock.AddView(navigationFrame, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, Dp(76)));
         return dock;
+    }
+
+    private sealed class WorkspaceGripTouchListener(MainActivity activity)
+        : Java.Lang.Object, View.IOnTouchListener
+    {
+        private float _downY;
+
+        public bool OnTouch(View? view, MotionEvent? motionEvent)
+        {
+            if (motionEvent is null) return false;
+            switch (motionEvent.ActionMasked)
+            {
+                case MotionEventActions.Down:
+                    view?.Parent?.RequestDisallowInterceptTouchEvent(true);
+                    _downY = motionEvent.GetY();
+                    return true;
+                case MotionEventActions.Up:
+                    var delta = motionEvent.GetY() - _downY;
+                    if (Math.Abs(delta) >= activity.Dp(28))
+                    {
+                        if (delta < 0)
+                        {
+                            activity._taskbarPeek = false;
+                            activity._taskbarExpanded = true;
+                        }
+                        else if (activity._taskbarExpanded)
+                        {
+                            activity._taskbarExpanded = false;
+                            activity._taskbarPeek = true;
+                        }
+                        else
+                        {
+                            activity._taskbarExpanded = false;
+                            activity._taskbarPeek = false;
+                        }
+                        activity.RefreshDock();
+                    }
+                    view?.Parent?.RequestDisallowInterceptTouchEvent(false);
+                    return true;
+                case MotionEventActions.Cancel:
+                    view?.Parent?.RequestDisallowInterceptTouchEvent(false);
+                    return true;
+                default:
+                    return true;
+            }
+        }
     }
 
     private View CreateTaskbarAppCell(InstalledApp app)
@@ -2836,6 +2881,7 @@ public sealed class MainActivity : Activity
                 $"PIN_ALREADY_PRESENT package={app.PackageName} pins={_taskbarPinnedPackages.Count}");
             Toast.MakeText(this, app.Label + " is already pinned to the taskbar.", ToastLength.Short)?.Show();
             _taskbarExpanded = true;
+            _taskbarPeek = false;
             ShowScreen(_screen);
             return;
         }
@@ -2850,6 +2896,7 @@ public sealed class MainActivity : Activity
         PersistTaskbarPins();
         Toast.MakeText(this, app.Label + " pinned to taskbar.", ToastLength.Short)?.Show();
         _taskbarExpanded = true;
+        _taskbarPeek = false;
         global::Android.Util.Log.Info("ML.TaskbarSmoke",
             $"PIN_COMMIT package={app.PackageName} pins={_taskbarPinnedPackages.Count} expanded={_taskbarExpanded} screen={_screen}");
         ShowScreen(_screen);
@@ -2876,23 +2923,40 @@ public sealed class MainActivity : Activity
         }
     }
 
+    private int GetDockHeightPx()
+    {
+        if (_taskbarPeek) return Dp(220);
+        if (!_taskbarExpanded) return Dp(76);
+        var density = Resources?.DisplayMetrics?.Density ?? 1f;
+        var heightDp = (Resources?.DisplayMetrics?.HeightPixels ?? 800) / density;
+        var workspaceHeight = Math.Clamp((int)Math.Round(heightDp * 0.58f), 240, 520);
+        return Dp(workspaceHeight + 76);
+    }
+
     private void RefreshDock()
     {
         if (_root is null) return;
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         while (_root.ChildCount > 1)
             _root.RemoveViewAt(1);
+        var height = GetDockHeightPx();
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 236 : 84)));
+            ViewGroup.LayoutParams.MatchParent, height));
+        global::Android.Util.Log.Info("ML.Performance",
+            $"workspace_transition expanded={_taskbarExpanded} dock_height_px={height} elapsed_ms={timer.ElapsedMilliseconds}");
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
     {
-        var selected = _screen == destination;
+        var isWorkspace = StringComparer.Ordinal.Equals(destination, "workspace");
+        var selected = isWorkspace ? (_taskbarExpanded || _taskbarPeek) : _screen == destination;
         var button = new LinearLayout(this) { Orientation = Orientation.Vertical };
         button.SetGravity(GravityFlags.Center);
         button.Clickable = true;
         button.Focusable = true;
-        button.ContentDescription = selected ? $"{label}, selected" : label;
+        button.ContentDescription = isWorkspace
+            ? (_taskbarExpanded ? "Workspace, expanded. Tap to collapse." : _taskbarPeek ? "Workspace, peek. Tap to expand." : "Workspace, collapsed. Tap to expand.")
+            : selected ? $"{label}, selected" : label;
         button.Selected = selected;
         button.SetPadding(Dp(3), Dp(4), Dp(3), Dp(4));
         button.Background = RoundedSurface(
@@ -2928,7 +2992,32 @@ public sealed class MainActivity : Activity
         button.AddView(title, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, Dp(18)));
 
-        button.Click += (_, _) => ShowScreen(destination);
+        button.Click += (_, _) =>
+        {
+            if (isWorkspace)
+            {
+                if (_taskbarPeek)
+                {
+                    _taskbarPeek = false;
+                    _taskbarExpanded = true;
+                }
+                else if (_taskbarExpanded)
+                {
+                    _taskbarExpanded = false;
+                    _taskbarPeek = false;
+                }
+                else
+                {
+                    _taskbarExpanded = true;
+                    _taskbarPeek = false;
+                }
+                RefreshDock();
+                return;
+            }
+            _taskbarExpanded = false;
+            _taskbarPeek = false;
+            ShowScreen(destination);
+        };
         dock.AddView(button, new LinearLayout.LayoutParams(0, Dp(56), 1)
         { LeftMargin = Dp(2), RightMargin = Dp(2) });
     }
