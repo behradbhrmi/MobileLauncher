@@ -12,6 +12,8 @@ public sealed record LauncherProfileArchiveDocument(
     LauncherState State)
 {
     public TaskbarConfiguration Taskbar { get; init; } = TaskbarConfiguration.CreateDefault();
+    public TaskbarExperienceProfile TaskbarExperience { get; init; } = TaskbarExperienceProfile.CreateDefault();
+    public WorkspaceSectionConfiguration Workspace { get; init; } = WorkspaceSectionConfiguration.CreateDefault();
 }
 
 public sealed record LauncherProfileImportResult(
@@ -41,7 +43,9 @@ public static class LauncherProfileArchiveCodec
         string profileId,
         string profileName,
         DateTimeOffset? exportedAtUtc = null,
-        TaskbarConfiguration? taskbar = null)
+        TaskbarConfiguration? taskbar = null,
+        TaskbarExperienceProfile? taskbarExperience = null,
+        WorkspaceSectionConfiguration? workspace = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         var errors = LauncherStateValidator.Validate(state);
@@ -55,6 +59,14 @@ public static class LauncherProfileArchiveCodec
         var taskbarErrors = TaskbarConfiguration.Validate(selectedTaskbar);
         if (taskbarErrors.Count != 0)
             throw new ArgumentException("Taskbar configuration is invalid: " + string.Join(" ", taskbarErrors), nameof(taskbar));
+        var selectedExperience = taskbarExperience ?? TaskbarExperienceProfile.CreateDefault();
+        var experienceErrors = TaskbarExperienceProfile.Validate(selectedExperience);
+        if (experienceErrors.Count != 0)
+            throw new ArgumentException("Taskbar experience profile is invalid: " + string.Join(" ", experienceErrors), nameof(taskbarExperience));
+        var selectedWorkspace = workspace ?? WorkspaceSectionConfiguration.CreateDefault();
+        var workspaceErrors = WorkspaceSectionConfiguration.Validate(selectedWorkspace);
+        if (workspaceErrors.Count != 0)
+            throw new ArgumentException("Workspace configuration is invalid: " + string.Join(" ", workspaceErrors), nameof(workspace));
 
         var document = new LauncherProfileArchiveDocument(
             CurrentFormatVersion,
@@ -63,7 +75,9 @@ public static class LauncherProfileArchiveCodec
             (exportedAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime(),
             state)
         {
-            Taskbar = selectedTaskbar
+            Taskbar = selectedTaskbar,
+            TaskbarExperience = selectedExperience,
+            Workspace = selectedWorkspace
         };
         return JsonSerializer.SerializeToUtf8Bytes(document, JsonOptions);
     }
@@ -108,6 +122,16 @@ public static class LauncherProfileArchiveCodec
         var taskbarErrors = TaskbarConfiguration.Validate(document.Taskbar);
         if (taskbarErrors.Count != 0)
             return new LauncherProfileImportResult(null, taskbarErrors);
+        if (document.TaskbarExperience is null)
+            return Failure("The profile archive has no taskbar experience profile.");
+        var experienceErrors = TaskbarExperienceProfile.Validate(document.TaskbarExperience);
+        if (experienceErrors.Count != 0)
+            return new LauncherProfileImportResult(null, experienceErrors);
+        if (document.Workspace is null)
+            return Failure("The profile archive has no Workspace configuration.");
+        var workspaceErrors = WorkspaceSectionConfiguration.Validate(document.Workspace);
+        if (workspaceErrors.Count != 0)
+            return new LauncherProfileImportResult(null, workspaceErrors);
 
         return new LauncherProfileImportResult(document, Array.Empty<string>());
     }
