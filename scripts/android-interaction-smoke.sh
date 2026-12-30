@@ -553,6 +553,7 @@ adb shell input tap $third_app_point
 sleep 2
 assert_visible "$app_label"
 assert_visible "$second_app_label"
+scroll_until_visible "$third_app_label"
 assert_visible "$third_app_label"
 capture_checkpoint "home-group-with-three-apps"
 tap_node 'Apps' 'Return to App Library after Home pinning'
