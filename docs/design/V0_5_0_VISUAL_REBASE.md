@@ -130,3 +130,16 @@ The first follow-up implementation reduces chrome above the tile canvas without 
 - Preserve the existing date header, group hierarchy, tile IDs/order/sizes, and the explicit Add to Home affordance for sparse layouts.
 
 This is a focused composition improvement, not visual acceptance. Validate the Home screenshot at 360dp, 393dp and 432dp, both themes, and font scale 1.3. Confirm the search entry remains at least 48dp high and the last tile remains clear of the floating dock.
+
+## Dock and Home group follow-up — 2026-12-30
+
+PR #106 has been merged after the exact head passed Android Release build, Android emulator interaction smoke, Chromium migration integration, and state/migration unit tests. The change addresses the next physical-use issues reported from the v0.5.1 alpha: expanded dock presentation, reliable touch targets, and adding apps to already populated Home groups.
+
+Acceptance remains distinct from implementation merge. Review fresh emulator screenshots and, when available, physical-device behavior:
+- Confirm compact dock navigation and expansion handle are reliably tappable, with at least 48dp hit targets (56dp implementation target).
+- Confirm the expanded workspace remains visually subordinate to Home content and does not obstruct the last reachable controls on Home, Search, Apps or Customize.
+- Add a second app to a populated Home group, verify both apps remain visible, and confirm already-pinned apps are excluded from the picker.
+- Verify existing group IDs, tile IDs, ordering, sizes and contents remain unchanged unless the user explicitly edits them.
+- Review phone-sized layouts and both light/dark themes before calling the design accepted.
+
+Automated checks passing are necessary but do not replace screenshot review and physical-device acceptance. Do not treat PR #106 merge as full Metro Fluent visual sign-off.
