@@ -2649,10 +2649,14 @@ public sealed class MainActivity : Activity
     private void RefreshDock()
     {
         if (_root is null) return;
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         while (_root.ChildCount > 1)
             _root.RemoveViewAt(1);
+        var height = GetDockHeightPx();
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, GetDockHeightPx()));
+            ViewGroup.LayoutParams.MatchParent, height));
+        global::Android.Util.Log.Info("ML.Performance",
+            $"workspace_transition expanded={_taskbarExpanded} dock_height_px={height} elapsed_ms={timer.ElapsedMilliseconds}");
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
