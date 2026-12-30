@@ -101,7 +101,7 @@ public sealed class MainActivity : Activity
         _root.AddView(_contentHost, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, 0, 1));
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(GetDockHeightDp())));
+            ViewGroup.LayoutParams.MatchParent, GetDockHeightPx()));
         SetContentView(_root);
         ShowScreen("home");
     }
@@ -2410,10 +2410,8 @@ public sealed class MainActivity : Activity
                 this, _taskbarQuickActionIds, _surface, _accent, _primary),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-            var workspaceSettings = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            workspaceSettings.SetGravity(GravityFlags.CenterVertical);
             var settingsAction = CreateActionSurface("⚙", "Workspace settings", "Customize sections and launcher behavior");
-            settingsAction.Click += (_, _) => ShowScreen("customize");
+            settingsAction.Click += (_, _) => { _taskbarExpanded = false; ShowScreen("customize"); };
             workspace.AddView(settingsAction, MatchWrap(top: 10, bottom: 12));
 
             var scroll = new ScrollView(this)
@@ -2639,13 +2637,13 @@ public sealed class MainActivity : Activity
         }
     }
 
-    private int GetDockHeightDp()
+    private int GetDockHeightPx()
     {
-        if (!_taskbarExpanded) return 76;
+        if (!_taskbarExpanded) return Dp(76);
         var density = Resources?.DisplayMetrics?.Density ?? 1f;
         var heightDp = (Resources?.DisplayMetrics?.HeightPixels ?? 800) / density;
         var workspaceHeight = Math.Clamp((int)Math.Round(heightDp * 0.58f), 240, 520);
-        return workspaceHeight + 76;
+        return Dp(workspaceHeight + 76);
     }
 
     private void RefreshDock()
