@@ -295,14 +295,14 @@ assert_visible 'Workspace, expanded'
 grip_point="$(find_point 'Swipe up to expand Workspace')"
 read -r grip_x grip_y <<< "$grip_point"
 echo "Swiping Workspace grip down to peek at $grip_x,$grip_y"
-adb shell input swipe "$grip_x" "$((grip_y-35))" "$grip_x" "$((grip_y+85))" 350
+adb shell input swipe "$grip_x" "$grip_y" "$grip_x" "$((grip_y+80))" 350
 sleep 1
 assert_visible 'Workspace, peek'
 capture_checkpoint "taskbar-workspace-peek"
 grip_point="$(find_point 'Swipe up to expand Workspace')"
 read -r grip_x grip_y <<< "$grip_point"
 echo "Swiping Workspace grip up to expand at $grip_x,$grip_y"
-adb shell input swipe "$grip_x" "$((grip_y+85))" "$grip_x" "$((grip_y-35))" 350
+adb shell input swipe "$grip_x" "$grip_y" "$grip_x" "$((grip_y-80))" 350
 sleep 1
 assert_visible 'Workspace, expanded'
 capture_checkpoint "taskbar-expanded-workspace"
