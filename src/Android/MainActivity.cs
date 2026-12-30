@@ -1936,21 +1936,23 @@ public sealed class MainActivity : Activity
 
     private void ShowTileOptions(LauncherTile tile)
     {
-        var options = new[] { "Resize", "Move up", "Move down", "Remove from Home" };
-        var dialog = new AlertDialog.Builder(this);
-        dialog.SetTitle(tile.Title);
-        dialog.SetItems(options, (_, args) =>
+        FluentActionSheet.Show(this, tile.Title,
+        [
+            new FluentMenuAction("resize", "Resize", "Choose a Home tile size."),
+            new FluentMenuAction("up", "Move up", "Move this tile earlier in its group."),
+            new FluentMenuAction("down", "Move down", "Move this tile later in its group."),
+            new FluentMenuAction("remove", "Remove from Home", "This only removes the tile; the app remains installed.", true, true)
+        ],
+        action =>
         {
-            switch (args.Which)
+            switch (action)
             {
-                case 0: ShowResizeOptions(tile); break;
-                case 1: MoveTile(tile, -1); break;
-                case 2: MoveTile(tile, 1); break;
-                case 3: RemoveTile(tile); break;
+                case "resize": ShowResizeOptions(tile); break;
+                case "up": MoveTile(tile, -1); break;
+                case "down": MoveTile(tile, 1); break;
+                case "remove": RemoveTile(tile); break;
             }
-        });
-        dialog.SetNegativeButton("Cancel", (_, _) => { });
-        dialog.Show();
+        }, _surface, _primary, _accent, _muted);
     }
 
     private void ShowResizeOptions(LauncherTile tile)
