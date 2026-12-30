@@ -1369,7 +1369,7 @@ public sealed class MainActivity : Activity
             FillViewport = false
         };
         var index = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        indexScroll.AddView(index, new HorizontalScrollView.LayoutParams(
+        indexScroll.AddView(index, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
         body.AddView(indexScroll, MatchFixed(42, bottom: 8));
 
