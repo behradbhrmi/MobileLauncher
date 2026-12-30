@@ -415,7 +415,8 @@ public sealed class MainActivity : Activity
     {
         if (_profileCatalog is null)
             _profileCatalog = LauncherProfileManager.CreateDefault(
-                _state, taskbar: GetTaskbarConfiguration());
+                _state, taskbar: GetTaskbarConfiguration(),
+                taskbarExperience: _taskbarExperience, workspace: _workspaceConfiguration);
         else
         {
             _profileCatalog = LauncherProfileManager.UpdateActiveState(_profileCatalog, _state);
