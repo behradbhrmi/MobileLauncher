@@ -1,19 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="420" viewBox="0 0 512 420" role="img" aria-labelledby="title desc">
-  <title id="title">Winova symbol</title>
-  <desc id="desc">A flowing W-shaped ribbon with a subtle rising arc, representing Windows reimagined for touch-first computing.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="420" viewBox="0 0 512 420" fill="none">
   <defs>
-    <linearGradient id="ribbon" x1="70" y1="110" x2="444" y2="340" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#438BFF"/>
-      <stop offset=".5" stop-color="#35D6F2"/>
-      <stop offset="1" stop-color="#9274FF"/>
-    </linearGradient>
-    <linearGradient id="orbit" x1="120" y1="90" x2="398" y2="245" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#438BFF" stop-opacity="0"/>
-      <stop offset=".48" stop-color="#35D6F2"/>
-      <stop offset="1" stop-color="#9274FF" stop-opacity=".15"/>
-    </linearGradient>
+    <linearGradient id="a" x1="30" y1="36" x2="250" y2="190" gradientUnits="userSpaceOnUse"><stop stop-color="#35D6F2"/><stop offset="1" stop-color="#438BFF"/></linearGradient>
+    <linearGradient id="b" x1="270" y1="210" x2="480" y2="390" gradientUnits="userSpaceOnUse"><stop stop-color="#438BFF"/><stop offset="1" stop-color="#9274FF"/></linearGradient>
   </defs>
-  <path d="M74 174C113 174 130 332 181 332C226 332 232 180 256 180C280 180 286 332 331 332C382 332 399 174 438 174" fill="none" stroke="url(#ribbon)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M105 260C146 132 219 91 289 99C344 105 382 143 402 203" fill="none" stroke="url(#orbit)" stroke-width="8" stroke-linecap="round"/>
-  <circle cx="402" cy="203" r="7" fill="#35D6F2"/>
+  <path d="M26 61L242 22V194H26V61Z" fill="url(#a)"/>
+  <path d="M270 17L486 0V194H270V17Z" fill="#438BFF"/>
+  <path d="M26 226H242V398L26 359V226Z" fill="#35D6F2"/>
+  <path d="M270 226H486V420L270 381V226Z" fill="url(#b)"/>
 </svg>
