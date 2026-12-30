@@ -90,7 +90,7 @@ PY
 collapse_taskbar_if_expanded() {
   local description="$1"
   dump_ui
-  if grep -Fq 'Workspace, expanded' /tmp/mobile-launcher-ui.xml; then
+  if grep -Eq 'Workspace, (expanded|peek)' /tmp/mobile-launcher-ui.xml; then
     tap_node 'Workspace' "$description"
   elif grep -Fq 'Workspace, collapsed' /tmp/mobile-launcher-ui.xml; then
     echo "Taskbar is already collapsed; skipping collapse action."
@@ -291,6 +291,20 @@ assert_visible 'PINNED APPS'
 assert_visible 'No pinned apps yet'
 assert_visible 'Workspace, expanded'
 assert_min_touch_target "Workspace"
+assert_visible 'Workspace, expanded'
+grip_point="$(find_point 'Swipe up to expand Workspace')"
+read -r grip_x grip_y <<< "$grip_point"
+echo "Swiping Workspace grip down to peek at $grip_x,$grip_y"
+adb shell input swipe "$grip_x" "$((grip_y-35))" "$grip_x" "$((grip_y+85))" 350
+sleep 1
+assert_visible 'Workspace, peek'
+capture_checkpoint "taskbar-workspace-peek"
+grip_point="$(find_point 'Swipe up to expand Workspace')"
+read -r grip_x grip_y <<< "$grip_point"
+echo "Swiping Workspace grip up to expand at $grip_x,$grip_y"
+adb shell input swipe "$grip_x" "$((grip_y+85))" "$grip_x" "$((grip_y-35))" 350
+sleep 1
+assert_visible 'Workspace, expanded'
 capture_checkpoint "taskbar-expanded-workspace"
 adb shell input keyevent 4
 sleep 1
