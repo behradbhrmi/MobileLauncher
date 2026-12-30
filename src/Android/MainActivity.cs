@@ -2417,9 +2417,9 @@ public sealed class MainActivity : Activity
             var scroll = new ScrollView(this)
             {
                 FillViewport = false,
-                VerticalScrollBarEnabled = true,
-                ClipToPadding = false
+                VerticalScrollBarEnabled = true
             };
+            scroll.SetClipToPadding(false);
             scroll.SetPadding(0, 0, 0, Dp(14));
             scroll.AddView(workspace, new global::Android.Widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
@@ -2652,7 +2652,7 @@ public sealed class MainActivity : Activity
         while (_root.ChildCount > 1)
             _root.RemoveViewAt(1);
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(GetDockHeightDp())));
+            ViewGroup.LayoutParams.MatchParent, GetDockHeightPx()));
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
