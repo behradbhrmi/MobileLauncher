@@ -509,6 +509,52 @@ sleep 2
 assert_visible "$app_label"
 assert_visible "$second_app_label"
 capture_checkpoint "home-group-with-multiple-apps"
+
+# Reopen the same populated group and verify the picker excludes every app
+# already present in Home, while still allowing another app to be added.
+export TASKBAR_SMOKE_SECOND_APP_LABEL="$second_app_label"
+tap_first_node 'Add app to' 'Reopen the populated Home group app picker'
+dump_ui
+third_app_choice="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+import os
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+already_pinned={os.environ['TASKBAR_SMOKE_APP_LABEL']}
+# The second app label is passed explicitly so this check remains independent
+# of shell quoting and app-name punctuation.
+already_pinned.add(os.environ['TASKBAR_SMOKE_SECOND_APP_LABEL'])
+rows=[]
+for node in root.iter('node'):
+    label=node.attrib.get('text','').strip()
+    if not label or node.attrib.get('resource-id') != 'android:id/text1':
+        continue
+    bounds=re.fullmatch(r'\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]',node.attrib.get('bounds',''))
+    if not bounds:
+        continue
+    x1,y1,x2,y2=map(int,bounds.groups())
+    if x2<=x1 or y2<=y1 or y2-y1<40:
+        continue
+    rows.append((label,(x1+x2)//2,(y1+y2)//2))
+visible_labels={label for label,_,_ in rows}
+excluded=already_pinned & visible_labels
+if excluded:
+    raise SystemExit(f'Already-pinned Home apps were still offered by the group picker: {sorted(excluded)}')
+for label,x,y in rows:
+    print(label + '|' + str(x) + ' ' + str(y))
+    break
+else:
+    raise SystemExit('No third selectable app was available for repeated-add coverage')
+PY
+)"
+IFS='|' read -r third_app_label third_app_point <<< "$third_app_choice"
+export TASKBAR_SMOKE_SECOND_APP_LABEL="$second_app_label"
+echo "Adding third app '$third_app_label' to the same Home group at $third_app_point"
+adb shell input tap $third_app_point
+sleep 2
+assert_visible "$app_label"
+assert_visible "$second_app_label"
+assert_visible "$third_app_label"
+capture_checkpoint "home-group-with-three-apps"
 tap_node 'Apps' 'Return to App Library after Home pinning'
 long_press_node "Launch $app_label" "reopen actions for $app_label"
 assert_visible 'Pin to Taskbar'
