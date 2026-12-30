@@ -482,8 +482,30 @@ tap_node 'Pin to Home' 'Pin app from Apps to Home'
 assert_visible "$app_label"
 tap_first_node 'Add app to' 'Open the add-app picker for the first (non-empty) Home group'
 assert_visible 'Add app to'
-tap_node 'Cancel' 'Close group-specific app picker without changing the layout'
+dump_ui
+group_app_choice="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+for node in root.iter('node'):
+    label=node.attrib.get('text','').strip()
+    bounds=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',node.attrib.get('bounds',''))
+    if not label or label.lower() in {'cancel','add app to'} or not bounds:
+        continue
+    x1,y1,x2,y2=map(int,bounds.groups())
+    if x2>x1 and y2>y1 and node.attrib.get('clickable') == 'true':
+        print(label + '|' + str((x1+x2)//2) + ' ' + str((y1+y2)//2))
+        break
+else:
+    raise SystemExit('No available second app was exposed by the populated-group picker')
+PY
+)"
+IFS='|' read -r second_app_label second_app_point <<< "$group_app_choice"
+echo "Adding second app '$second_app_label' to the existing Home group at $second_app_point"
+adb shell input tap $second_app_point
+sleep 2
 assert_visible "$app_label"
+assert_visible "$second_app_label"
+capture_checkpoint "home-group-with-multiple-apps"
 tap_node 'Apps' 'Return to App Library after Home pinning'
 long_press_node "Launch $app_label" "reopen actions for $app_label"
 assert_visible 'Pin to Taskbar'
