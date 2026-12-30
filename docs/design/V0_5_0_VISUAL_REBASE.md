@@ -1,6 +1,6 @@
 # v0.5.0 Visual Rebase — Metro Fluent Mobile
 
-Status: Core visual rebase merged into `main` via PR #101 on 2026-12-28. Post-merge visual acceptance remains in progress.
+Status: Active implementation on `redesign/metro-fluent-visual-overhaul`
 Evidence: four device screenshots in `docs/test-results/v0.5.0/`
 Baseline: v0.5.0
 
@@ -112,13 +112,24 @@ Acceptance still requires an exact-head Android Release build and emulator inter
 
 ## Search and Home composition refinement — 2026-12-27
 
-The emulator diagnostics identified two usability issues: optional Search-source setup occupied several stacked explanation/action rows before results, and a lightly populated Home had no clear next action after the user's existing tiles. PR #101 consolidated source setup and added a contextual Home entry point:
+The latest emulator diagnostics confirmed two remaining usability issues: optional Search-source setup occupied several stacked explanation/action rows before results, and a lightly populated Home had no clear next action after the user's existing tiles. The next iteration therefore:
 
 - Consolidates optional media, document-folder, Contacts and Calendar setup into one compact **Search sources** surface. Source-specific permission or folder selection is shown only after the user opens that surface and chooses a source.
 - Preserves the existing on-device/optional permission model; no source is enabled silently and no permission is requested merely by opening Search.
 - Adds a contextual **Add to Home** entry point only while fewer than four tiles are present. It opens the existing app picker and does not auto-pin apps or rewrite existing tile groups, order or sizes.
 
-Post-merge acceptance still required: verify the source picker on permission-granted and permission-denied states, ensure typed queries/results retain their vertical space, and confirm the Home affordance disappears once the canvas has at least four tiles. Capture fresh Home and Search screenshots before visual acceptance.
+Validation required: verify the source picker on permission-granted and permission-denied states, ensure typed queries/results retain their vertical space, and confirm the Home affordance disappears once the canvas has at least four tiles. Capture fresh Home and Search screenshots before visual acceptance.
+
+
+## Post-merge Home canvas refinement — 2026-12-28
+
+The first follow-up implementation reduces chrome above the tile canvas without inventing content or changing saved layouts:
+
+- Replace the two-line generic Search action card on Home with a dedicated 52dp single-line Search entry surface. The full-screen Search destination remains unchanged.
+- Remove the persistent instructional footer from normal Home mode. Long-press affordances remain available through tile interaction and accessibility descriptions; edit mode retains its explicit guidance and controls.
+- Preserve the existing date header, group hierarchy, tile IDs/order/sizes, and the explicit Add to Home affordance for sparse layouts.
+
+This is a focused composition improvement, not visual acceptance. Validate the Home screenshot at 360dp, 393dp and 432dp, both themes, and font scale 1.3. Confirm the search entry remains at least 48dp high and the last tile remains clear of the floating dock.
 
 ## Post-merge follow-up — 2026-12-28
 
@@ -127,3 +138,17 @@ PR #101 was squash-merged into `main` as `6d928340f5f1d62b1854643306b45a50ed2abc
 The merge does not close the visual acceptance work. The next pass must capture and review fresh screenshots from the merged `main` build for Home, Search (top and lower results), expanded taskbar, Apps, and Customize. Review at 360dp, 393dp, and 432dp widths; dark and light themes; RTL; font scale 1.3; dock clearance; and 48dp minimum touch targets. Particular focus: sparse Home composition without fabricated content, expanded taskbar height/empty state, Customize's long settings flow, and Search result readability after the source-picker changes.
 
 Do not label the design accepted or publish a new release until this screenshot review and relevant interaction checks pass. Physical-device acceptance remains pending.
+
+
+## Dock and Home group follow-up — 2026-12-30
+
+PR #106 addresses the next physical-use issues reported from the v0.5.1 alpha: expanded dock presentation, reliable touch targets, and adding apps to already populated Home groups. The implementation is under automated validation; it is not yet visually accepted.
+
+Acceptance after merge:
+- Confirm compact dock navigation and expansion handle are reliably tappable, with at least 48dp hit targets (56dp implementation target).
+- Confirm the expanded workspace remains visually subordinate to Home content and does not obstruct the last reachable controls on Home, Search, Apps or Customize.
+- Add a second app to a populated Home group, verify both apps remain visible, and confirm already-pinned apps are excluded from the picker.
+- Verify existing group IDs, tile IDs, ordering, sizes and contents remain unchanged unless the user explicitly edits them.
+- Review fresh emulator screenshots on phone-sized layouts and both light/dark themes before calling the design accepted.
+
+Automated Release build and prototype validation passing are necessary but do not replace the screenshot and physical-device review.
