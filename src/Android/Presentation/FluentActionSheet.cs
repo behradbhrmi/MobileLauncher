@@ -58,11 +58,11 @@ public static class FluentActionSheet
                 Orientation = Orientation.Vertical,
                 Clickable = true,
                 Focusable = true,
-                MinimumHeight = Dp(activity, 56),
                 ContentDescription = string.IsNullOrWhiteSpace(action.Description)
                     ? action.Label
                     : action.Label + ". " + action.Description
             };
+            row.SetMinimumHeight(Dp(activity, 56));
             row.SetGravity(GravityFlags.CenterVertical);
             row.SetPadding(Dp(activity, 12), Dp(activity, 8), Dp(activity, 12), Dp(activity, 8));
             row.Background = Rounded(Color.Argb(18, foreground.R, foreground.G, foreground.B),
