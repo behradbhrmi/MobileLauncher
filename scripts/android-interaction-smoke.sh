@@ -683,7 +683,7 @@ PY
 
 echo "Pinning an installed app to Home"
 scroll_to_node 'Add apps to Home' 'Add apps to Home setting'
-assert_visible 'Pin an app'
+assert_visible 'Add app to'
 dump_ui
 choice="$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
