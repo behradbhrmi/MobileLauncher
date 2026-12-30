@@ -33,6 +33,7 @@ public sealed class MainActivity : Activity
     private Color _muted = Color.ParseColor("#A9BAC8");
     private Color _accent = Color.ParseColor("#35B8B0");
     private InstalledAppCatalog? _appCatalog;
+    private Task<IReadOnlyList<InstalledApp>>? _appCatalogWarmupTask;
     private SearchCoordinator? _searchCoordinator;
     private CancellationTokenSource? _searchCancellation;
     private LinearLayout? _root;
@@ -110,8 +111,31 @@ public sealed class MainActivity : Activity
     {
         base.OnResume();
         _appCatalog?.Refresh();
-        PruneTaskbarPins();
-        if (_screen is "home" or "apps" or "search") ShowScreen(_screen);
+        _appCatalogWarmupTask = null;
+        _ = WarmAppCatalogAsync();
+        if (_screen is "home" or "search") ShowScreen(_screen);
+    }
+
+    private async Task WarmAppCatalogAsync()
+    {
+        var catalog = _appCatalog;
+        if (catalog is null) return;
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            var task = _appCatalogWarmupTask ??= catalog.GetSnapshotAsync();
+            var installed = await task;
+            if (IsFinishing || IsDestroyed) return;
+            PruneTaskbarPins(installed);
+            global::Android.Util.Log.Info("ML.Performance",
+                $"app_catalog_warmup_ms={timer.ElapsedMilliseconds} app_count={installed.Count}");
+            if (_screen == "apps") ShowScreen("apps");
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Warn("ML.Performance",
+                $"app_catalog_warmup_failed type={ex.GetType().Name}");
+        }
     }
 
     protected override void OnActivityResult(
@@ -620,6 +644,7 @@ public sealed class MainActivity : Activity
 
     private void ShowScreen(string screen)
     {
+        var renderTimer = System.Diagnostics.Stopwatch.StartNew();
         _screen = screen;
         _searchCancellation?.Cancel();
         _searchCancellation?.Dispose();
@@ -653,6 +678,8 @@ public sealed class MainActivity : Activity
             case "profiles": RenderProfiles(body); break;
             default: RenderHome(body); break;
         }
+        global::Android.Util.Log.Info("ML.Performance",
+            $"screen_render screen={screen} elapsed_ms={renderTimer.ElapsedMilliseconds}");
     }
 
     private void RenderHome(LinearLayout body)
@@ -1380,7 +1407,14 @@ public sealed class MainActivity : Activity
         {
             results.RemoveAllViews();
             index.RemoveAllViews();
-            var installed = _appCatalog?.Search(input.Text) ?? Array.Empty<InstalledApp>();
+            if (_appCatalog?.CachedSnapshot is null)
+            {
+                AddText(results, "Preparing your app library…", 14, _muted, false, 8, 8);
+                _ = WarmAppCatalogAsync();
+                return;
+            }
+            var updateTimer = System.Diagnostics.Stopwatch.StartNew();
+            var installed = _appCatalog.Search(input.Text);
             var byId = installed.ToDictionary(app => app.PackageName, StringComparer.Ordinal);
             var projection = installed.Select(app =>
                 new AppLibraryEntry(app.PackageName, app.Label)).ToArray();
@@ -1464,6 +1498,8 @@ public sealed class MainActivity : Activity
 
             if (installed.Count == 0)
                 AddText(results, "No launchable apps found.", 14, _muted, false, 8, 8);
+            global::Android.Util.Log.Info("ML.Performance",
+                $"app_library_render_ms={updateTimer.ElapsedMilliseconds} app_count={installed.Count} layout={(_appsGridView ? "grid" : "list")}");
         }
 
         var controls = new LinearLayout(this) { Orientation = Orientation.Horizontal };
@@ -2711,10 +2747,9 @@ public sealed class MainActivity : Activity
         Toast.MakeText(this, "Removed from taskbar.", ToastLength.Short)?.Show();
     }
 
-    private void PruneTaskbarPins()
+    private void PruneTaskbarPins(IReadOnlyList<InstalledApp> installedApps)
     {
-        var installed = (_appCatalog?.Search("") ?? Array.Empty<InstalledApp>())
-            .Select(app => app.PackageName)
+        var installed = installedApps.Select(app => app.PackageName)
             .ToHashSet(StringComparer.Ordinal);
         var before = _taskbarPinnedPackages.Count;
         _taskbarPinnedPackages.RemoveAll(packageName => !installed.Contains(packageName));
