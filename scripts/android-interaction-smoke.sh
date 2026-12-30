@@ -501,7 +501,7 @@ for node in root.iter('node'):
 else:
     raise SystemExit('No selectable app-list row was exposed by the populated-group picker')
 PY
-)""
+)"
 IFS='|' read -r second_app_label second_app_point <<< "$group_app_choice"
 echo "Adding second app '$second_app_label' to the existing Home group at $second_app_point"
 adb shell input tap $second_app_point
