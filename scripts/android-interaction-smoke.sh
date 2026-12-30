@@ -488,17 +488,20 @@ import re, xml.etree.ElementTree as ET
 root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
 for node in root.iter('node'):
     label=node.attrib.get('text','').strip()
+    resource_id=node.attrib.get('resource-id','')
     bounds=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',node.attrib.get('bounds',''))
-    if not label or label.lower() in {'cancel','add app to'} or not bounds:
+    # The AlertDialog title also has valid bounds. Only android:id/text1
+    # entries are actual selectable app rows in this picker.
+    if not label or resource_id != 'android:id/text1' or not bounds:
         continue
     x1,y1,x2,y2=map(int,bounds.groups())
-    if x2>x1 and y2>y1:
+    if x2>x1 and y2>y1 and y2-y1>=40:
         print(label + '|' + str((x1+x2)//2) + ' ' + str((y1+y2)//2))
         break
 else:
-    raise SystemExit('No available second app was exposed by the populated-group picker')
+    raise SystemExit('No selectable app-list row was exposed by the populated-group picker')
 PY
-)"
+)""
 IFS='|' read -r second_app_label second_app_point <<< "$group_app_choice"
 echo "Adding second app '$second_app_label' to the existing Home group at $second_app_point"
 adb shell input tap $second_app_point
