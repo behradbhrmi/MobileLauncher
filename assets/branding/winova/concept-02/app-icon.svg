@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="portal" x1="108" y1="92" x2="405" y2="419" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#35D6F2"/>
+      <stop offset=".48" stop-color="#438BFF"/>
+      <stop offset="1" stop-color="#9274FF"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="152" y1="128" x2="360" y2="376" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5FAFF" stop-opacity=".96"/>
+      <stop offset="1" stop-color="#8EA9CB" stop-opacity=".18"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 232 -232 0 256 255)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#438BFF" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#101D39" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#101D39"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+  <!-- An open threshold: a single architectural gesture, not a window grid. -->
+  <path d="M170 386V222C170 157 215 112 278 112C341 112 386 157 386 222V270"
+        stroke="url(#portal)" stroke-width="38" stroke-linecap="round"/>
+  <path d="M170 386H306C351 386 386 351 386 306"
+        stroke="url(#edge)" stroke-width="25" stroke-linecap="round"/>
+  <path d="M278 248L386 248L386 356" stroke="url(#portal)" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="278" cy="248" r="12" fill="#F5FAFF"/>
+</svg>
