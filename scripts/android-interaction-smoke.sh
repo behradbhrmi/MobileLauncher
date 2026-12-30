@@ -492,7 +492,7 @@ for node in root.iter('node'):
     if not label or label.lower() in {'cancel','add app to'} or not bounds:
         continue
     x1,y1,x2,y2=map(int,bounds.groups())
-    if x2>x1 and y2>y1 and node.attrib.get('clickable') == 'true':
+    if x2>x1 and y2>y1:
         print(label + '|' + str((x1+x2)//2) + ' ' + str((y1+y2)//2))
         break
 else:
