@@ -6,7 +6,11 @@ public sealed record TileContentReference(string Provider, string Key);
 
 public sealed record LauncherTile(
     string Id, string GroupId, int Order, LauncherTileSize Size,
-    string Title, string Detail, string Glyph, TileContentReference Content);
+    string Title, string Detail, string Glyph, TileContentReference Content)
+{
+    /// <summary>Optional explicit geometry. Null preserves the legacy size mapping for older backups.</summary>
+    public HomeTileGeometryPreset? Geometry { get; init; }
+}
 
 public sealed record LauncherGroup(
     string Id, string Title, int Order, IReadOnlyList<LauncherTile> Tiles);
