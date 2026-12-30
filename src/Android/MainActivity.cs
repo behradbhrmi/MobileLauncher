@@ -808,7 +808,10 @@ public sealed class MainActivity : Activity
         var index = 0;
         while (index < tiles.Length)
         {
-            if (tiles[index].Size is LauncherTileSize.Wide or LauncherTileSize.Large)
+            var geometry = HomeTileGeometry.Get(
+                tiles[index].Geometry ?? HomeTileGeometry.FromLegacySize(tiles[index].Size));
+            var span = Math.Min(columns, geometry.Columns);
+            if (span >= columns)
             {
                 body.AddView(CreateTile(tiles[index]), MatchWrap(bottom: tileGap));
                 index++;
@@ -817,26 +820,33 @@ public sealed class MainActivity : Activity
 
             var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             row.SetGravity(GravityFlags.Top);
-            var rowItems = 0;
-            while (index < tiles.Length && rowItems < columns &&
-                tiles[index].Size is not (LauncherTileSize.Wide or LauncherTileSize.Large))
+            var usedColumns = 0;
+            while (index < tiles.Length && usedColumns < columns)
             {
-                if (rowItems > 0)
+                var nextGeometry = HomeTileGeometry.Get(
+                    tiles[index].Geometry ?? HomeTileGeometry.FromLegacySize(tiles[index].Size));
+                var nextSpan = Math.Min(columns, nextGeometry.Columns);
+                if (nextSpan >= columns || usedColumns + nextSpan > columns)
+                    break;
+
+                if (usedColumns > 0)
                     row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(tileGap), Dp(1)));
                 row.AddView(CreateTile(tiles[index]), new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WrapContent, 1));
-                rowItems++;
+                    0, ViewGroup.LayoutParams.WrapContent, nextSpan));
+                usedColumns += nextSpan;
                 index++;
             }
 
-            while (rowItems < columns)
+            if (usedColumns == 0)
             {
-                if (rowItems > 0)
-                    row.AddView(new View(this), new LinearLayout.LayoutParams(Dp(tileGap), Dp(1)));
-                row.AddView(new View(this), new LinearLayout.LayoutParams(0, Dp(1), 1));
-                rowItems++;
+                body.AddView(CreateTile(tiles[index]), MatchWrap(bottom: tileGap));
+                index++;
+                continue;
             }
 
+            if (usedColumns < columns)
+                row.AddView(new View(this), new LinearLayout.LayoutParams(
+                    0, Dp(1), columns - usedColumns));
             body.AddView(row, MatchWrap(bottom: tileGap));
         }
     }
@@ -1794,11 +1804,16 @@ public sealed class MainActivity : Activity
                 ? $"{displayTitle}. {displayDetail}. Long press and drag to reorder."
                 : $"{displayTitle}. {displayDetail}. Long press for tile options."
         };
+        var geometry = HomeTileGeometry.Get(
+            tile.Geometry ?? HomeTileGeometry.FromLegacySize(tile.Size));
+        var compactTile = geometry.Columns == 1 && geometry.Rows == 1;
         card.SetGravity(isAppTile ? GravityFlags.Center : GravityFlags.CenterVertical);
-        var tileHeight = GetTileHeight(tile.Size);
+        var tileHeight = GetTileHeight(tile.Size, geometry);
         card.SetMinimumHeight(Dp(tileHeight));
-        card.SetPadding(Dp(isAppTile ? 10 : 16), Dp(isAppTile ? 10 : 8),
-            Dp(isAppTile ? 10 : 14), Dp(isAppTile ? 10 : 8));
+        card.SetPadding(Dp(compactTile ? 7 : isAppTile ? 10 : 16),
+            Dp(compactTile ? 7 : isAppTile ? 10 : 8),
+            Dp(compactTile ? 7 : isAppTile ? 10 : 14),
+            Dp(compactTile ? 7 : isAppTile ? 10 : 8));
 
         if (isAppTile)
         {
@@ -1806,22 +1821,25 @@ public sealed class MainActivity : Activity
             try { appIcon.SetImageDrawable(PackageManager?.GetApplicationIcon(tile.Content.Key)); }
             catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
             appIcon.SetScaleType(ImageView.ScaleType.FitCenter);
-            var iconSize = tile.Size == LauncherTileSize.Compact ? 34 : 50;
+            var iconSize = compactTile ? 38 : geometry.Columns >= 4 ? 58 : 48;
             card.AddView(appIcon, new LinearLayout.LayoutParams(Dp(iconSize), Dp(iconSize))
             { BottomMargin = Dp(8) });
 
-            var appTitle = new TextView(this)
+            if (geometry.ShowAppLabel)
             {
-                Text = displayTitle,
-                TextSize = tile.Size == LauncherTileSize.Compact ? 11 : 13,
-                Typeface = Typeface.DefaultBold,
-                Gravity = GravityFlags.Center,
-                Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
-            };
-            appTitle.SetMaxLines(2);
-            appTitle.SetTextColor(tileForeground);
-            card.AddView(appTitle, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+                var appTitle = new TextView(this)
+                {
+                    Text = displayTitle,
+                    TextSize = geometry.Columns == 1 ? 11 : 13,
+                    Typeface = Typeface.DefaultBold,
+                    Gravity = GravityFlags.Center,
+                    Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+                };
+                appTitle.SetMaxLines(2);
+                appTitle.SetTextColor(tileForeground);
+                card.AddView(appTitle, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+            }
         }
         else
         {
@@ -1831,7 +1849,7 @@ public sealed class MainActivity : Activity
             var title = new TextView(this)
             {
                 Text = displayTitle,
-                TextSize = isClockTile ? 28 : isBatteryTile ? 26 : 18,
+                TextSize = isClockTile ? (geometry.Rows >= 4 ? 30 : 24) : isBatteryTile ? 26 : geometry.Rows == 1 ? 15 : 18,
                 Typeface = Typeface.DefaultBold,
                 Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
             };
@@ -1839,7 +1857,7 @@ public sealed class MainActivity : Activity
             title.SetTextColor(tileForeground);
             labels.AddView(title);
 
-            if (!string.IsNullOrWhiteSpace(displayDetail))
+            if (geometry.Rows > 1 && !string.IsNullOrWhiteSpace(displayDetail))
             {
                 var detail = new TextView(this)
                 {
@@ -2178,16 +2196,21 @@ public sealed class MainActivity : Activity
 
     private void ShowResizeOptions(LauncherTile tile)
     {
-        var sizes = new[] { "Compact", "Standard", "Wide", "Large" };
-        var dialog = new AlertDialog.Builder(this);
-        dialog.SetTitle("Tile size");
-        dialog.SetItems(sizes, (_, args) =>
-        {
-            var size = (LauncherTileSize)args.Which;
-            UpdateTile(tile, tile with { Size = size });
-        });
-        dialog.SetNegativeButton("Cancel", (_, _) => { });
-        dialog.Show();
+        var presets = HomeTileGeometry.All;
+        var current = tile.Geometry ?? HomeTileGeometry.FromLegacySize(tile.Size);
+        var labels = presets.Select(item =>
+            $"{item.Columns}×{item.Rows}" +
+            (item.Preset == current ? "  ✓" : "") +
+            (item.PreferIconOnly ? " · Icon" : "")).ToArray();
+        new AlertDialog.Builder(this)
+            .SetTitle("Tile size")
+            .SetItems(labels, (_, args) =>
+            {
+                var preset = presets[args.Which].Preset;
+                UpdateTile(tile, tile with { Geometry = preset });
+            })
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
     }
 
 
@@ -2404,16 +2427,9 @@ public sealed class MainActivity : Activity
         _ => _experiencePack.TileGapDp
     };
 
-    private int GetTileHeight(LauncherTileSize size)
+    private int GetTileHeight(LauncherTileSize size, HomeTileGeometry geometry)
     {
-        var baseHeight = size switch
-        {
-            LauncherTileSize.Compact => 72,
-            LauncherTileSize.Standard => 132,
-            LauncherTileSize.Wide => 104,
-            LauncherTileSize.Large => 204,
-            _ => 86
-        };
+        var baseHeight = 72 + Math.Max(0, geometry.Rows - 1) * 52;
         var adjustment = _state.Preferences.Density.ToLowerInvariant() switch
         {
             "compact" => -10,
