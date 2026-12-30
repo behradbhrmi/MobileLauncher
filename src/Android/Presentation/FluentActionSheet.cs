@@ -116,6 +116,7 @@ public static class FluentActionSheet
             { BottomMargin = Dp(activity, 5) });
         }
 
+        Dialog? dialog = null;
         var close = new TextView(activity)
         {
             Text = "Cancel",
@@ -128,18 +129,14 @@ public static class FluentActionSheet
         close.SetMinimumHeight(Dp(activity, 52));
         close.Click += (_, _) => dialog?.Dismiss();
 
-        Dialog? dialog = null;
         panel.AddView(close, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MatchParent, Dp(activity, 52)));
         dialog = new AlertDialog.Builder(activity).SetView(panel).Create();
-        dialog.SetOnShowListener(new DialogShowListener(() =>
-        {
-            dialog.Window?.SetBackgroundDrawable(new ColorDrawable(Color.Transparent));
-            dialog.Window?.SetLayout(
-                ViewGroup.LayoutParams.MatchParent,
-                ViewGroup.LayoutParams.WrapContent);
-        }));
         dialog.Show();
+        dialog.Window?.SetBackgroundDrawable(new ColorDrawable(Color.Transparent));
+        dialog.Window?.SetLayout(
+            ViewGroup.LayoutParams.MatchParent,
+            ViewGroup.LayoutParams.WrapContent);
         return dialog;
     }
 
@@ -154,8 +151,4 @@ public static class FluentActionSheet
     private static int Dp(Activity activity, float value) =>
         (int)Math.Round(value * (activity.Resources?.DisplayMetrics?.Density ?? 1f));
 
-    private sealed class DialogShowListener(Action callback) : Java.Lang.Object, IDialogInterfaceOnShowListener
-    {
-        public void OnShow(IDialogInterface? dialog) => callback();
-    }
 }
