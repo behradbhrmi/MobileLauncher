@@ -633,9 +633,11 @@ public sealed class MainActivity : Activity
 
         var scroll = new ScrollView(this) { FillViewport = true };
         var body = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        // Keep a modest scroll tail so the final tile group clears the fixed floating dock and Android navigation.
+        // Reserve enough scroll space for the expanded workspace so the final controls
+        // on Home, Search, Apps and Customize can always be brought above the dock.
         var gutter = Dp(_experiencePack.ScreenGutterDp);
-        body.SetPadding(gutter, Dp(14), gutter, Dp(24));
+        var dockClearance = _taskbarExpanded ? 260 : 24;
+        body.SetPadding(gutter, Dp(14), gutter, Dp(dockClearance));
         body.SetBackgroundColor(_canvas);
         scroll.AddView(body);
         _contentHost.AddView(scroll, new LinearLayout.LayoutParams(
@@ -685,6 +687,20 @@ public sealed class MainActivity : Activity
             };
             groupCount.SetTextColor(_muted);
             header.AddView(groupCount, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+            var addToGroup = new TextView(this)
+            {
+                Text = "+",
+                TextSize = 23,
+                Gravity = GravityFlags.Center,
+                Clickable = true,
+                Focusable = true,
+                ContentDescription = "Add app to " + group.Title
+            };
+            addToGroup.SetTextColor(_accent);
+            addToGroup.Background = RoundedSurface(_surface, 14);
+            addToGroup.Click += (_, _) => ShowAppPicker(group.Id);
+            header.AddView(addToGroup, new LinearLayout.LayoutParams(Dp(48), Dp(48))
+            { LeftMargin = Dp(8) });
             body.AddView(header, MatchWrap(top: 5, bottom: 7));
 
             if (group.Tiles.Count == 0)
@@ -710,7 +726,7 @@ public sealed class MainActivity : Activity
         if (_editMode)
         {
             var actions = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            AddSmallButton(actions, "Add apps", () => ShowAppPicker(_state.Groups.OrderBy(x => x.Order).First().Id));
+            AddSmallButton(actions, "Add apps", ShowGroupPickerForAddingApps);
             AddSmallButton(actions, "New group", CreateGroup);
             AddSmallButton(actions, "Done", () => { _editMode = false; ShowScreen("home"); });
             AddText(body, "Long-press a tile, then drag it onto another tile to change its position.", 12, _muted, false, 12, 0);
@@ -1844,17 +1860,49 @@ public sealed class MainActivity : Activity
             .Show();
     }
 
-    private void ShowAppPicker(string groupId)
+    private void ShowGroupPickerForAddingApps()
     {
-        var apps = _appCatalog?.Search("") ?? Array.Empty<InstalledApp>();
-        if (apps.Count == 0)
+        var groups = _state.Groups.OrderBy(group => group.Order).ToArray();
+        if (groups.Length == 0)
         {
-            Toast.MakeText(this, "No launchable apps were found.", ToastLength.Short)?.Show();
+            CreateGroup();
             return;
         }
-        var names = apps.Select(x => x.Label).ToArray();
+
+        var labels = groups.Select(group => $"{group.Title}  ·  {group.Tiles.Count}").ToArray();
+        new AlertDialog.Builder(this)
+            .SetTitle("Choose a Home group")
+            .SetItems(labels, (_, args) => ShowAppPicker(groups[args.Which].Id))
+            .SetNegativeButton("Cancel", (_, _) => { })
+            .Show();
+    }
+
+    private void ShowAppPicker(string groupId)
+    {
+        var group = _state.Groups.FirstOrDefault(item => item.Id == groupId);
+        if (group is null)
+        {
+            Toast.MakeText(this, "That Home group is no longer available.", ToastLength.Short)?.Show();
+            return;
+        }
+
+        var pinnedPackages = _state.Groups.SelectMany(item => item.Tiles)
+            .Where(tile => tile.Content.Provider == "android")
+            .Select(tile => tile.Content.Key)
+            .ToHashSet(StringComparer.Ordinal);
+        var apps = (_appCatalog?.Search("") ?? Array.Empty<InstalledApp>())
+            .Where(app => !pinnedPackages.Contains(app.PackageName))
+            .OrderBy(app => app.Label, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
+        if (apps.Length == 0)
+        {
+            Toast.MakeText(this, "All launchable apps are already on Home.", ToastLength.Short)?.Show();
+            return;
+        }
+
+        var names = apps.Select(app => app.Label).ToArray();
         var dialog = new AlertDialog.Builder(this);
-        dialog.SetTitle("Pin an app");
+        dialog.SetTitle("Add app to " + group.Title);
         dialog.SetItems(names, (_, args) => PinApp(apps[args.Which], groupId));
         dialog.SetNegativeButton("Cancel", (_, _) => { });
         dialog.Show();
@@ -2291,7 +2339,11 @@ public sealed class MainActivity : Activity
         {
             var workspace = new LinearLayout(this) { Orientation = Orientation.Vertical };
             workspace.SetPadding(Dp(14), Dp(8), Dp(14), Dp(4));
-            workspace.Background = RoundedSurface(_surface, 20);
+            var workspaceBackground = RoundedSurface(_surface, 20);
+            workspaceBackground.SetStroke(Dp(1),
+                Color.ParseColor(_lightTheme ? "#D5E0E7" : "#3A5062"));
+            workspace.Background = workspaceBackground;
+            workspace.Elevation = Dp(12);
             var heading = new TextView(this)
             {
                 Text = "PINNED APPS",
@@ -2335,7 +2387,7 @@ public sealed class MainActivity : Activity
                         var index = offset + column;
                         if (index < pinned.Length)
                             gridRow.AddView(CreateTaskbarAppCell(pinned[index]),
-                                new LinearLayout.LayoutParams(0, Dp(_taskbarCompactDensity ? 64 : 76), 1)
+                                new LinearLayout.LayoutParams(0, Dp(_taskbarCompactDensity ? 72 : 80), 1)
                                 { LeftMargin = Dp(2), RightMargin = Dp(2) });
                         else
                             gridRow.AddView(new View(this), new LinearLayout.LayoutParams(0, Dp(1), 1));
@@ -2372,7 +2424,7 @@ public sealed class MainActivity : Activity
         // A single floating surface makes the four destinations read as one mobile dock.
         var navigation = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         navigation.SetGravity(GravityFlags.Center);
-        navigation.SetPadding(Dp(6), Dp(5), Dp(6), Dp(5));
+        navigation.SetPadding(Dp(6), Dp(4), Dp(6), Dp(4));
         navigation.Background = RoundedSurface(Color.ParseColor(_lightTheme ? "#E8EEF3" : "#1B2936"), 24);
         navigation.Elevation = Dp(8);
 
@@ -2389,7 +2441,7 @@ public sealed class MainActivity : Activity
         var handle = new TextView(this)
         {
             Text = _taskbarExpanded ? "⌄" : "⌃",
-            TextSize = 20,
+            TextSize = 22,
             Gravity = GravityFlags.Center,
             Clickable = true,
             Focusable = true,
@@ -2402,16 +2454,18 @@ public sealed class MainActivity : Activity
             _taskbarExpanded = !_taskbarExpanded;
             RefreshDock();
         };
-        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(40), Dp(48))
+        handle.SetMinimumWidth(Dp(56));
+        handle.SetMinimumHeight(Dp(56));
+        navigation.AddView(handle, new LinearLayout.LayoutParams(Dp(56), Dp(56))
         { LeftMargin = Dp(3), RightMargin = Dp(2) });
 
         var navigationFrame = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         navigationFrame.SetGravity(GravityFlags.Center);
         navigationFrame.AddView(navigation, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(60))
+            ViewGroup.LayoutParams.MatchParent, Dp(68))
         { LeftMargin = Dp(12), RightMargin = Dp(12), TopMargin = Dp(2), BottomMargin = Dp(4) });
         dock.AddView(navigationFrame, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(66)));
+            ViewGroup.LayoutParams.MatchParent, Dp(76)));
         return dock;
     }
 
@@ -2426,11 +2480,11 @@ public sealed class MainActivity : Activity
             ContentDescription = "Launch " + app.Label + " from taskbar"
         };
         cell.SetGravity(GravityFlags.Center);
-        var icon = new ImageView(this) { ContentDescription = app.Label };
+        var icon = new ImageView(this) { ContentDescription = app.Label, Clickable = false, Focusable = false };
         try { icon.SetImageDrawable(PackageManager?.GetApplicationIcon(app.PackageName)); }
         catch (global::Android.Content.PM.PackageManager.NameNotFoundException) { }
         icon.SetScaleType(ImageView.ScaleType.FitCenter);
-        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(36), Dp(36)));
+        cell.AddView(icon, new LinearLayout.LayoutParams(Dp(40), Dp(40)));
         if (_taskbarShowLabels)
         {
             var label = new TextView(this)
@@ -2438,7 +2492,9 @@ public sealed class MainActivity : Activity
                 Text = app.Label,
                 TextSize = 10,
                 Gravity = GravityFlags.Center,
-                Ellipsize = global::Android.Text.TextUtils.TruncateAt.End
+                Ellipsize = global::Android.Text.TextUtils.TruncateAt.End,
+                Clickable = false,
+                Focusable = false
             };
             label.SetMaxLines(1);
             label.SetTextColor(_primary);
@@ -2607,7 +2663,7 @@ public sealed class MainActivity : Activity
         while (_root.ChildCount > 1)
             _root.RemoveViewAt(1);
         _root.AddView(CreateDock(), new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 236 : 76)));
+            ViewGroup.LayoutParams.MatchParent, Dp(_taskbarExpanded ? 236 : 84)));
     }
 
     private void AddDockButton(LinearLayout dock, string glyph, string label, string destination)
@@ -2619,7 +2675,7 @@ public sealed class MainActivity : Activity
         button.Focusable = true;
         button.ContentDescription = selected ? $"{label}, selected" : label;
         button.Selected = selected;
-        button.SetPadding(Dp(2), Dp(3), Dp(2), Dp(3));
+        button.SetPadding(Dp(3), Dp(4), Dp(3), Dp(4));
         button.Background = RoundedSurface(
             selected
                 ? Color.ParseColor(_lightTheme ? "#D2E5EC" : "#294653")
@@ -2628,18 +2684,22 @@ public sealed class MainActivity : Activity
         var icon = new TextView(this)
         {
             Text = glyph,
-            TextSize = 21,
-            Gravity = GravityFlags.Center
+            TextSize = 22,
+            Gravity = GravityFlags.Center,
+            Clickable = false,
+            Focusable = false
         };
         icon.SetTextColor(selected ? _accent : _muted);
         button.AddView(icon, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(25)));
+            ViewGroup.LayoutParams.MatchParent, Dp(28)));
 
         var title = new TextView(this)
         {
             Text = label,
             TextSize = 10,
-            Gravity = GravityFlags.Center
+            Gravity = GravityFlags.Center,
+            Clickable = false,
+            Focusable = false
         };
         title.SetSingleLine(true);
         title.SetTypeface(null, selected
@@ -2647,10 +2707,10 @@ public sealed class MainActivity : Activity
             : global::Android.Graphics.TypefaceStyle.Normal);
         title.SetTextColor(selected ? _primary : _muted);
         button.AddView(title, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MatchParent, Dp(16)));
+            ViewGroup.LayoutParams.MatchParent, Dp(18)));
 
         button.Click += (_, _) => ShowScreen(destination);
-        dock.AddView(button, new LinearLayout.LayoutParams(0, Dp(48), 1)
+        dock.AddView(button, new LinearLayout.LayoutParams(0, Dp(56), 1)
         { LeftMargin = Dp(2), RightMargin = Dp(2) });
     }
 

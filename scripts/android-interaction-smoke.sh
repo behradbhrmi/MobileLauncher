@@ -59,6 +59,34 @@ print(*matches[-1])
 PY
 }
 
+assert_min_touch_target() {
+  local pattern="$1"
+  dump_ui
+  local density
+  density="$(adb shell wm density | sed -n 's/.*density: \([0-9][0-9]*\).*/\1/p' | tail -1)"
+  python3 - "$pattern" "$density" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+pattern = re.compile(sys.argv[1], re.I)
+density = int(sys.argv[2] or 160)
+minimum = 48 * density / 160
+root = ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+matches = []
+for node in root.iter('node'):
+    value = node.attrib.get('text', '') + ' ' + node.attrib.get('content-desc', '')
+    if not pattern.search(value) or node.attrib.get('clickable') != 'true':
+        continue
+    match = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.attrib.get('bounds', ''))
+    if match:
+        x1,y1,x2,y2 = map(int, match.groups())
+        matches.append((x2-x1, y2-y1))
+if not matches:
+    raise SystemExit(f'No clickable node found for touch target: {sys.argv[1]}')
+if not any(width >= minimum and height >= minimum for width,height in matches):
+    raise SystemExit(f'Touch target {sys.argv[1]} is smaller than 48dp: {matches}; required {minimum:.1f}px')
+print(f'Touch target {sys.argv[1]} meets 48dp minimum: {matches}')
+PY
+}
+
 collapse_taskbar_if_expanded() {
   local description="$1"
   dump_ui
@@ -80,6 +108,31 @@ tap_node() {
   local point
   point="$(find_point "$pattern")"
   echo "Tapping $description at $point"
+  adb shell input tap $point
+  sleep 1
+}
+
+tap_first_node() {
+  local pattern="$1"
+  local description="${2:-$pattern}"
+  dump_ui
+  local point
+  point="$(python3 - "$pattern" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+pattern = re.compile(sys.argv[1], re.I)
+root = ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+for node in root.iter('node'):
+    value = node.attrib.get('text', '') + ' ' + node.attrib.get('content-desc', '')
+    match = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.attrib.get('bounds', ''))
+    if pattern.search(value) and match:
+        x1,y1,x2,y2 = map(int, match.groups())
+        print((x1+x2)//2, (y1+y2)//2)
+        break
+else:
+    raise SystemExit(f'Could not find first UI element matching: {sys.argv[1]}')
+PY
+)"
+  echo "Tapping first $description at $point"
   adb shell input tap $point
   sleep 1
 }
@@ -221,6 +274,12 @@ assert_visible "AT A GLANCE"
 assert_visible "Current device battery"
 assert_visible "[0-9]{1,2}:[0-9]{2}"
 assert_visible "Home"
+assert_visible "Add app to"
+assert_min_touch_target "Add app to"
+assert_min_touch_target "Home"
+assert_min_touch_target "Search"
+assert_min_touch_target "Apps"
+assert_min_touch_target "Customize"
 assert_visible "Search"
 assert_visible "Apps"
 assert_visible "Customize"
@@ -231,6 +290,7 @@ tap_node 'Expand taskbar' 'taskbar expansion handle'
 assert_visible 'PINNED APPS'
 assert_visible 'No pinned apps yet'
 assert_visible 'Collapse taskbar'
+assert_min_touch_target "Collapse taskbar"
 capture_checkpoint "taskbar-expanded-workspace"
 adb shell input keyevent 4
 sleep 1
@@ -420,6 +480,35 @@ assert_visible 'Pin to Taskbar'
 assert_visible 'App info'
 tap_node 'Pin to Home' 'Pin app from Apps to Home'
 assert_visible "$app_label"
+tap_first_node 'Add app to' 'Open the add-app picker for the first (non-empty) Home group'
+assert_visible 'Add app to'
+dump_ui
+group_app_choice="$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+root=ET.parse('/tmp/mobile-launcher-ui.xml').getroot()
+for node in root.iter('node'):
+    label=node.attrib.get('text','').strip()
+    resource_id=node.attrib.get('resource-id','')
+    bounds=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',node.attrib.get('bounds',''))
+    # The AlertDialog title also has valid bounds. Only android:id/text1
+    # entries are actual selectable app rows in this picker.
+    if not label or resource_id != 'android:id/text1' or not bounds:
+        continue
+    x1,y1,x2,y2=map(int,bounds.groups())
+    if x2>x1 and y2>y1 and y2-y1>=40:
+        print(label + '|' + str((x1+x2)//2) + ' ' + str((y1+y2)//2))
+        break
+else:
+    raise SystemExit('No selectable app-list row was exposed by the populated-group picker')
+PY
+)"
+IFS='|' read -r second_app_label second_app_point <<< "$group_app_choice"
+echo "Adding second app '$second_app_label' to the existing Home group at $second_app_point"
+adb shell input tap $second_app_point
+sleep 2
+assert_visible "$app_label"
+assert_visible "$second_app_label"
+capture_checkpoint "home-group-with-multiple-apps"
 tap_node 'Apps' 'Return to App Library after Home pinning'
 long_press_node "Launch $app_label" "reopen actions for $app_label"
 assert_visible 'Pin to Taskbar'
@@ -619,7 +708,7 @@ PY
 
 echo "Pinning an installed app to Home"
 scroll_to_node 'Add apps to Home' 'Add apps to Home setting'
-assert_visible 'Pin an app'
+assert_visible 'Add app to'
 dump_ui
 choice="$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
