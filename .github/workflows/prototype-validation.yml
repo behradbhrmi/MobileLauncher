@@ -35,6 +35,27 @@ jobs:
         with:
           node-version: 22
 
+      - name: Render Winova SVG assets for visual review
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes librsvg2-bin
+          mkdir -p artifacts/branding
+          for svg in assets/branding/winova/*.svg; do
+            name="$(basename "${svg%.svg}")"
+            rsvg-convert --format=png --output="artifacts/branding/${name}.png" "$svg"
+            test -s "artifacts/branding/${name}.png"
+          done
+          file artifacts/branding/*.png
+
+      - name: Upload rendered Winova branding previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: winova-branding-render-previews
+          path: artifacts/branding/*.png
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Run state validation tests
         run: npm test
 
