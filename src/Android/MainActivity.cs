@@ -3012,6 +3012,9 @@ public sealed class MainActivity : Activity
         {
             if (isWorkspace)
             {
+                global::Android.Util.Log.Info("ML.Workspace",
+                    $"workspace_navigation_clicked expanded={_taskbarExpanded} peek={_taskbarPeek}");
+            {
                 if (_taskbarPeek)
                 {
                     _taskbarPeek = false;
