@@ -52,10 +52,13 @@ for node in root.iter('node'):
         m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', bounds)
         if m:
             x1,y1,x2,y2 = map(int, m.groups())
-            matches.append(((x1+x2)//2, (y1+y2)//2))
+            clickable = node.attrib.get('clickable') == 'true'
+            matches.append((clickable, (x1+x2)//2, (y1+y2)//2))
 if not matches:
     raise SystemExit(f'Could not find UI element matching: {sys.argv[1]}')
-print(*matches[-1])
+clickable = [item for item in matches if item[0]]
+selected = clickable[-1] if clickable else matches[-1]
+print(selected[1], selected[2])
 PY
 }
 
