@@ -816,6 +816,10 @@ sleep 2
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 ensure_launcher_foreground
+# A 4×4 tile can extend below the initial Home viewport. Verify persistence
+# by scrolling the canvas after process restart instead of requiring the tile
+# to be visible in the first accessibility dump.
+scroll_until_visible "$app_label"
 assert_visible "$app_label"
 
 echo "PASS: Home canvas, Search, App Library, Customize, pinning, resize and persistent layout smoke checks"
