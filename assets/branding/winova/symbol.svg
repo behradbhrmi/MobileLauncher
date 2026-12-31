@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" fill="none">
+  <defs>
+    <linearGradient id="paneA" x1="180" y1="112" x2="312" y2="258" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B9FFFF"/><stop offset=".38" stop-color="#22DDF8"/><stop offset="1" stop-color="#087BFF"/>
+    </linearGradient>
+    <linearGradient id="paneB" x1="320" y1="88" x2="466" y2="250" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D2FFFF"/><stop offset=".45" stop-color="#46CFFF"/><stop offset="1" stop-color="#0868F5"/>
+    </linearGradient>
+    <linearGradient id="paneC" x1="170" y1="270" x2="306" y2="416" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5EEBFF"/><stop offset=".55" stop-color="#176FFF"/><stop offset="1" stop-color="#A46BFF"/>
+    </linearGradient>
+    <linearGradient id="paneD" x1="322" y1="270" x2="470" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#45CFFF"/><stop offset=".58" stop-color="#087BFF"/><stop offset="1" stop-color="#54E9FF"/>
+    </linearGradient>
+    <linearGradient id="orbit" x1="94" y1="370" x2="554" y2="132" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E6A2FF"/><stop offset=".28" stop-color="#6A8BFF"/><stop offset=".62" stop-color="#48E9FF"/><stop offset="1" stop-color="#B8FFFF"/>
+    </linearGradient>
+    <filter id="glow" x="100" y="35" width="440" height="440" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="13"/>
+    </filter>
+    <filter id="soft" x="40" y="25" width="560" height="470" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <g opacity=".38" filter="url(#glow)" stroke="url(#orbit)" stroke-width="24">
+    <ellipse cx="320" cy="252" rx="238" ry="104" transform="rotate(-20 320 252)"/>
+  </g>
+  <g transform="rotate(-5 320 250)">
+    <path d="M168 134 306 105V245H168V134Z" fill="url(#paneA)" stroke="#B8FFFF" stroke-opacity=".9" stroke-width="3"/>
+    <path d="M326 100 464 76V245H326V100Z" fill="url(#paneB)" stroke="#D3FFFF" stroke-opacity=".92" stroke-width="3"/>
+    <path d="M168 265H306V405L168 382V265Z" fill="url(#paneC)" stroke="#9BCBFF" stroke-opacity=".9" stroke-width="3"/>
+    <path d="M326 265H464V429L326 405V265Z" fill="url(#paneD)" stroke="#A8F5FF" stroke-opacity=".92" stroke-width="3"/>
+    <path d="M168 134 306 105V245H168V134Z" fill="white" fill-opacity=".08"/>
+    <path d="M326 100 464 76V245H326V100Z" fill="white" fill-opacity=".13"/>
+    <path d="M168 265H306V405L168 382V265Z" fill="#6C7DFF" fill-opacity=".10"/>
+    <path d="M326 265H464V429L326 405V265Z" fill="white" fill-opacity=".08"/>
+  </g>
+  <g transform="rotate(-20 320 252)">
+    <ellipse cx="320" cy="252" rx="238" ry="104" stroke="#E8FFFF" stroke-opacity=".25" stroke-width="13" filter="url(#soft)"/>
+    <path d="M82 252A238 104 0 0 0 558 252" stroke="url(#orbit)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M82 252A238 104 0 0 1 558 252" stroke="url(#orbit)" stroke-width="5" stroke-linecap="round" opacity=".92"/>
+  </g>
+</svg>
