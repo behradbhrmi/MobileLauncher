@@ -34,8 +34,17 @@ capture_diagnostics_on_exit() {
 trap capture_diagnostics_on_exit EXIT
 
 dump_ui() {
-  adb shell uiautomator dump --compressed "$DUMP" >/dev/null
-  adb shell cat "$DUMP" | tr -d '\r' > /tmp/mobile-launcher-ui.xml
+  local attempt
+  for attempt in 1 2 3 4; do
+    if adb shell uiautomator dump --compressed "$DUMP" >/dev/null 2>&1 &&
+       adb shell cat "$DUMP" 2>/dev/null | tr -d '\r' > /tmp/mobile-launcher-ui.xml &&
+       grep -q '<hierarchy' /tmp/mobile-launcher-ui.xml; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  echo "Android accessibility hierarchy unavailable after four attempts" >&2
+  return 1
 }
 
 find_point() {
@@ -216,6 +225,23 @@ long_press_node() {
   sleep 1
 }
 
+wait_for_visible() {
+  local pattern="$1"
+  local attempts="${2:-8}"
+  local attempt
+  for ((attempt=1; attempt<=attempts; attempt++)); do
+    dump_ui
+    if grep -Eiq "$pattern" /tmp/mobile-launcher-ui.xml; then
+      echo "UI became visible: $pattern (attempt $attempt)"
+      return 0
+    fi
+    sleep 0.5
+  done
+  echo "Timed out waiting for UI: $pattern"
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+
 assert_visible() {
   local pattern="$1"
   dump_ui
@@ -290,6 +316,7 @@ assert_visible "Workspace, collapsed"
 capture_checkpoint "home-start-canvas"
 echo "Checking adaptive taskbar and Command Center Workspace"
 tap_node 'Workspace' 'taskbar expansion handle'
+wait_for_visible 'Workspace, expanded|PINNED APPS'
 assert_visible 'PINNED APPS'
 assert_visible 'No pinned apps yet'
 assert_visible 'Workspace, expanded'
