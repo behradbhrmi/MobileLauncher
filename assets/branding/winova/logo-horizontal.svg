@@ -1,14 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="300" viewBox="0 0 1120 300" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" fill="none">
   <defs>
-    <linearGradient id="a" x1="34" y1="28" x2="250" y2="180" gradientUnits="userSpaceOnUse"><stop stop-color="#35D6F2"/><stop offset="1" stop-color="#438BFF"/></linearGradient>
-    <linearGradient id="b" x1="35" y1="190" x2="260" y2="280" gradientUnits="userSpaceOnUse"><stop stop-color="#438BFF"/><stop offset="1" stop-color="#9274FF"/></linearGradient>
+    <linearGradient id="a" x1="90" y1="64" x2="230" y2="220" gradientUnits="userSpaceOnUse"><stop stop-color="#B9FFFF"/><stop offset=".4" stop-color="#22DDF8"/><stop offset="1" stop-color="#087BFF"/></linearGradient>
+    <linearGradient id="b" x1="235" y1="50" x2="380" y2="220" gradientUnits="userSpaceOnUse"><stop stop-color="#D2FFFF"/><stop offset=".45" stop-color="#46CFFF"/><stop offset="1" stop-color="#0868F5"/></linearGradient>
+    <linearGradient id="c" x1="85" y1="225" x2="230" y2="335" gradientUnits="userSpaceOnUse"><stop stop-color="#5EEBFF"/><stop offset=".55" stop-color="#176FFF"/><stop offset="1" stop-color="#A46BFF"/></linearGradient>
+    <linearGradient id="d" x1="240" y1="225" x2="385" y2="350" gradientUnits="userSpaceOnUse"><stop stop-color="#45CFFF"/><stop offset=".58" stop-color="#087BFF"/><stop offset="1" stop-color="#54E9FF"/></linearGradient>
+    <linearGradient id="orbit" x1="30" y1="300" x2="450" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#E6A2FF"/><stop offset=".32" stop-color="#6A8BFF"/><stop offset=".68" stop-color="#48E9FF"/><stop offset="1" stop-color="#B8FFFF"/></linearGradient>
   </defs>
-  <g transform="translate(20 10)">
-    <path d="M14 54L120 35V132H14V54Z" fill="url(#a)"/>
-    <path d="M137 32L243 15V132H137V32Z" fill="#438BFF"/>
-    <path d="M14 149H120V246L14 227V149Z" fill="#35D6F2"/>
-    <path d="M137 149H243V264L137 245V149Z" fill="url(#b)"/>
+  <g transform="translate(24 6) scale(.9)">
+    <g opacity=".22" stroke="url(#orbit)" stroke-width="25"><ellipse cx="230" cy="180" rx="210" ry="90" transform="rotate(-20 230 180)"/></g>
+    <g transform="rotate(-5 230 180)">
+      <path d="M94 80 222 55V185H94V80Z" fill="url(#a)" stroke="#B8FFFF" stroke-width="3"/>
+      <path d="M244 50 372 27V185H244V50Z" fill="url(#b)" stroke="#D3FFFF" stroke-width="3"/>
+      <path d="M94 207H222V337L94 315V207Z" fill="url(#c)" stroke="#9BCBFF" stroke-width="3"/>
+      <path d="M244 207H372V357L244 335V207Z" fill="url(#d)" stroke="#A8F5FF" stroke-width="3"/>
+    </g>
+    <g transform="rotate(-20 230 180)"><path d="M20 180A210 90 0 0 0 440 180" stroke="url(#orbit)" stroke-width="12" stroke-linecap="round"/><path d="M20 180A210 90 0 0 1 440 180" stroke="#E6FFFF" stroke-opacity=".75" stroke-width="4" stroke-linecap="round"/></g>
   </g>
-  <text x="310" y="158" fill="#142B49" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="124" font-weight="650" letter-spacing="-7">winova</text>
-  <text x="320" y="214" fill="#66809F" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="23" font-weight="600" letter-spacing="7">WINDOWS, REIMAGINED</text>
+  <text x="470" y="208" fill="#F5FAFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="154" font-weight="650" letter-spacing="-8">winova</text>
+  <text x="484" y="267" fill="#AFC9F4" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="600" letter-spacing="9">WINDOWS, REIMAGINED.</text>
 </svg>
