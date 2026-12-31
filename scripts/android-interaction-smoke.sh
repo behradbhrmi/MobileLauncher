@@ -573,6 +573,10 @@ adb shell input tap $third_app_point
 sleep 2
 assert_visible "$app_label"
 assert_visible "$second_app_label"
+# The Home group can extend below the current viewport after the third app is
+# added. Scroll the Home canvas before asserting the new tile is accessibility-
+# visible, matching the earlier pin-to-Home check.
+scroll_until_visible "$third_app_label"
 assert_visible "$third_app_label"
 capture_checkpoint "home-group-with-three-apps"
 tap_node 'Apps' 'Return to App Library after Home pinning'
