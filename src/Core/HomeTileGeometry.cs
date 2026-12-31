@@ -36,6 +36,16 @@ public sealed record HomeTileGeometry(
         All.FirstOrDefault(item => item.Preset == preset)
         ?? throw new ArgumentOutOfRangeException(nameof(preset));
 
+    /// <summary>Maps the four legacy size values to compatible geometry defaults.</summary>
+    public static HomeTileGeometryPreset FromLegacySize(LauncherTileSize size) => size switch
+    {
+        LauncherTileSize.Compact => HomeTileGeometryPreset.OneByOne,
+        LauncherTileSize.Standard => HomeTileGeometryPreset.TwoByTwo,
+        LauncherTileSize.Wide => HomeTileGeometryPreset.FourByTwo,
+        LauncherTileSize.Large => HomeTileGeometryPreset.FourByFour,
+        _ => HomeTileGeometryPreset.TwoByTwo
+    };
+
     public static IReadOnlyList<string> ValidateCatalog()
     {
         var errors = new List<string>();

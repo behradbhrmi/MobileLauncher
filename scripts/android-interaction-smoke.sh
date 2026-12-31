@@ -34,8 +34,17 @@ capture_diagnostics_on_exit() {
 trap capture_diagnostics_on_exit EXIT
 
 dump_ui() {
-  adb shell uiautomator dump --compressed "$DUMP" >/dev/null
-  adb shell cat "$DUMP" | tr -d '\r' > /tmp/mobile-launcher-ui.xml
+  local attempt
+  for attempt in 1 2 3 4; do
+    if adb shell uiautomator dump --compressed "$DUMP" >/dev/null 2>&1 &&
+       adb shell cat "$DUMP" 2>/dev/null | tr -d '\r' > /tmp/mobile-launcher-ui.xml &&
+       grep -q '<hierarchy' /tmp/mobile-launcher-ui.xml; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  echo "Android accessibility hierarchy unavailable after four attempts" >&2
+  return 1
 }
 
 find_point() {
@@ -52,10 +61,13 @@ for node in root.iter('node'):
         m = re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', bounds)
         if m:
             x1,y1,x2,y2 = map(int, m.groups())
-            matches.append(((x1+x2)//2, (y1+y2)//2))
+            clickable = node.attrib.get('clickable') == 'true'
+            matches.append((clickable, (x1+x2)//2, (y1+y2)//2))
 if not matches:
     raise SystemExit(f'Could not find UI element matching: {sys.argv[1]}')
-print(*matches[-1])
+clickable = [item for item in matches if item[0]]
+selected = clickable[-1] if clickable else matches[-1]
+print(selected[1], selected[2])
 PY
 }
 
@@ -213,6 +225,23 @@ long_press_node() {
   sleep 1
 }
 
+wait_for_visible() {
+  local pattern="$1"
+  local attempts="${2:-8}"
+  local attempt
+  for ((attempt=1; attempt<=attempts; attempt++)); do
+    dump_ui
+    if grep -Eiq "$pattern" /tmp/mobile-launcher-ui.xml; then
+      echo "UI became visible: $pattern (attempt $attempt)"
+      return 0
+    fi
+    sleep 0.5
+  done
+  echo "Timed out waiting for UI: $pattern"
+  cat /tmp/mobile-launcher-ui.xml
+  return 1
+}
+
 assert_visible() {
   local pattern="$1"
   dump_ui
@@ -287,6 +316,7 @@ assert_visible "Workspace, collapsed"
 capture_checkpoint "home-start-canvas"
 echo "Checking adaptive taskbar and Command Center Workspace"
 tap_node 'Workspace' 'taskbar expansion handle'
+wait_for_visible 'Workspace, expanded|PINNED APPS'
 assert_visible 'PINNED APPS'
 assert_visible 'No pinned apps yet'
 assert_visible 'Workspace, expanded'
@@ -573,6 +603,10 @@ adb shell input tap $third_app_point
 sleep 2
 assert_visible "$app_label"
 assert_visible "$second_app_label"
+# The Home group can extend below the current viewport after the third app is
+# added. Scroll the Home canvas before asserting the new tile is accessibility-
+# visible, matching the earlier pin-to-Home check.
+scroll_until_visible "$third_app_label"
 assert_visible "$third_app_label"
 capture_checkpoint "home-group-with-three-apps"
 tap_node 'Apps' 'Return to App Library after Home pinning'
@@ -800,17 +834,22 @@ adb shell input tap $point
 sleep 2
 tap_node 'Home' 'Confirm Home destination after pinning'
 assert_visible 'AT A GLANCE'
+scroll_until_visible "$app_label"
 assert_visible "$app_label"
 
 echo "Checking tile resize and layout persistence across restart"
 long_press_node 'Long press for tile options' "pinned app tile"
 tap_node 'Resize' 'Resize tile action'
-tap_node 'Large' 'Large tile size'
+tap_node '4×4' 'Four-by-four tile geometry'
 assert_visible "$app_label"
 sleep 2
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1
 ensure_launcher_foreground
+# A 4×4 tile can extend below the initial Home viewport. Verify persistence
+# by scrolling the canvas after process restart instead of requiring the tile
+# to be visible in the first accessibility dump.
+scroll_until_visible "$app_label"
 assert_visible "$app_label"
 
 echo "PASS: Home canvas, Search, App Library, Customize, pinning, resize and persistent layout smoke checks"
